@@ -1,0 +1,382 @@
+// workSpaceId (workspaceId ของ BillingConfig) ทุกตารางในไฟล์นี้เป็น scalar + index เท่านั้น ไม่มี @relation/FK ไป WorkSpaces
+// (phase 5a) — ค่ามาจาก getAuthorizedActionContext() เสมอ (คุมด้วย architecture/billingWorkspaceSource.spec.ts)
+// ดู docs/fix/architecture/phase5a-billing-workspace-boundary.md
+// roomId ทุกตารางในไฟล์นี้ก็เป็น scalar เช่นกัน ไม่มี @relation/FK ไป Room (phase 5b) — ห้องเช็คที่ orchestrator ผ่าน RoomPublicService
+// ดู docs/fix/architecture/phase5b-billing-room-boundary.md
+
+enum UtilityType {
+  ELECTRIC
+  WATER
+
+  @@schema("billing")
+}
+
+// รูปแบบกระดาษของใบแจ้งหนี้ — มีผลกับทั้งการพิมพ์ (/billing/report, @page CSS) และการแชร์เป็นรูปภาพ
+// (InvoiceCapture.tsx) — ดู docs/feature/billing/config-invoice.md
+enum InvoiceOrientation {
+  PORTRAIT
+  LANDSCAPE
+
+  @@schema("billing")
+}
+
+model BillingConfig {
+  id                 String             @id @default(uuid())
+  workspaceId        String             @unique
+  cutoffDay          Int                @default(25)
+  invoiceOrientation InvoiceOrientation @default(PORTRAIT)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+
+  @@schema("billing")
+}
+
+model UtilitySetting {
+  id          String     @id @default(cuid())
+  workSpaceId String
+
+  type      UtilityType // ELECTRIC หรือ WATER
+  unitPrice Decimal     @db.Decimal(10, 4)
+
+  // เปิดใช้งาน (สวิตช์บนฟอร์ม) เท่านั้น — การถูกแทนที่ดูจาก referenceId (มีแถวอื่นอ้างถึง = ถูกแทนที่แล้ว)
+  isActive    Boolean   @default(true)
+  reason      String    @default("บันทึกประจำเดือน") @db.Text
+  referenceId String?
+  // เดือนที่เริ่มมีผล (ปี*100+เดือน เช่น 202611) null = ใช้ได้ตั้งแต่ต้น — อัตราของเดือน M = แถวที่ยังไม่ลบที่สร้างล่าสุด
+  // ที่ effectiveFromCycle เป็น null หรือ <= M ดู docs/fix/billing/rate-change-flow.md
+  effectiveFromCycle Int?
+  actorId     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  // chain เดียวต่อ (workSpaceId, type) และแต่ละแถวถูกแทนที่ได้ครั้งเดียว — partial unique index เขียนด้วย raw SQL เท่านั้น:
+  //   CREATE UNIQUE INDEX "UtilitySetting_one_successor_key" ON "billing"."UtilitySetting" ("referenceId")
+  //   WHERE "referenceId" IS NOT NULL AND "deletedAt" IS NULL;
+  //   CREATE UNIQUE INDEX "UtilitySetting_one_chain_key" ON "billing"."UtilitySetting" ("workSpaceId", "type")
+  //   WHERE "referenceId" IS NULL AND "deletedAt" IS NULL;
+  // ดู prisma/migrations/20261030090000_utility_setting_effective_cycle (แทน index เดิมของ EP-24)
+  @@index([workSpaceId])
+  @@schema("billing")
+}
+
+// Billing
+// ตารางเก็บรายชื่อค่าใช้จ่ายส่วนกลาง (เช่น ค่าขยะ, ค่าไฟส่วนกลาง, ค่ารปภ.)
+model CommonExpense {
+  id          String     @id @default(cuid())
+  workSpaceId String
+
+  name   String // ชื่อค่าใช้จ่าย เช่น "ค่าเก็บขยะ", "ค่าไฟทางเดิน"
+  amount Decimal // จำนวนเงิน
+
+  // วิธีการคำนวณ
+  method ExpenseMethod // FIXED (เหมา), PER_ROOM (ต่อห้อง), PER_PERSON (ต่อหัว)
+
+  isActive    Boolean   @default(true)
+  reason      String    @default("บันทึกประจำเดือน") @db.Text
+  referenceId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([workSpaceId])
+  @@schema("billing")
+}
+
+enum ExpenseMethod {
+  FIXED
+  PER_ROOM
+  PER_PERSON
+
+  @@schema("billing")
+}
+
+// APP-04a — "หอนี้ไม่เก็บค่าส่วนกลาง" ต่อ workspace (ไม่มีแถว = เก็บตามปกติ) ทำให้ขั้น 3 ของการตั้งค่าครั้งแรกเสร็จ
+// โดยไม่ต้องสร้างรายการ 0 บาท — เพิ่มรายการค่าส่วนกลางภายหลังจะตั้ง notCollected กลับเป็น false
+// ไม่ใส่ใน BillingConfig เพราะการมีแถว BillingConfig = ขั้น 5 เสร็จ ดู docs/feature/launch/phase1-sales-launch.md § 7
+model CommonExpenseSetting {
+  workSpaceId  String   @id
+  notCollected Boolean  @default(false)
+  updatedBy    String?  @db.Uuid
+  updatedAt    DateTime @updatedAt
+
+  @@schema("billing")
+}
+
+// K9-1 — ข้ามขั้น "ช่องทางชำระเงิน" ของการตั้งค่าครั้งแรก ต่อ workspace (ไม่มีแถว = ไม่ได้ข้าม) — แบบเดียวกับ CommonExpenseSetting
+// หอเดิมไม่ต้อง backfill: ขั้นนี้เสร็จเมื่อ "เคยมีช่องทาง" หรือ "ข้ามไว้" ดู docs/keen/k9-onboarding-skip-payment-plan.md
+model PaymentSetupSetting {
+  workSpaceId String    @id
+  skippedAt   DateTime?
+  skippedBy   String?   @db.Uuid
+  updatedAt   DateTime  @updatedAt
+
+  @@schema("billing")
+}
+
+model Adjustment {
+  id          String     @id @default(cuid())
+  workSpaceId String
+  roomId      String
+
+  name   String // เช่น "ส่วนลดค่าห้องพิเศษ", "ค่าปรับจ่ายล่าช้า"
+  amount Decimal // จำนวนเงิน
+  type   AdjustmentType // DISCOUNT หรือ SURCHARGE
+
+  startMonth String // "YYYY-MM" เดือนแรกที่มีผล
+  endMonth   String @default("9999-12") // "YYYY-MM" เดือนสุดท้ายที่มีผล (รวม) — 9999-12 = ไม่มีวันหมดอายุ
+
+  isActive    Boolean   @default(true)
+  reason      String    @default("บันทึกประจำเดือน") @db.Text
+  referenceId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([roomId, startMonth, endMonth])
+  @@index([workSpaceId])
+  @@schema("billing")
+}
+
+enum AdjustmentType {
+  DISCOUNT
+  SURCHARGE
+
+  @@schema("billing")
+}
+
+model RoomSubscription {
+  id          String     @id @default(cuid())
+  roomId      String
+  workSpaceId String
+  name        String // เช่น "ค่าที่จอดรถ"
+  amount      Decimal
+  isActive    Boolean    @default(true)
+  reason      String     @default("บันทึกประจำเดือน") @db.Text
+  referenceId String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  @@index([roomId])
+  @@index([workSpaceId])
+  @@schema("billing")
+}
+
+model SpecialCharge {
+  id          String     @id @default(cuid())
+  roomId      String
+  workSpaceId String
+  description String // เช่น "ค่าทำกุญแจหาย"
+  amount      Decimal
+  isPaid      Boolean    @default(false)
+  isActive    Boolean    @default(true)
+  reason      String     @default("บันทึกประจำเดือน") @db.Text
+  referenceId String?
+  occurredAt  DateTime   @default(now()) // วันที่เกิดเหตุการณ์
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  @@index([roomId])
+  @@index([workSpaceId])
+  @@schema("billing")
+}
+
+// รอบบิล (เช่น รอบเดือน 06/2026)
+enum BillStatus {
+  DRAFT
+  PUBLISHED
+  PAID
+
+  @@schema("billing")
+}
+
+model BillingCycle {
+  id          String     @id @default(cuid())
+  workSpaceId String
+
+  startDate   DateTime   @db.Date
+  endDate     DateTime   @db.Date
+  dueDate     DateTime   @db.Date
+  cycleMonth  Int
+  cycleYear   Int
+  status      BillStatus @default(DRAFT)
+  totalAmount Decimal    @default(0) @db.Decimal(12, 2)
+
+  invoices Invoice[]
+  events   BillingCycleEvent[]
+
+  actorId   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // BR-60 — 1 รอบต่อหอต่อเดือน (ไม่นับรอบที่ลบแล้ว) — partial unique index เขียนด้วย raw SQL เท่านั้น (Prisma ไม่รองรับ):
+  //   CREATE UNIQUE INDEX "BillingCycle_workSpaceId_month_live_key" ON "billing"."BillingCycle" ("workSpaceId", "cycleYear", "cycleMonth") WHERE "deletedAt" IS NULL;
+  // ดู prisma/migrations/20261027120000_billing_cycle_month_unique
+  @@schema("billing")
+}
+
+// บิลสรุปยอดของแต่ละห้อง
+model Invoice {
+  id             String       @id @default(cuid())
+  billingCycleId String
+  cycle          BillingCycle @relation(fields: [billingCycleId], references: [id])
+  roomId         String
+
+  grandTotal Decimal    @db.Decimal(12, 2)
+  status     BillStatus @default(DRAFT)
+
+  // เพิ่ม relation ตรงนี้
+  items  InvoiceItem[]
+  events BillingCycleEvent[]
+
+  actorId   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  payments  Slip[]
+
+  @@index([billingCycleId, roomId])
+  @@schema("billing")
+}
+
+model InvoiceItem {
+  id        String  @id @default(cuid())
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+
+  // รายละเอียดรายการ
+  name        String // เช่น "ค่าไฟ (10 หน่วย)", "ค่าที่จอดรถ"
+  amount      Decimal      @db.Decimal(12, 2)
+  category    ItemCategory
+  isActive    Boolean      @default(false)
+  reason      String       @db.Text
+  referenceId String?
+  // Optional: เก็บ reference ไปยังต้นทาง (เผื่อกดไปดูรายละเอียด)
+  sourceId    String? // เก็บ ID ของ MeterReading หรือ Subscription
+
+  actorId   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([invoiceId])
+  @@schema("billing")
+}
+
+enum ItemCategory {
+  BASE_RENT
+  COMMON_EXPENSE
+  UTILITY
+  SUBSCRIPTION
+  ADJUSTMENT
+  SPECIAL_CHARGE
+
+  @@schema("billing")
+}
+
+model Slip {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  amount      Decimal  @db.Decimal(12, 2)
+  paymentDate DateTime @default(now())
+  slipUrl     String // URL ของไฟล์ Slip ที่อัปโหลดไป Cloud Storage
+  note        String? // หมายเหตุ เช่น ธนาคาร, เวลาโอน
+
+  // Relation: เชื่อมกับ Invoice
+  invoice   Invoice   @relation(fields: [invoiceId], references: [id])
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([invoiceId])
+  @@schema("billing")
+}
+
+enum PaymentMethodType {
+  PROMPTPAY_QR
+  BANK_TRANSFER
+
+  @@schema("billing")
+}
+
+// ช่องทางการชำระเงินของ workspace (PromptPay QR / โอนผ่านธนาคาร) — สูงสุด 2 รายการต่อ workspace
+// workSpaceId เป็น scalar เท่านั้น ไม่มี @relation ไป WorkSpaces (ไม่ join ข้าม domain)
+model PaymentMethod {
+  id          String @id @default(cuid())
+  workSpaceId String
+
+  type  PaymentMethodType
+  label String // ชื่อที่แสดงให้ผู้เช่าเห็น เช่น "พร้อมเพย์เจ้าของหอ", "ธนาคารกสิกรไทย"
+
+  // legacy — เลิกเขียนแล้ว (QR มาจาก promptPayId/qrPayload) ไฟล์เดิมถูกลบตอนแก้ไขครั้งถัดไป
+  // ดู docs/fix/billing/payment-method-qr-rules.md
+  qrImageUrl    String?
+  qrImagePath   String?
+  qrImageBucket String?
+  // ใช้เมื่อ type = PROMPTPAY_QR (BANK_TRANSFER แถวเก่าอาจยังมี — invoice ใช้เป็น fallback)
+  promptPayId   String?
+  // ใช้เมื่อ type = BANK_TRANSFER — Thai QR payload ที่ถอดจากรูป QR ของธนาคาร
+  qrPayload     String?
+
+  // ใช้เมื่อ type = BANK_TRANSFER
+  bankName      String?
+  accountName   String?
+  accountNumber String?
+
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([workSpaceId])
+  @@schema("billing")
+}
+
+// ประวัติของรอบบิล (root-cause fix แทนการอ่าน logger.AuditLog — ดู docs/feature/billing/billing-audit-trial.md)
+// เขียนโดยตรงจาก billingCycle.prisma.repository.ts / invoice.prisma.repository.ts ภายใน $transaction
+// เดียวกับ business write เสมอ (atomic, ไม่ใช่ log แบบ best-effort) — บันทึกเฉพาะ mutation ที่สำเร็จ (V1 ไม่มี
+// FAIL — ดูเหตุผลในเอกสาร)
+enum BillingCycleEventAction {
+  GENERATE
+  PUBLISH
+  MARK_PAID
+  DELETE
+  INVOICE_BATCH_CREATE
+  INVOICE_MARK_PAID
+  INVOICE_PUBLISH
+  INVOICE_CANCEL
+  INVOICE_REGENERATE
+  INVOICE_ITEM_REVISE // thin pointer เท่านั้น — ไม่เก็บ before/after diff (ดูที่ InvoiceItem chain แทน)
+
+  @@schema("billing")
+}
+
+model BillingCycleEvent {
+  id          String @id @default(cuid())
+  workSpaceId String
+
+  billingCycleId String
+  cycle          BillingCycle @relation(fields: [billingCycleId], references: [id])
+
+  invoiceId String? // null สำหรับ event ระดับ cycle (GENERATE/PUBLISH/MARK_PAID/DELETE)
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id])
+
+  action   BillingCycleEventAction
+  // actorId เป็น scalar เท่านั้น ไม่มี @relation ไป Profile (users schema) — เหมือนกับ actorId ของ
+  // BillingCycle/Invoice/InvoiceItem ทุกตัวในไฟล์นี้ (ไม่ join ข้าม domain ที่ระดับ schema) resolve ชื่อผู้ดำเนินการ
+  // ผ่าน query แยกใน infrastructure layer แทน (ดู billingCycleEvent.prisma.repository.ts)
+  actorId  String?
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([billingCycleId])
+  @@index([workSpaceId])
+  @@index([invoiceId])
+  @@schema("billing")
+}

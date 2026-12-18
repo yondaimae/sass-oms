@@ -1,0 +1,4 @@
+# General Project Rules
+- NEVER modify or suggest changes to any files inside the `node_modules/` directory.
+- Treat `node_modules/` as absolutely read-only and off-limits.
+- If a third-party library has a bug, resolve it by updating `package.json`, changing how the library is called in the app, or using patch-package. Do not edit the library files directly.

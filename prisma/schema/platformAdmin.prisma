@@ -1,0 +1,32 @@
+// ผู้ดูแลระบบระดับ platform (ยืนยันการซื้อแผนของ tenant ฯลฯ) — ไม่ผูกกับ workspace/Membership/role ใดๆ
+// เพิ่มแถวผ่าน prisma/seed-platform-admin.ts เท่านั้น ดู docs/feature/tenant/plan-purchase-admin-confirmation.md
+model PlatformAdmin {
+  // scalar — ไม่มี relation/FK ไป Profile (phase 6) ชื่อ/อีเมลมาจาก ProfilePublicService ดู docs/fix/architecture/phase6-boundary-closeout.md
+  profileId String    @id @db.Uuid
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+
+  @@schema("users")
+}
+
+// ช่องทางรับเงินค่าแผนของแพลตฟอร์ม (APP-01) — แถวเดียวทั้งระบบ (id = "default") แอดมินกรอกผ่าน /admin/payment-settings
+// ไม่ seed (กันเลขบัญชีจริงลง repo) ห้าม log เลขบัญชี/พร้อมเพย์ ดู docs/feature/launch/phase1-sales-launch.md § 2
+model PlatformPaymentSetting {
+  id              String   @id @default("default")
+  accountName     String?
+  bankName        String?
+  accountNumber   String?
+  promptPayId     String? // เบอร์มือถือ 10 หลัก / เลขผู้เสียภาษี 13 หลัก — QR ใส่ยอดสร้างฝั่ง client ด้วย promptpay-qr
+  lineOaUrl       String?
+  // ข้อมูลผู้ขายบนใบเสร็จรับเงิน (snapshot ลงใบตอนออก — แก้ที่นี่ไม่กระทบใบเก่า) legal/address/email/lineId เข้ารหัส
+  // ดู docs/feature/tenant/plan-purchase-receipt.md
+  sellerBrandName String?
+  sellerLegalName String?
+  sellerAddress   String?
+  sellerEmail     String?
+  sellerLineId    String?
+  updatedBy       String?  @db.Uuid
+  updatedAt       DateTime @updatedAt
+
+  @@schema("users")
+}

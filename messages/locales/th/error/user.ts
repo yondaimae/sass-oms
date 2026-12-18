@@ -1,0 +1,15 @@
+export const userError = {
+    emailNotVerified: 'อีเมลยังไม่ได้ยืนยัน',
+    userNotFound: 'ไม่พบผู้ใช้',
+    userCreateError: 'ไม่สามารถสร้างผู้ใช้ได้',
+    createProfile: 'ไม่สามารถสร้างโปรไฟล์ได้',
+    profileUpdateError: 'ไม่สามารถอัปเดตโปรไฟล์ได้',
+    limitExceeded: 'จำนวนผู้ใช้เต็มตามแผนที่กำหนดแล้ว',
+    planExpired: 'แผนของคุณหมดอายุแล้ว กรุณาต่ออายุหรืออัปเกรดแผน',
+    lastOwner: 'ต้องมีเจ้าของหอพักอย่างน้อย 1 คนเสมอ',
+    cannotRemoveSelf: 'ไม่สามารถลบบัญชีของตัวเองได้',
+    membershipNotFound: 'ไม่พบสมาชิกนี้ในหอพักของคุณ',
+    accountProvision: 'ไม่สามารถสร้างบัญชีผู้ใช้ได้',
+    avatarInvalid: 'ไฟล์รูปโปรไฟล์ไม่ถูกต้อง กรุณาอัปโหลดใหม่อีกครั้ง',
+    alreadyInWorkspace: 'ผู้ใช้นี้เป็นสมาชิกของหอพักนี้อยู่แล้ว',
+}

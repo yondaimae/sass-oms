@@ -1,0 +1,42 @@
+name: Backup Watchdog
+
+# เฝ้า backup production ที่ "ไม่ได้รัน" (schedule ถูกข้าม/ดีเลย์, workflow ถูก disable, ค้างคิว) — กรณีล้ม/ยกเลิก job notify ใน
+# backup-database.yml แจ้งเอง — ไม่มี backup production บน develop (default branch) ที่สำเร็จภายใน 8 วัน → issue `backup-alert` (+ run นี้แดง)
+# ไม่ใช้ environment/secret ของ prod — อ่านแค่ประวัติ run ของ repo นี้
+# ข้อจำกัด: ถ้า schedule ของ Actions ทั้ง repo หยุด ตัวนี้ก็หยุดด้วย — docs/feature/ops/weekly-backup-no-approval.md
+on:
+  schedule:
+    - cron: "0 2 * * 1" # จันทร์ 02:00 UTC = 09:00 เวลาไทย (~30 ชม. หลัง backup อาทิตย์ 03:00)
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: backup-watchdog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout watchdog scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup
+
+      - name: Check last production backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if gh run list --workflow backup-database.yml --branch develop --limit 50 \
+               --json conclusion,createdAt,headBranch,displayTitle,url > "$RUNNER_TEMP/runs.json" \
+             && scripts/backup/backup-watchdog.sh < "$RUNNER_TEMP/runs.json"; then
+            exit 0
+          fi
+          scripts/backup/backup-alert.sh open missing "$RUN_URL"
+          echo "::error::No successful production backup on develop in the last 8 days — opened a backup-alert issue"
+          exit 1

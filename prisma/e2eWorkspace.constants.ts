@@ -1,0 +1,23 @@
+// ชื่อ workspace เฉพาะของ billing E2E — ใช้ร่วมกันโดย prisma/seed-e2e-workspace.ts (สร้าง) และ e2e/support/billingWorkspaceGuard.ts (guard ก่อน reset)
+// อยู่ใน prisma/ ไม่ใช่ e2e/ เพราะ .dockerignore ตัด e2e/ ออกจาก image แต่ tsconfig type-check ทุกไฟล์ .ts ตอน `next build` —
+// seed ที่ import จาก e2e/ ทำให้ build image ล้ม ดู docs/fix/e2e/b7-billing-e2e.md
+export const E2E_BILLING_WORKSPACE_NAME = 'E2E Billing';
+
+// ช่องทางชำระเงินของ workspace E2E — seed ใส่ตรงเข้า DB ข้ามฟอร์ม จึงต้องผ่านกติกาเดียวกับแอป (e2e/support/e2eSeedData.spec.ts)
+// โอนผ่านธนาคารต้องมี qrPayload เป็น Thai QR — ดู docs/fix/logger/digest-noise-not-signed-in-and-e2e-payment.md,
+// docs/fix/billing/payment-method-qr-rules.md
+export const E2E_PAYMENT_METHOD = {
+    type: 'BANK_TRANSFER' as const,
+    label: 'E2E โอนเงิน',
+    bankName: 'E2E Bank',
+    accountName: 'E2E Dorm',
+    accountNumber: '0000000000',
+    qrPayload: '00020101021129370016A000000677010111011300668123456785802TH530376463045D82',
+};
+
+// แถวเดิมที่ seed เคยสร้าง (PromptPay ไม่มีรูป QR — ผิดกติกา) — seed ซ่อมให้เมื่อรันซ้ำ
+export const E2E_LEGACY_PAYMENT_METHOD_LABEL = 'E2E PromptPay';
+
+// workspace เฉพาะของ prod-like E2E (2 replica) — spec reset การตั้งค่า (hard delete ค่าส่วนกลาง) ก่อนรันทุกครั้ง
+// ดู docs/feature/ops/prodlike-e2e-release-gate.md
+export const E2E_REPLICAS_WORKSPACE_NAME = 'E2E Replicas';

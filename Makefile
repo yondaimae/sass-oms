@@ -1,0 +1,124 @@
+# Database
+# โหลดไฟล์ .env เข้ามาทำงานใน Makefile อัตโนมัติ (ใส่ไว้บนสุดของไฟล์)
+ifneq ("$(wildcard .env)","")
+  include .env
+  export
+endif
+# include ของ make เก็บเครื่องหมาย " จาก .env ไว้ในค่าด้วย แล้ว export ส่งต่อให้ Prisma CLI ทั้งก้อน — prisma.config.ts
+# อ่าน DIRECT_URL จาก env ตรงๆ จึงได้ "postgresql://…" (P1013 scheme not recognized) — ตัด " หัวท้ายออกก่อน
+DIRECT_URL := $(patsubst "%",%,$(DIRECT_URL))
+DATABASE_URL := $(patsubst "%",%,$(DATABASE_URL))
+
+check-env:
+	@echo "Direct URL is: $$DIRECT_URL"
+
+seed:
+	DATABASE_URL=$(DIRECT_URL)  pnpm exec prisma db seed
+
+prisma-generate:
+	pnpm exec prisma generate
+
+migrate:
+	DATABASE_URL=$(DIRECT_URL) pnpm exec prisma migrate deploy
+
+# อ่านอย่างเดียว — แสดง host ของ DB และ migration ที่ค้าง ใช้ยืนยันว่าชี้ project ที่ถูกก่อนรัน migrate/seed (docs/deploy/production-runbook.md)
+migrate-status:
+	DATABASE_URL=$(DIRECT_URL) pnpm exec prisma migrate status
+
+migrate-redeploy:
+	DATABASE_URL=$(DIRECT_URL) pnpm exec prisma migrate resolve --rolled-back $(name)
+
+migrate-create:
+	DATABASE_URL=$(DIRECT_URL) pnpm exec prisma migrate dev --create-only --name $(name)
+
+migrate-dev:
+	DATABASE_URL=$(DIRECT_URL)  pnpm exec prisma migrate dev --name $(name)
+
+migrate-reset:
+	DATABASE_URL=$(DIRECT_URL)  pnpm exec prisma migrate reset
+
+pull-db:
+	DATABASE_URL=$(DIRECT_URL)  pnpm exec prisma db pull
+
+push-db:
+	DATABASE_URL=$(DIRECT_URL)  pnpm exec prisma db push
+
+# Supabase
+supabae-start:
+	npx supabase start
+supabase-status:
+	npx supabase status
+supabae-db-reset:
+	npx supabase db reset
+supabase-clean:
+	npx supabase stop --clean
+
+
+
+# Local Docker (production setup on Docker Desktop, Supabase from .env) — scripts/local-docker.sh
+docker-local:
+	@scripts/local-docker.sh all
+docker-local-up:
+	@scripts/local-docker.sh build && scripts/local-docker.sh up
+docker-local-smoke:
+	@scripts/local-docker.sh smoke
+docker-local-jobs:
+	@scripts/local-docker.sh jobs
+docker-local-logs:
+	@scripts/local-docker.sh logs
+docker-local-down:
+	@scripts/local-docker.sh down
+
+# release gate — E2E กับ 2 replica หลัง Caddy (production build, อีเมลไป Mailpit) ต่อ Supabase dev ตาม .env ดู docs/ops/e2e-prodlike.md
+#   make e2e-prodlike                 working tree (ต้อง pass ก่อน deploy ทุก release)
+#   make e2e-prodlike REF=develop     ref อื่น (baseline) — KEEP=1 = ไม่หยุด stack หลังรัน
+e2e-prodlike:
+	@KEEP=$(KEEP) scripts/e2e-prodlike.sh $(REF)
+
+# Data scripts จากเครื่อง dev กับ environment ที่เลือก — โหลดแค่ .env.<env> (ไม่ใช้ค่าจาก .env ด้านบน), dry-run เป็นค่าเริ่มต้น,
+# prod + APPLY=1 ต้องมี backup ≤ 60 นาทีและพิมพ์ "prod" — ดู docs/feature/ops/data-script-runner.md + "Data scripts" ใน production-runbook.md
+# เพิ่มสคริปต์ใหม่: ลง scripts/data-ops/registry.ts แล้วเพิ่ม target แบบเดียวกับด้านล่าง (registry.spec.ts ตรวจ)
+DATA_OPS = pnpm exec tsx scripts/data-ops/cli.ts
+DATA_OPS_APPLY = $(if $(filter 1,$(APPLY)),--apply)
+
+# ตัวแปรที่ส่งตอนเรียก make ต่อ target — ตัวที่ไม่อยู่ในรายการ (เช่นพิมพ์ FIEL=) = error ไม่ใช่ถูกเมินเงียบๆ (scripts/backup/makeVars.spec.ts)
+# ค่าใน .env ที่ include ด้านบนมี origin "file" จึงไม่โดน; cmdvar = ค่าที่ส่งตอนเรียกเท่านั้น (ไม่หยิบตัวแปรชื่อเดียวกันจาก shell/.env)
+cmdline_vars = $(foreach v,$(.VARIABLES),$(if $(filter command line,$(origin $(v))),$(v)))
+check_vars = $(if $(filter-out $(2),$(cmdline_vars)),$(error unknown variable(s) for make $(1): $(filter-out $(2),$(cmdline_vars)) — allowed: $(or $(2),none)))
+cmdvar = $(if $(filter command line,$(origin $(1))),$($(1)))
+# `export` ด้านบน (ตอนมี .env) ขยายทุกตัวแปรเป็น env ของ recipe — check_vars ที่ไม่มี argument = $(error) ทุกครั้ง จึงห้าม export
+unexport cmdline_vars check_vars cmdvar
+# seam ของ pnpm test:backup ห้ามหลุดมาจาก shell ตอนใช้จริง
+NO_TEST_SEAMS = env -u RESTORE_TEST_AFTER_RESTORE_SQL -u RESTORE_TEST_PORT -u RESTORE_TEST_ENV_DIR -u RESTORE_TEST_BACKUPS_DIR \
+  -u RESTORE_TEST_PII_ENV_DIR -u RESTORE_TEST_WORK_COPY
+
+# backup DB ของ environment ที่เลือก (ถาม env → ยืนยัน → รัน) — ดู docs/ops/backup-restore.md
+#   make backup                                    ถาม (default prod)
+#   make backup ENV=prod YES=1 [VERSION=v<x.y.z>]  ไม่ถาม (VERSION ใช้เมื่ออ่านเวอร์ชันจาก VPS ไม่ได้)
+backup:
+	$(call check_vars,backup,ENV YES VERSION)
+	@$(DATA_OPS) backup --env "$(call cmdvar,ENV)" --yes "$(call cmdvar,YES)" --version "$(call cmdvar,VERSION)"
+
+backfill-pii:
+	@$(DATA_OPS) run backfill-pii --env "$(ENV)" $(DATA_OPS_APPLY)
+
+update-plan-prices:
+	@$(DATA_OPS) run update-plan-prices --env "$(ENV)" $(DATA_OPS_APPLY)
+
+seed-paid-plans:
+	@$(DATA_OPS) run seed-paid-plans --env "$(ENV)" $(DATA_OPS_APPLY)
+
+# ทดลอง restore backup ที่เข้ารหัสเข้า Postgres ทิ้งได้ในเครื่อง แล้วตรวจจำนวนแถว/checksum/migration/ตารางหลัก — ดู docs/ops/backup-restore.md
+#   make restore-test                                                          ถามทีละข้อ
+#   make restore-test FILE=<dir|.tar.age> KEY_FILE=<key> PII=0|1 KEEP=0|1 YES=1 [VERSION=v<x.y.z>] [SHOW_PII=0|1]   ไม่ถาม
+restore-test:
+	$(call check_vars,restore-test,FILE KEY_FILE PII KEEP YES VERSION SHOW_PII)
+	@$(NO_TEST_SEAMS) FILE="$(call cmdvar,FILE)" KEY_FILE="$(call cmdvar,KEY_FILE)" PII="$(call cmdvar,PII)" KEEP="$(call cmdvar,KEEP)" \
+	  YES="$(call cmdvar,YES)" VERSION="$(call cmdvar,VERSION)" SHOW_PII="$(call cmdvar,SHOW_PII)" scripts/backup/restore-test.sh
+
+# ลบ DB ที่ restore-test เก็บไว้ดู (KEEP=1) + ของที่ค้างจากรอบที่ถูก kill — ไม่มีอะไรค้างก็รันได้
+remove-restore-test:
+	$(call check_vars,remove-restore-test,)
+	@scripts/backup/remove-restore-test.sh
+
+.PHONY: backup restore-test remove-restore-test backfill-pii update-plan-prices seed-paid-plans

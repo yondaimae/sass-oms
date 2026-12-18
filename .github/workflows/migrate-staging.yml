@@ -1,0 +1,102 @@
+name: Migrate Staging Database
+
+# รัน migration กับ DB ของ staging (Supabase project แยก) ด้วยมือ (Actions → Migrate Staging Database → Run workflow) — ใช้หลัง promote
+# (`git push origin develop:staging`) ที่มี migration ใหม่ ก่อน UAT ดู "Staging (UAT)" ใน docs/deploy/production-runbook.md
+#
+# - mode=status (default) อ่านอย่างเดียว: แสดง DB ที่ชี้อยู่ + migration ที่ค้าง
+# - mode=deploy ต้องพิมพ์ confirm ให้ตรงทุกตัวอักษร แล้วรัน `prisma migrate deploy` + ตรวจว่า schema ตรงกับ DB
+# - checkout branch `staging` เสมอ (ไม่รับ ref) — migration ต้องตรงกับโค้ดที่ Vercel deploy อยู่
+# - secret `DIRECT_URL` อยู่ใน environment `staging` (Settings → Environments → staging) — ไม่ใช่ repository secret
+# - โครงเดียวกับ migrate-production.yml — แก้ขั้นตอนหนึ่งให้ดูอีกไฟล์ด้วย
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "status = read-only check, deploy = apply pending migrations"
+        required: true
+        default: status
+        type: choice
+        options:
+          - status
+          - deploy
+      confirm:
+        description: 'For mode=deploy type exactly: migrate staging'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# ห้ามมี migration 2 ตัวรันพร้อมกัน — ตัวที่มาทีหลังรอ ไม่ยกเลิกตัวที่กำลังรัน
+concurrency:
+  group: migrate-staging
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Validate inputs
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$MODE" = "deploy" ] && [ "$CONFIRM" != "migrate staging" ]; then
+            echo "::error::mode=deploy requires confirm = 'migrate staging'"
+            exit 1
+          fi
+
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      # DIRECT_URL = session pooler (:5432) ของ project staging — transaction pooler (:6543) ทำ migrate พัง
+      # mask ก่อนใช้ทุกครั้ง และไม่เรียกผ่าน make (make พิมพ์คำสั่งพร้อม connection string ลง log)
+      - name: Load staging database URL
+        env:
+          STAGING_DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          DIRECT_URL=$(printf '%s' "$STAGING_DIRECT_URL" | sed -E 's/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::Missing secret DIRECT_URL in environment 'staging' (session pooler, port 5432)"
+            exit 1
+          fi
+          echo "::add-mask::$DIRECT_URL"
+          PASSWORD=$(printf '%s' "$DIRECT_URL" | sed -nE 's#^[a-z]+://[^:]+:(.*)@[^@]*$#\1#p')   # รหัสผ่านอาจมี @ — ตัดถึง @ ตัวสุดท้าย
+          [ -n "$PASSWORD" ] && echo "::add-mask::$PASSWORD"
+          {
+            echo "DIRECT_URL=$DIRECT_URL"
+            echo "DATABASE_URL=$DIRECT_URL"
+          } >> "$GITHUB_ENV"
+
+      # version มาจาก "packageManager" ใน package.json (ตัวเดียวกับเครื่อง dev และ Docker image) — ห้ามใส่ version ซ้ำที่นี่
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # postinstall รัน prisma generate (ไม่ต่อ DB)
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Migration status (before)
+        # migrate status ออกด้วย code ≠ 0 เมื่อมี migration ค้าง — เป็นเรื่องปกติก่อน deploy จึงไม่ให้ step ล้ม
+        run: pnpm exec prisma migrate status || true
+
+      - name: Apply migrations
+        if: inputs.mode == 'deploy'
+        run: pnpm exec prisma migrate deploy
+
+      - name: Verify schema matches the database
+        if: inputs.mode == 'deploy'
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code
+
+      - name: Migration status (after)
+        if: inputs.mode == 'deploy'
+        run: pnpm exec prisma migrate status

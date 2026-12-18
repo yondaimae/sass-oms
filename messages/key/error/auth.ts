@@ -1,0 +1,27 @@
+export const authKeyError = {
+    unauthorize: 'error.auth.unauthorized',
+    forbidden: 'error.auth.forbidden',
+    emailNotFound: 'error.auth.emailNotFound',
+    signupEmail: 'error.auth.signupEmail',
+    signUpEmailAlreadyExists: 'error.auth.signUpEmailAlreadyExists',
+    signUpTenantProvision: 'error.auth.signUpTenantProvision',
+    signUpWorkSpaceProvision: 'error.auth.signUpWorkSpaceProvision',
+    signUpProfileProvision: 'error.auth.signUpProfileProvision',
+    invalidCurrentPassword: 'error.auth.invalidCurrentPassword',
+    passwordUpdateError: 'error.auth.passwordUpdateError',
+    sessionRevokeError: 'error.auth.sessionRevokeError',
+    signOutError: 'error.auth.signOutError',
+    invalidOrExpiredResetToken: 'error.auth.invalidOrExpiredResetToken',
+    tooManyResetRequests: 'error.auth.tooManyResetRequests',
+    samePassword: 'error.auth.samePassword',
+    tooManyAuthAttempts: 'error.auth.tooManyAttempts',
+    tenantExpired: 'error.auth.tenantExpired',
+    emailNotConfirmed: 'error.auth.emailNotConfirmed',
+    verifyEmailInvalid: 'error.auth.verifyEmailInvalid',
+    trialAlreadyUsed: 'error.auth.trialAlreadyUsed',
+    notSignedIn: 'error.auth.notSignedIn',
+    memberShipNotFound: 'error.auth.memberShipNotFound',
+    noWorkspaceMembership: 'error.auth.noWorkspaceMembership',
+} as const
+export type AuthKeyError =
+    (typeof authKeyError)[keyof typeof authKeyError];

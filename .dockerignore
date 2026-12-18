@@ -1,0 +1,38 @@
+# Secrets — ส่งเข้า build ผ่าน BuildKit secret (id=dotenv) เท่านั้น ห้าม COPY เข้า image
+.env
+.env*
+# backup จาก make backup — ห้ามเข้า build context
+backups/
+
+# Dependencies / build output (สร้างใหม่ใน container)
+node_modules
+.next
+generated
+tsconfig.tsbuildinfo
+
+# Tests / reports
+coverage
+e2e
+playwright-report
+test-results
+**/*.spec.ts
+**/*.spec.tsx
+**/*.int-spec.ts
+
+# Docs / tooling ที่ไม่ใช้ตอน runtime
+docs
+Writerside
+supabase
+.git
+.github
+.idea
+.vscode
+.claude
+*.md
+!README.md
+
+# Docker files
+Dockerfile
+docker-compose*.yml
+.dockerignore
+deploy

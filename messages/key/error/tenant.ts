@@ -1,0 +1,28 @@
+export const tenantKeyError = {
+    create: 'error.tenant.create',
+    notFound: 'error.tenant.notFound',
+    updatePlan: 'error.tenant.updatePlan',
+    planNotFound: 'error.tenant.planNotFound',
+    planNotPurchasable: 'error.tenant.planNotPurchasable',
+    planPurchasePendingExists: 'error.tenant.planPurchasePendingExists',
+    planPurchaseSlipInvalid: 'error.tenant.planPurchaseSlipInvalid',
+    planPurchaseNotFound: 'error.tenant.planPurchaseNotFound',
+    planPurchaseNotPending: 'error.tenant.planPurchaseNotPending',
+    planPurchaseRejectReasonRequired: 'error.tenant.planPurchaseRejectReasonRequired',
+    planRenewalTooEarly: 'error.tenant.planRenewalTooEarly',
+    referencePlanCapReached: 'error.tenant.referencePlanCapReached',
+    planQuotaExceeded: 'error.tenant.planQuotaExceeded',
+    planDowngradeNotAllowed: 'error.tenant.planDowngradeNotAllowed',
+    planChangeNotPayable: 'error.tenant.planChangeNotPayable',
+    planChangedSincePurchase: 'error.tenant.planChangedSincePurchase',
+    planPurchaseSlipUnavailable: 'error.tenant.planPurchaseSlipUnavailable',
+    planOrderExpired: 'error.tenant.planOrderExpired',
+    planOrderNotAwaitingPayment: 'error.tenant.planOrderNotAwaitingPayment',
+    sellerProfileIncomplete: 'error.tenant.sellerProfileIncomplete',
+    planReceiptNotFound: 'error.tenant.planReceiptNotFound',
+    planReceiptAlreadyVoid: 'error.tenant.planReceiptAlreadyVoid',
+    planReceiptActiveExists: 'error.tenant.planReceiptActiveExists',
+    planReceiptReissueNotAllowed: 'error.tenant.planReceiptReissueNotAllowed',
+} as const
+export type TenantKeyError =
+    (typeof tenantKeyError)[keyof typeof tenantKeyError];

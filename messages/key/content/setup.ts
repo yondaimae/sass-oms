@@ -1,0 +1,25 @@
+export const contentSetupKey = {
+    commonExpenseAmountUnit: 'content.setup.commonExpenseAmountUnit',
+    commonExpenseContractHint: 'content.setup.commonExpenseContractHint',
+    commonExpenseMethodPerRoom: 'content.setup.commonExpenseMethodPerRoom',
+    commonExpenseMethodPerPerson: 'content.setup.commonExpenseMethodPerPerson',
+    commonExpenseNotCollectedButton: 'content.setup.commonExpenseNotCollectedButton',
+    commonExpenseNotCollectedHint: 'content.setup.commonExpenseNotCollectedHint',
+    commonExpenseNotCollectedActive: 'content.setup.commonExpenseNotCollectedActive',
+    utilityRateMissingWarning: 'content.setup.utilityRateMissingWarning',
+    utilityRateWater: 'content.setup.utilityRateWater',
+    utilityRateElectric: 'content.setup.utilityRateElectric',
+    meterPrevReadingHint: 'content.setup.meterPrevReadingHint',
+    draftBillStaleWarning: 'content.setup.draftBillStaleWarning',
+    draftCycleDeleteButton: 'content.setup.draftCycleDeleteButton',
+    draftCycleDeleteTitle: 'content.setup.draftCycleDeleteTitle',
+    draftCycleDeleteDescription: 'content.setup.draftCycleDeleteDescription',
+    draftCycleDeleted: 'content.setup.draftCycleDeleted',
+    draftInvoiceDeleteMenu: 'content.setup.draftInvoiceDeleteMenu',
+    draftInvoiceDeleteTitle: 'content.setup.draftInvoiceDeleteTitle',
+    draftInvoiceDeleteDescription: 'content.setup.draftInvoiceDeleteDescription',
+    draftInvoiceDeleted: 'content.setup.draftInvoiceDeleted',
+    draftInvoiceDeletedWithCycle: 'content.setup.draftInvoiceDeletedWithCycle',
+} as const
+export type ContentSetupKey =
+    (typeof contentSetupKey)[keyof typeof contentSetupKey];

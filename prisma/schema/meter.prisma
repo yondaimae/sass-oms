@@ -1,0 +1,28 @@
+// เลขมิเตอร์รายเดือน
+model MeterReading {
+  id     String @id @default(cuid())
+  roomId String // scalar — ไม่มี relation ไป Room (phase 4) ข้อมูลห้องผ่าน RoomPublicService
+  // workspace ของห้อง (denormalize ไว้ scope มิเตอร์โดยไม่ join rooms) — phase 4
+  workSpaceId String
+
+  type        UtilityType
+  prevReading Decimal     @db.Decimal(10, 2)
+  currReading Decimal     @db.Decimal(10, 2)
+  unitPrice   Decimal     @db.Decimal(10, 4) // เก็บราคา ณ วันที่อ่านหน่วย เท่าอัตราเต็ม 4 ตำแหน่ง (docs/fix/billing/unit-price-four-decimals.md)
+  totalAmount Decimal     @db.Decimal(10, 2)
+
+  cycleMonth  Int
+  cycleYear   Int
+  isActive    Boolean @default(false)
+  reason      String  @db.Text
+  referenceId String?
+  actorId     String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([roomId, type, cycleMonth, cycleYear])
+  @@index([workSpaceId, cycleYear, cycleMonth])
+  @@schema("meter")
+}

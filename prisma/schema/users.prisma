@@ -1,0 +1,91 @@
+// Profile
+model Profile {
+  id           String    @id @db.Uuid
+  email        String    @unique
+  firstName    String
+  lastName     String
+  phone        String?
+  avatarUrl    String?
+  avatarPath   String? // path ใน Supabase Storage ของ avatar ปัจจุบัน — เก็บไว้เพื่อลบไฟล์เก่าตอนเปลี่ยน avatar ใหม่
+  avatarBucket String? // ชื่อ bucket ที่ใช้เก็บ avatar — เก็บคู่กับ path แทนการ hardcode ชื่อ bucket ไว้ในโค้ด
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  // สิทธิ์ที่คนนี้มี (ตารางเชื่อม)
+  memberships   Membership[]
+  auditLogs     AuditLog[]
+
+  @@schema("users")
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  profileId   String    @db.Uuid
+  workspaceId String // scalar — ไม่มี relation ไป WorkSpaces (phase 2)
+  // tenant ของ workspace (denormalize ไว้นับสมาชิกข้ามทุก workspace ของ tenant โดยไม่ join) — phase 2
+  tenantId    String
+  roleId      String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  role    Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  // ป้องกันการแอด User คนเดิมเข้า Workspace เดิมซ้ำ
+  @@unique([profileId, workspaceId, roleId])
+  @@index([workspaceId])
+  @@index([tenantId])
+  @@schema("users")
+}
+
+enum EnumRole {
+  SUPER_ADMIN
+  OWNER
+  OPERATOR
+  USER
+
+  @@schema("users")
+}
+
+model Role {
+  id              String           @id
+  name            EnumRole
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  rolePermissions RolePermission[]
+  memberships     Membership[]
+
+  @@schema("users")
+}
+
+model Permission {
+  key             String           @id
+  name            String
+  description     String?
+  featureKey      String? // nullable, soft reference ไปยัง Feature.key ข้าม schema (tenant) — ไม่ใช้ Prisma @relation ข้าม domain ตั้งใจ จับคู่ด้วยค่า string ที่ application layer เท่านั้น — permission ที่ผูกกับ feature area เฉพาะ (เช่น view_room) ใส่ค่า, permission ข้าม feature (change_profile, purchase_plan) เป็น null
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  rolePermissions RolePermission[]
+
+  @@index([featureKey])
+  @@schema("users")
+}
+
+model RolePermission {
+  id            String     @id @default(cuid())
+  roleId        String
+  permissionKey String
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  deletedAt     DateTime?
+  permission    Permission @relation(fields: [permissionKey], references: [key])
+  role          Role       @relation(fields: [roleId], references: [id])
+
+  @@unique([roleId, permissionKey])
+  @@index([permissionKey, roleId])
+  @@schema("users")
+}

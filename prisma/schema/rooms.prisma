@@ -1,0 +1,29 @@
+//---- Business -----
+// Business Core
+enum RoomStatus {
+  VACANT
+  OCCUPIED
+
+  @@schema("rooms")
+}
+
+model Room {
+  id          String     @id @default(cuid())
+  name        String
+  baseRent    Decimal    @db.Decimal(10, 4)
+  workSpaceId String // scalar — ไม่มี relation ไป WorkSpaces (ห้ามข้าม domain ระดับข้อมูล, CLAUDE.md § Data Ownership)
+  // tenant ของ workspace (denormalize ไว้นับข้ามทุก workspace ของ tenant โดยไม่ join) — phase 2
+  tenantId    String
+  roomTypeId  Int
+  status      RoomStatus @default(VACANT)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  // ชื่อห้องไม่ซ้ำต่อหอ (ไม่นับห้องที่ลบแล้ว) — partial unique index เขียนด้วย raw SQL เท่านั้น (Prisma ไม่รองรับ):
+  //   CREATE UNIQUE INDEX "Room_workSpaceId_name_live_key" ON "rooms"."Room" ("workSpaceId", "name") WHERE "deletedAt" IS NULL;
+  // ดู prisma/migrations/20261020120000_room_name_partial_unique (APP-20)
+  @@index([workSpaceId])
+  @@index([tenantId])
+  @@schema("rooms")
+}

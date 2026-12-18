@@ -1,0 +1,1 @@
+../../docs/feature/auth/forgot-password.md

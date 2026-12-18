@@ -1,0 +1,49 @@
+# v0 sandbox internal files
+__v0_runtime_loader.js
+__v0_devtools.tsx
+__v0_jsx-dev-runtime.ts
+.snowflake/
+.v0-trash/
+.vercel/
+
+# Environment variables
+.env*.local
+/.env
+# data-ops (make backup / backfill-pii / update-plan-prices) — ไฟล์ต่อ environment มีของจริง ห้าม commit เฉพาะ .example
+/.env.*
+!/.env.*.example
+# backup จาก make backup (มีข้อมูลจริง — prod เข้ารหัสด้วย age) ดู docs/deploy/production-runbook.md
+/backups/
+
+# Common ignores
+node_modules
+.next/
+.DS_Store
+
+# .idea
+/.idea/
+
+# Supabase Local Development
+/supabase/.tmp
+/supabase/docker
+/supabase/data
+/supabase/.branches/
+/supabase/.temp/
+
+
+/lib/generated/prisma
+/generated/
+
+# Playwright
+e2e/.auth/
+playwright-report/
+test-results/
+
+# Coverage
+coverage
+
+# TypeScript incremental build cache
+tsconfig.tsbuildinfo
+
+# Staging
+/staging

@@ -1,0 +1,169 @@
+name: Seed Production Database
+
+# ข้อมูลตั้งต้นของ production ด้วยมือ (Actions → Seed Production Database → Run workflow) — ใช้หลัง Migrate Production Database
+# ครั้งแรก ดู ขั้น 1 และขั้น 4 ใน docs/deploy/production-runbook.md และ docs/deploy/supabase-setup.md
+#
+# task:
+# - status (default) อ่านอย่างเดียว: DB ถูก seed แล้วหรือยัง
+# - buckets         สร้าง bucket 4 ตัวแบบ private ถ้ายังไม่มี (idempotent) — เตือนถ้าตัวไหนเป็น public
+# - seed            prisma/seed.ts (role, permission, feature, plan, menu) — ข้ามเองถ้า DB ถูก seed แล้ว (seed.ts รันซ้ำไม่ได้)
+# - platform-admin  ให้บัญชีที่สมัครไว้แล้วเป็น platform admin (idempotent) — ต้องใส่ admin_email
+# ทุก task ที่เขียนข้อมูลต้องพิมพ์ confirm ให้ตรงทุกตัวอักษร
+#
+# - รันได้เฉพาะ tag ที่ release แล้ว (vX.Y.Z) — seed ต้องตรงกับ schema ที่ migrate ไว้
+# - อ่านค่าจาก environment secret PRODUCTION_DOTENV ตัวเดียวกับ build image และ Migrate Production Database (DIRECT_URL,
+#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) — ไม่ต้องเพิ่ม secret
+# - โครงเดียวกับ seed-staging.yml — แก้ขั้นตอนหนึ่งให้ดูอีกไฟล์ด้วย
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Release tag (vX.Y.Z) — the one already migrated"
+        required: true
+        type: string
+      task:
+        description: "status = read-only, buckets / seed / platform-admin = write"
+        required: true
+        default: status
+        type: choice
+        options:
+          - status
+          - buckets
+          - seed
+          - platform-admin
+      admin_email:
+        description: "task=platform-admin only — email of an account already signed up on production"
+        required: false
+        type: string
+      confirm:
+        description: 'For any task except status type exactly: seed production'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# ใช้ group เดียวกับ Migrate Production Database — seed ห้ามรันซ้อนกับ migration
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    # required reviewers ที่ตั้งไว้ใน Settings → Environments → production ใช้กับ workflow นี้ด้วย
+    environment: production
+    steps:
+      - name: Validate inputs
+        env:
+          REF: ${{ inputs.ref }}
+          TASK: ${{ inputs.task }}
+          CONFIRM: ${{ inputs.confirm }}
+          ADMIN_EMAIL: ${{ inputs.admin_email }}
+        run: |
+          if ! [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::ref must be a release tag like v1.2.3 (got: $REF)"
+            exit 1
+          fi
+          if [ "$TASK" != "status" ] && [ "$CONFIRM" != "seed production" ]; then
+            echo "::error::task=$TASK requires confirm = 'seed production'"
+            exit 1
+          fi
+          if [ "$TASK" = "platform-admin" ] && [ -z "$ADMIN_EMAIL" ]; then
+            echo "::error::task=platform-admin requires admin_email"
+            exit 1
+          fi
+
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      # อ่านค่าจาก PRODUCTION_DOTENV แล้ว mask ก่อนใช้ทุกตัว — DATABASE_URL = DIRECT_URL (session pooler) แบบเดียวกับ `make seed`
+      - name: Load production settings
+        env:
+          PRODUCTION_DOTENV: ${{ secrets.PRODUCTION_DOTENV }}
+          TASK: ${{ inputs.task }}
+        run: |
+          if [ -z "$PRODUCTION_DOTENV" ]; then
+            echo "::error::Missing secret PRODUCTION_DOTENV in environment 'production'"
+            exit 1
+          fi
+          read_env() {
+            printf '%s\n' "$PRODUCTION_DOTENV" | sed -n "s/^$1=//p" | head -n1 | sed -E 's/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/'
+          }
+          DIRECT_URL=$(read_env DIRECT_URL)
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::PRODUCTION_DOTENV has no DIRECT_URL (session pooler, port 5432)"
+            exit 1
+          fi
+          echo "::add-mask::$DIRECT_URL"
+          PASSWORD=$(printf '%s' "$DIRECT_URL" | sed -nE 's#^[a-z]+://[^:]+:(.*)@[^@]*$#\1#p')   # รหัสผ่านอาจมี @ — ตัดถึง @ ตัวสุดท้าย
+          [ -n "$PASSWORD" ] && echo "::add-mask::$PASSWORD"
+          {
+            echo "DIRECT_URL=$DIRECT_URL"
+            echo "DATABASE_URL=$DIRECT_URL"
+          } >> "$GITHUB_ENV"
+          if [ "$TASK" = "buckets" ]; then
+            SUPABASE_URL=$(read_env NEXT_PUBLIC_SUPABASE_URL)
+            SERVICE_ROLE_KEY=$(read_env SUPABASE_SERVICE_ROLE_KEY)
+            if [ -z "$SUPABASE_URL" ] || [ -z "$SERVICE_ROLE_KEY" ]; then
+              echo "::error::PRODUCTION_DOTENV has no NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
+              exit 1
+            fi
+            echo "::add-mask::$SERVICE_ROLE_KEY"
+            {
+              echo "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL"
+              echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            } >> "$GITHUB_ENV"
+          fi
+
+      # version มาจาก "packageManager" ใน package.json — ห้ามใส่ version ซ้ำที่นี่
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # postinstall รัน prisma generate (ไม่ต่อ DB)
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Seed status
+        id: status
+        run: |
+          # prisma client พิมพ์ query log ลง stdout ด้วย — เอาเฉพาะบรรทัดคำตอบ
+          SEEDED=$(pnpm exec tsx scripts/local-docker/is-seeded.ts | grep -E '^(yes|no)$' | tail -n1)
+          if [ -z "$SEEDED" ]; then
+            echo "::error::Could not read seed status from the database"
+            exit 1
+          fi
+          echo "seeded=$SEEDED" >> "$GITHUB_OUTPUT"
+          echo "DB already seeded: $SEEDED"
+
+      - name: Create storage buckets
+        if: inputs.task == 'buckets'
+        run: pnpm exec tsx scripts/local-docker/create-storage-buckets.ts
+
+      - name: Seed initial data
+        if: inputs.task == 'seed'
+        env:
+          SEEDED: ${{ steps.status.outputs.seeded }}
+        run: |
+          if [ "$SEEDED" = "yes" ]; then
+            echo "::notice::DB is already seeded — skipped (prisma/seed.ts uses createMany and cannot run twice)"
+            exit 0
+          fi
+          pnpm exec prisma db seed
+
+      # อีเมลเป็น PII — mask ใน log (ค่า input ยังเห็นได้ในหน้า run สำหรับคนที่อ่าน repo ได้)
+      - name: Make platform admin
+        if: inputs.task == 'platform-admin'
+        env:
+          ADMIN_EMAIL: ${{ inputs.admin_email }}
+        run: |
+          echo "::add-mask::$ADMIN_EMAIL"
+          pnpm exec tsx prisma/seed-platform-admin.ts "$ADMIN_EMAIL"

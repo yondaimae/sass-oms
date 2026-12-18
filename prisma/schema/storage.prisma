@@ -1,0 +1,20 @@
+// ตารางของ storage domain — บันทึกไฟล์ที่อัปโหลดผ่าน server 1 แถวต่อไฟล์ (ตัวไฟล์อยู่ใน Supabase Storage)
+// ใช้: (1) จำกัดจำนวนอัปโหลดต่อผู้ใช้ต่อ bucket (2) SHA-256 ของไฟล์ให้ domain อื่นเทียบสลิปซ้ำ (3) หาไฟล์ที่อัปโหลดแล้วไม่ถูกใช้
+// @@schema("logger") แบบเดียวกับ auth.prisma — ชื่อ Postgres schema `storage` ถูก Supabase จองไว้
+// ดู docs/fix/security/slip-upload-abuse.md
+model StorageObject {
+  id        String    @id @default(uuid())
+  bucket    String    @db.VarChar(64)
+  path      String    @unique @db.VarChar(512)
+  scopeId   String    @db.VarChar(64) // workspace (หรือ profile สำหรับ avatars) — ส่วนที่ 2 ของ path
+  actorId   String?   @db.VarChar(64) // ผู้อัปโหลด — นับ rate limit
+  sha256    String    @db.Char(64)
+  size      Int
+  mimeType  String    @db.VarChar(32)
+  createdAt DateTime  @default(now()) @map("created_at")
+  claimedAt DateTime? @map("claimed_at") // domain ผู้ใช้ไฟล์ยืนยันว่าใช้แล้ว (เช่น แนบสลิปเข้าใบสั่งซื้อ) — null = ยังไม่ถูกใช้ เก็บกวาดได้
+
+  @@index([actorId, bucket, createdAt])
+  @@index([bucket, createdAt])
+  @@schema("logger")
+}

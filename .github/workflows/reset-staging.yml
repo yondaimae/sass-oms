@@ -1,0 +1,117 @@
+name: Reset Staging Database
+
+# ล้างข้อมูลลูกค้าบน staging (Supabase project แยก) ด้วยมือ (Actions → Reset Staging Database → Run workflow) — เก็บข้อมูลตั้งต้นของ
+# seed (plan, feature, permission, role, menu), ช่องทางรับเงินของ platform และบัญชี platform admin ไว้ ที่เหลือลบหมด รวมผู้ใช้ใน
+# Supabase Auth และไฟล์ใน Storage — ดู "Reset staging" ใน docs/deploy/production-runbook.md และ scripts/staging/reset-staging-data.ts
+#
+# - scope=customer (default) ล้างข้อมูลลูกค้า เก็บข้อมูล seed + platform admin
+# - scope=all ล้างทุกตาราง (ยกเว้น PlatformPaymentSetting) + ผู้ใช้ทุกคนใน Auth แล้วรัน prisma/seed.ts ใหม่ — ใช้เมื่อ seed.ts เปลี่ยน
+#   หลังจากนั้นสมัคร admin ใหม่แล้วรัน Seed Staging Database task=platform-admin
+# - mode=plan (default) อ่านอย่างเดียว: นับแถว/ผู้ใช้ที่จะถูกลบ
+# - mode=reset ต้องพิมพ์ confirm ให้ตรงทุกตัวอักษร — ลบจริง ย้อนไม่ได้ (รันซ้ำได้ถ้าพังกลางทาง)
+# - checkout branch `staging` เสมอ — script ต้องตรงกับ schema ที่ migrate ไว้บน staging
+# - ไม่มี production — ห้าม copy ไปทำ reset-production
+#
+# environment `staging`: secret DIRECT_URL, NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (ชุดเดียวกับ Seed Staging Database)
+#   + PROFILE_PII_ENCRYPTION_KEY (และ PII_ENCRYPTION_KEYS/PII_ENCRYPTION_KEY_ID ถ้าใช้) ค่าเดียวกับ Vercel staging — reset เข้ารหัส PII
+#   ของแถวที่เก็บไว้ (docs/fix/security/reset-keeps-plaintext-pii.md)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "plan = read-only count, reset = delete customer data"
+        required: true
+        default: plan
+        type: choice
+        options:
+          - plan
+          - reset
+      scope:
+        description: "customer = keep seed data + platform admins, all = wipe everything and re-run prisma/seed.ts"
+        required: true
+        default: customer
+        type: choice
+        options:
+          - customer
+          - all
+      confirm:
+        description: 'For mode=reset type exactly: reset staging'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# group เดียวกับ Migrate/Seed Staging Database — reset ห้ามรันซ้อนกับ migration/seed
+concurrency:
+  group: migrate-staging
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Validate inputs
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$MODE" = "reset" ] && [ "$CONFIRM" != "reset staging" ]; then
+            echo "::error::mode=reset requires confirm = 'reset staging'"
+            exit 1
+          fi
+
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      # DATABASE_URL = DIRECT_URL (session pooler) แบบเดียวกับ Seed Staging Database — mask ก่อนใช้ทุกครั้ง
+      - name: Load staging database URL
+        env:
+          STAGING_DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: |
+          DIRECT_URL=$(printf '%s' "$STAGING_DIRECT_URL" | sed -E 's/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::Missing secret DIRECT_URL in environment 'staging' (session pooler, port 5432)"
+            exit 1
+          fi
+          echo "::add-mask::$DIRECT_URL"
+          PASSWORD=$(printf '%s' "$DIRECT_URL" | sed -nE 's#^[a-z]+://[^:]+:(.*)@[^@]*$#\1#p')   # รหัสผ่านอาจมี @ — ตัดถึง @ ตัวสุดท้าย
+          [ -n "$PASSWORD" ] && echo "::add-mask::$PASSWORD"
+          {
+            echo "DIRECT_URL=$DIRECT_URL"
+            echo "DATABASE_URL=$DIRECT_URL"
+          } >> "$GITHUB_ENV"
+
+      # version มาจาก "packageManager" ใน package.json — ห้ามใส่ version ซ้ำที่นี่
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # postinstall รัน prisma generate (ไม่ต่อ DB)
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Reset staging data
+        env:
+          RESET_MODE: ${{ inputs.mode }}
+          RESET_SCOPE: ${{ inputs.scope }}
+          RESET_CONFIRM: ${{ inputs.confirm }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PROFILE_PII_ENCRYPTION_KEY: ${{ secrets.PROFILE_PII_ENCRYPTION_KEY }}
+          PII_ENCRYPTION_KEYS: ${{ secrets.PII_ENCRYPTION_KEYS }}
+          PII_ENCRYPTION_KEY_ID: ${{ secrets.PII_ENCRYPTION_KEY_ID }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::Missing secret NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment 'staging'"
+            exit 1
+          fi
+          pnpm exec tsx scripts/staging/reset-staging-data.ts

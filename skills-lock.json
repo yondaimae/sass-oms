@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "prisma-composer": {
+      "source": "prisma/composer",
+      "sourceType": "github",
+      "skillPath": "skills/prisma-composer/SKILL.md",
+      "computedHash": "7021330ea4ae90d1eaef842dd2e403ad71ac3090a0a09af6065a3f428431dec2"
+    }
+  }
+}

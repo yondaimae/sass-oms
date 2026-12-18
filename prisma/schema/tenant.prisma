@@ -1,0 +1,299 @@
+// Core Plat Form
+enum TenantStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  EXPIRED
+  CANCELED
+
+  @@schema("tenant")
+}
+
+model Plan {
+  id                    String               @id
+  name                  String
+  price                 Decimal              @default(0) @db.Decimal(10, 2)
+  billingPeriodDays     Int                  @default(30)
+  isPurchasable         Boolean              @default(true)
+  createdAt             DateTime             @default(now())
+  deletedAt             DateTime?
+  updatedAt             DateTime             @updatedAt
+  featureLimits         FeatureLimit[]
+  planFeatures          PlanFeature[]
+  Tenant                Tenant[]
+  tenantPlanPurchases   TenantPlanPurchase[]
+  purchasesUpgradedFrom TenantPlanPurchase[] @relation("TenantPlanPurchaseFromPlan")
+
+  @@schema("tenant")
+}
+
+model Feature {
+  key                   String                  @id
+  name                  String
+  description           String?
+  isPremium             Boolean                 @default(false)
+  createdAt             DateTime                @default(now())
+  deletedAt             DateTime?
+  updatedAt             DateTime                @updatedAt
+  featureLimit          FeatureLimit[]
+  Menu                  Menu[]
+  planFeature           PlanFeature[]
+  TenantFeatureOverride TenantFeatureOverride[]
+
+  @@schema("tenant")
+}
+
+model PlanFeature {
+  id         String    @id @default(cuid())
+  planId     String
+  featureKey String
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+  updatedAt  DateTime  @updatedAt
+  feature    Feature   @relation(fields: [featureKey], references: [key])
+  plan       Plan      @relation(fields: [planId], references: [id])
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+  @@schema("tenant")
+}
+
+model FeatureLimit {
+  id         String    @id @default(cuid())
+  planId     String
+  featureKey String
+  value      Int
+  unit       String
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+  updatedAt  DateTime  @updatedAt
+  feature    Feature   @relation(fields: [featureKey], references: [key])
+  plan       Plan      @relation(fields: [planId], references: [id])
+
+  @@unique([planId, featureKey])
+  @@index([featureKey])
+  @@schema("tenant")
+}
+
+model Menu {
+  id         String    @id @default(cuid())
+  title      String
+  url        String
+  parentId   String?
+  number     Float
+  icon       String?
+  newTab     Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  featureKey String
+  feature    Feature   @relation(fields: [featureKey], references: [key])
+
+  @@index([parentId, featureKey])
+  @@index([featureKey])
+  @@schema("tenant")
+}
+
+model Tenant {
+  id               String       @id @default(cuid())
+  name             String
+  planId           String
+  status           TenantStatus @default(TRIALING)
+  trialEndsAt      DateTime?
+  currentPeriodEnd DateTime?
+  // BR-14 — ราคาต่อรอบที่ลูกค้าซื้อแผนปัจจุบัน (listPrice ของใบที่อนุมัติล่าสุด) ต่ออายุแผนเดิมด้วยราคานี้จนกว่าจะพ้นช่วงผ่อนผัน
+  // (ไม่เกินราคาปัจจุบันของแผน — แผนลดราคาแล้วต่ออายุที่ราคาใหม่ docs/feature/tenant/plan-price-charm-2026-11.md)
+  // null = ยังไม่เคยจ่าย/แอดมินตั้งแผนให้เอง ดู docs/fix/business-rules/phase1-br-fixes.md
+  planPrice        Decimal?     @db.Decimal(10, 2)
+  createdAt        DateTime     @default(now())
+  deletedAt        DateTime?
+  updatedAt        DateTime     @updatedAt
+
+  workspaces             WorkSpaces[]
+  plan                   Plan                    @relation(fields: [planId], references: [id])
+  tenantFeatureOverrides TenantFeatureOverride[]
+  tenantPlanPurchases    TenantPlanPurchase[]
+  expiryReminders        TenantExpiryReminder[]
+
+  @@schema("tenant")
+}
+
+enum ExpiryReminderStage {
+  ENDING_SOON
+  ENDED
+
+  @@schema("tenant")
+}
+
+// กันส่งอีเมลเตือนหมดอายุซ้ำ (B5) — 1 แถว = จอง/ส่งแล้ว 1 ครั้งต่อ (tenant, stage, วันหมดอายุของรอบนั้น) — job จองก่อนส่ง
+// ต่ออายุแล้ว periodEnd เปลี่ยน → รอบใหม่เตือนได้อีก ดู docs/feature/tenant/plan-expiry-reminder-email.md
+model TenantExpiryReminder {
+  id        String              @id @default(cuid())
+  tenantId  String
+  stage     ExpiryReminderStage
+  periodEnd DateTime // trialEndsAt หรือ currentPeriodEnd ของรอบที่เตือน
+  sentAt    DateTime            @default(now())
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, stage, periodEnd])
+  @@schema("tenant")
+}
+
+enum PlanPurchaseStatus {
+  AWAITING_PAYMENT // APP-18: ออกใบสั่งซื้อแล้ว ยังไม่แนบสลิป (หมดอายุตาม expiresAt — ประเมินตอนอ่าน ไม่มี cron)
+  PENDING // แนบสลิปแล้ว รอ platform admin ตรวจ
+  APPROVED
+  REJECTED // แถวเก่าก่อน APP-18 เท่านั้น — flow ใหม่ปฏิเสธแล้วกลับเป็น AWAITING_PAYMENT
+  CANCELED // owner ยกเลิกเองก่อน admin ตรวจ — ดู docs/feature/tenant/plan-purchase-history-cancel.md
+
+  @@schema("tenant")
+}
+
+enum PlanPurchaseKind {
+  NEW
+  RENEWAL
+  UPGRADE
+
+  @@schema("tenant")
+}
+
+model TenantPlanPurchase {
+  id                String             @id @default(cuid())
+  tenantId          String
+  planId            String
+  // เลขที่ใบสั่งซื้อ (APP-18) เช่น PO000123 — function + SEQUENCE ใน migration 20261020150000_plan_purchase_order (แถวเดิมได้เลขอัตโนมัติ)
+  orderNo           String             @unique @default(dbgenerated("tenant.next_plan_purchase_order_no()"))
+  amount            Decimal            @db.Decimal(10, 2) // ยอดที่ต้องโอนจริงหลังหัก creditAmount (ไม่ใช่ราคาแผนเต็มเสมอไป)
+  listPrice         Decimal?           @db.Decimal(10, 2) // ราคาเต็มของแผนตอนออกใบ (snapshot) — null สำหรับแถวก่อน APP-18
+  slipUrl           String? // null = ยังไม่แนบสลิป (AWAITING_PAYMENT)
+  slipSubmittedAt   DateTime? // แนบสลิปล่าสุดเมื่อไร
+  slipSha256        String?            @db.Char(64) // SHA-256 ของสลิปที่แนบ — เทียบสลิปซ้ำข้ามใบ (docs/fix/security/slip-upload-abuse.md)
+  expiresAt         DateTime? // วันหมดอายุของใบที่ยังไม่แนบสลิป — null สำหรับแถวก่อน APP-18
+  note              String?
+  actorId           String             @db.Uuid
+  billingPeriodDays Int                @default(30) // snapshot ตอน submit — ระยะเวลาที่ลูกค้าถูกแจ้งตอนจ่าย ไม่ผันตามการแก้ Plan ทีหลัง
+  workSpaceId       String? // workspace ที่ owner อยู่ตอน submit (tenant มีหลาย workspace ได้) — nullable เพราะแถวเก่าไม่มีข้อมูลนี้
+  slipBucket        String             @default("platFormSlip") // แถวเก่า (ก่อนมี bucket นี้) ต้อง backfill เป็น 'slips'
+  status            PlanPurchaseStatus @default(PENDING)
+  reviewedBy        String?            @db.Uuid // profileId ของ platform admin ที่ตัดสิน
+  reviewedAt        DateTime?
+  rejectReason      String?
+  kind              PlanPurchaseKind   @default(NEW) // ซื้อใหม่/ต่ออายุ/อัปเกรด — ดู docs/feature/tenant/plan-change-pricing.md
+  creditAmount      Decimal            @default(0) @db.Decimal(10, 2) // ส่วนลดจากวันที่เหลือของแผนเดิม (เฉพาะ UPGRADE)
+  fromPlanId        String? // แผนที่ tenant ใช้อยู่ตอน submit (snapshot) — null ถ้าไม่มีแผนเดิมที่มีความหมาย (เช่นแถวเก่าก่อนมีคอลัมน์นี้)
+  fromPeriodEnd     DateTime? // วันสิ้นสุดรอบเดิมตอน submit (snapshot)
+  canceledBy        String?            @db.Uuid // profileId ของ owner ที่ยกเลิก (แยกจาก reviewedBy ที่เป็นของ platform admin)
+  canceledAt        DateTime?
+  // ช่วงวันที่ของแผนที่ใบนี้จ่าย — เขียนใน transaction อนุมัติ (null = ยังไม่อนุมัติ/อนุมัติก่อนมีคอลัมน์นี้ ไม่ backfill)
+  // ดู docs/feature/tenant/plan-purchase-receipt.md
+  periodStart       DateTime?
+  periodEnd         DateTime?
+  createdAt         DateTime           @default(now())
+  deletedAt         DateTime?
+
+  tenant   Tenant                @relation(fields: [tenantId], references: [id])
+  plan     Plan                  @relation(fields: [planId], references: [id])
+  fromPlan Plan?                 @relation("TenantPlanPurchaseFromPlan", fields: [fromPlanId], references: [id])
+  receipts PlanPurchaseReceipt[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt]) // ประวัติการซื้อต่อ tenant เรียงล่าสุดก่อน
+  @@index([status, createdAt])
+  @@index([slipSha256])
+  @@schema("tenant")
+}
+
+// ใบเสร็จรับเงินค่าแผน — ออกใน transaction เดียวกับการอนุมัติ, snapshot ผู้ขาย/ผู้ซื้อ/รายการ ณ ตอนออก
+// แก้ไข/ลบไม่ได้ (trigger ใน migration 20261121090000_plan_purchase_receipt) — ยกเลิกได้ด้วย void ครั้งเดียวเท่านั้น
+// 1 ใบสั่งซื้อมีใบเสร็จที่ยังไม่ void ได้ไม่เกิน 1 ใบ (partial unique index ใน migration เดียวกัน — Prisma เขียนไม่ได้)
+// PII (ชื่อ/ที่อยู่/อีเมล/LINE ของผู้ขาย, ชื่อเจ้าของ) เข้ารหัสด้วย writePII ดู docs/feature/tenant/plan-purchase-receipt.md
+model PlanPurchaseReceipt {
+  id                String           @id @default(cuid())
+  receiptNo         String           @unique // RC + เลข 6 หลัก (ยาวขึ้นเองเมื่อเกิน) จาก PlanReceiptCounter
+  purchaseId        String
+  tenantId          String
+  issuedAt          DateTime         @default(now())
+  issuedBy          String           @db.Uuid // platform admin ที่อนุมัติ/ออกใบใหม่
+  sellerBrandName   String
+  sellerLegalName   String
+  sellerAddress     String
+  sellerEmail       String?
+  sellerLineId      String?
+  buyerDormName     String
+  buyerOwnerName    String
+  orderNo           String
+  planName          String
+  kind              PlanPurchaseKind
+  periodStart       DateTime
+  periodEnd         DateTime
+  billingPeriodDays Int
+  listPrice         Decimal          @db.Decimal(10, 2)
+  creditAmount      Decimal          @db.Decimal(10, 2)
+  amount            Decimal          @db.Decimal(10, 2) // ยอดที่รับชำระจริง
+  paymentMethod     String           @default("BANK_TRANSFER")
+  slipSubmittedAt   DateTime? // วันที่แจ้งโอน
+  paidAt            DateTime // วันที่รับชำระ (= วันที่อนุมัติ)
+  replacesReceiptId String? // ใบที่ถูก void แล้วออกใบนี้แทน
+  voidedAt          DateTime?
+  voidedBy          String?          @db.Uuid
+  voidReason        String?
+
+  purchase TenantPlanPurchase @relation(fields: [purchaseId], references: [id])
+
+  @@index([purchaseId])
+  @@index([tenantId, issuedAt])
+  @@schema("tenant")
+}
+
+// ตัวนับเลขใบเสร็จ แถวเดียว (id = "default", seed ใน migration) — increment ใน transaction อนุมัติ: row lock ทำให้การอนุมัติ
+// พร้อมกันเข้าคิว (2 replica ก็ใช้ row เดียวกัน) และ rollback ไปพร้อม transaction (เลขไม่ข้าม ต่างจาก SEQUENCE ของ PO)
+model PlanReceiptCounter {
+  id     String @id @default("default")
+  lastNo Int    @default(0)
+
+  @@schema("tenant")
+}
+
+model TenantFeatureOverride {
+  id         String    @id @default(cuid())
+  tenantId   String
+  featureKey String
+  allowed    Boolean
+  value      Int?
+  unit       String?
+  source     String    @default("custom")
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+  updatedAt  DateTime  @updatedAt
+  feature    Feature   @relation(fields: [featureKey], references: [key])
+  tenant     Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, featureKey])
+  @@index([featureKey])
+  @@schema("tenant")
+}
+
+// WorkSpaces (ทรัพย์สิน/สาขาภายใต้ tenant) — ย้ายจาก workspaces.prisma เข้า schema tenant ใน phase 0
+// ดู docs/fix/architecture/merge-workspaces-into-tenant.md
+model WorkSpaces {
+  id               String    @id @default(cuid())
+  name             String
+  description      String?   @db.Text
+  logoUrl          String?
+  logoPath         String?
+  logoBucket       String?
+  address          String?   @db.Text
+  mobile           String?
+  phone            String?
+  tenantId         String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+  setupCompletedAt DateTime? // null = ยังไม่เคยจบ first-time setup wizard, มีค่า = จบแล้ว (กรอกครบหรือข้ามก็ได้)
+  tourCompletedAt  DateTime? // null = ยังไม่เคยจบ/ข้าม product tour, มีค่า = จบแล้ว
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@schema("tenant")
+}

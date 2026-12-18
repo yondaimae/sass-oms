@@ -1,0 +1,46 @@
+name: Auto Tag on Push to Main
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  auto-tag:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump version and push tag
+        id: tag_version
+        uses: mathieudutour/github-tag-action@v6.2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          default_bump: patch
+          tag_prefix: v
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_version.outputs.new_tag }}
+          name: ${{ steps.tag_version.outputs.new_tag }}
+          body: ${{ steps.tag_version.outputs.changelog }}
+
+      # เมื่อ merge เข้า main สำเร็จ (trigger ของ workflow นี้เอง) ให้ sync develop ให้ตามทัน main อัตโนมัติ
+      # ตาม CLAUDE.md หัวข้อ "Git Workflow" — merge ตรงๆ (ไม่ rebase/squash/force) ถ้าชนกัน (conflict) ให้
+      # step นี้ fail แล้วไปแก้ merge conflict ด้วยมือแทน ห้าม force-push ทับ develop เด็ดขาด
+#      - name: Sync main into develop
+#        run: |
+#          git config user.name "github-actions[bot]"
+#          git config user.email "github-actions[bot]@users.noreply.github.com"
+#          git fetch origin develop main
+#          git checkout -B develop origin/develop
+#          git merge origin/main --no-edit
+#          git push origin develop

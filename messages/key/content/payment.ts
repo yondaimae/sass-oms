@@ -1,0 +1,27 @@
+export const contentPaymentKey = {
+    paymentChannelTitle: 'content.payment.paymentChannelTitle',
+    paymentChannelBank: 'content.payment.paymentChannelBank',
+    paymentChannelAccountName: 'content.payment.paymentChannelAccountName',
+    paymentChannelAccountNumber: 'content.payment.paymentChannelAccountNumber',
+    paymentChannelPromptPay: 'content.payment.paymentChannelPromptPay',
+    paymentChannelNotReady: 'content.payment.paymentChannelNotReady',
+    paymentChannelLine: 'content.payment.paymentChannelLine',
+    paymentSettingNav: 'content.payment.paymentSettingNav',
+    paymentSettingTitle: 'content.payment.paymentSettingTitle',
+    paymentSettingDescription: 'content.payment.paymentSettingDescription',
+    paymentSettingPromptPay: 'content.payment.paymentSettingPromptPay',
+    paymentSettingPromptPayHint: 'content.payment.paymentSettingPromptPayHint',
+    paymentSettingLineOa: 'content.payment.paymentSettingLineOa',
+    paymentSettingLineOaHint: 'content.payment.paymentSettingLineOaHint',
+    paymentSettingSave: 'content.payment.paymentSettingSave',
+    paymentSettingSellerTitle: 'content.payment.paymentSettingSellerTitle',
+    paymentSettingSellerDescription: 'content.payment.paymentSettingSellerDescription',
+    paymentSettingSellerBrand: 'content.payment.paymentSettingSellerBrand',
+    paymentSettingSellerLegalName: 'content.payment.paymentSettingSellerLegalName',
+    paymentSettingSellerAddress: 'content.payment.paymentSettingSellerAddress',
+    paymentSettingSellerEmail: 'content.payment.paymentSettingSellerEmail',
+    paymentSettingSellerLineId: 'content.payment.paymentSettingSellerLineId',
+    paymentSettingSellerLineIdHint: 'content.payment.paymentSettingSellerLineIdHint',
+} as const
+export type ContentPaymentKey =
+    (typeof contentPaymentKey)[keyof typeof contentPaymentKey];

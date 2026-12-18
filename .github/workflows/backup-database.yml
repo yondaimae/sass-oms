@@ -1,0 +1,202 @@
+name: Backup Database
+# displayTitle ของ run = "Backup production" / "Backup staging" — backup-watchdog.yml ใช้แยก run ของ production
+run-name: Backup ${{ inputs.target || 'production' }}
+
+# job backup: สำรอง DB (pg_dump) → ทดลอง restore ใน Postgres ชั่วคราว → เข้ารหัสด้วย age → เก็บเป็น artifact ของ run
+# job slips: copy ไฟล์สลิป (bucket slips + platFormSlip) ด้วย token อ่านอย่างเดียว → sha256 ต่อไฟล์ → เข้ารหัสด้วย age → artifact
+# ดู "Backup" ใน docs/deploy/production-runbook.md, docs/feature/ops/weekly-backup-no-approval.md และ docs/feature/ops/slip-files-backup.md
+#
+# - schedule: production ทุกวันอาทิตย์ 03:00 (เวลาไทย) — **ไม่ต้อง approve**: environment `backup-production` (ใช้ได้จาก develop เท่านั้น,
+#   ไม่มี required reviewers) ต่อ DB ด้วย role อ่านอย่างเดียว `backup_reader` — schedule ทำงานจาก default branch ของ repo (develop) เท่านั้น
+# - Run workflow: เลือก staging หรือ production เมื่อไรก็ได้ (เช่น ก่อน migration ที่เสี่ยง) — production ต้อง dispatch จาก develop
+# - production ล้ม/ถูกยกเลิก (job ใดก็ได้) → issue `backup-alert` (job notify); token อ่านสลิปเหลือ ≤ 30 วัน → issue เดียวกัน;
+#   สำเร็จทั้งคู่ + token ยังไม่ใกล้หมด → ปิด issue; ไม่ได้รันเลย → backup-watchdog.yml เปิด issue
+# - เป็นสำเนานอก Supabase (production ยังมี daily backup ของ Supabase Pro ซึ่ง**ไม่รวมไฟล์ใน Storage**) — Storage มีแค่ 2 bucket สลิป
+#   (โลโก้/รูปโปรไฟล์/QR ไม่ได้ backup)
+#
+# ตั้งครั้งแรก:
+# - repository variable BACKUP_AGE_RECIPIENT = public key ของ age (`age1…`) — private key อยู่ใน Bitwarden เท่านั้น
+# - staging: environment `staging` secret DIRECT_URL (ตัวเดียวกับ Migrate Staging Database)
+# - production: role ตาม scripts/backup/create-backup-reader.sql + environment `backup-production` (Deployment branches = develop,
+#   ไม่มี reviewers) secret BACKUP_DB_URL = URL ของ backup_reader (session pooler :5432) — user อื่น workflow ปฏิเสธ
+# - สลิป (ทั้ง staging และ backup-production): role ตาม scripts/backup/create-slip-reader.sql + secret SLIPS_READ_TOKEN
+#   (scripts/backup/mint-slip-token.sh — role slip_reader, อายุ ≤ 1 ปี) + secret SLIPS_ANON_KEY + variable SLIPS_S3_REGION
+on:
+  schedule:
+    - cron: "0 20 * * 6" # เสาร์ 20:00 UTC = อาทิตย์ 03:00 เวลาไทย
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Database to back up"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+# backup ซ้อนกันไม่ได้ — แยก group จาก migrate (backup ที่รันอยู่ต้องไม่ขวาง migration)
+concurrency:
+  group: backup-${{ inputs.target || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: ${{ (inputs.target || 'production') == 'production' && 'backup-production' || 'staging' }}
+    env:
+      TARGET: ${{ inputs.target || 'production' }}
+    steps:
+      - name: Check encryption key
+        env:
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          if ! [[ "$RECIPIENT" =~ ^age1[0-9a-z]+$ ]]; then
+            echo "::error::Repository variable BACKUP_AGE_RECIPIENT must be an age public key (age1…) — see runbook 'Backup'"
+            exit 1
+          fi
+
+      # script อ่านรายการ schema จาก prisma/schema/base.prisma
+      - name: Checkout backup script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            prisma/schema
+            scripts/backup
+
+      # อ่าน secret ของ environment ที่เลือกเท่านั้น — อีกตัวส่งเป็นค่าว่าง; production ต้องเป็น user backup_reader (script ปฏิเสธ user อื่น)
+      - name: Load database URL
+        env:
+          BACKUP_DB_URL: ${{ (inputs.target || 'production') == 'production' && secrets.BACKUP_DB_URL || '' }}
+          STAGING_DIRECT_URL: ${{ inputs.target == 'staging' && secrets.DIRECT_URL || '' }}
+        run: scripts/backup/load-backup-db-url.sh
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Dump and verify restore
+        run: scripts/backup/backup-db.sh "$RUNNER_TEMP/backup"
+
+      # เข้ารหัสด้วย public key แล้วลบไฟล์ที่ยังไม่เข้ารหัสทิ้ง — GitHub เก็บแต่ไฟล์ .age ที่ถอดได้ด้วย private key ใน Bitwarden เท่านั้น
+      - name: Encrypt backup
+        id: pack
+        env:
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          NAME="dorm-$TARGET-$(date -u +%Y%m%d-%H%M%S)"
+          tar -C "$RUNNER_TEMP/backup" -cf - . | age -r "$RECIPIENT" -o "$RUNNER_TEMP/$NAME.tar.age"
+          {
+            echo "### Backup $TARGET — $NAME"
+            echo '```'
+            cat "$RUNNER_TEMP/backup/manifest.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/backup"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload encrypted backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.pack.outputs.name }}.tar.age
+          if-no-files-found: error
+          retention-days: ${{ env.TARGET == 'production' && 30 || 7 }}
+          compression-level: 0 # ไฟล์เข้ารหัสแล้วบีบอัดต่อไม่ได้
+
+  # ไฟล์สลิป — ขนานกับ job backup, environment เดียวกัน; ใช้แค่ token อ่าน 2 bucket (ไม่มี DB URL / env ของแอป / S3 access key)
+  slips:
+    runs-on: ubuntu-latest
+    environment: ${{ (inputs.target || 'production') == 'production' && 'backup-production' || 'staging' }}
+    env:
+      TARGET: ${{ inputs.target || 'production' }}
+    outputs:
+      token_days_left: ${{ steps.token.outputs.days_left }}
+    steps:
+      - name: Check encryption key
+        env:
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          if ! [[ "$RECIPIENT" =~ ^age1[0-9a-z]+$ ]]; then
+            echo "::error::Repository variable BACKUP_AGE_RECIPIENT must be an age public key (age1…) — see runbook 'Backup'"
+            exit 1
+          fi
+
+      - name: Checkout slip backup scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup
+
+      # token ต้องเป็น slip_reader และยังไม่หมดอายุ — จำนวนวันที่เหลือส่งให้ notify (≤ 30 วัน = issue ให้ต่ออายุ)
+      - name: Check slip token
+        id: token
+        env:
+          SLIPS_READ_TOKEN: ${{ secrets.SLIPS_READ_TOKEN }}
+        run: |
+          DAYS=$(scripts/backup/slips-token.sh days-left) || { echo "$DAYS"; exit 1; }
+          echo "days_left=$DAYS" >> "$GITHUB_OUTPUT"
+          echo "Slip token expires in $DAYS days"
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Copy slip files
+        env:
+          SLIPS_READ_TOKEN: ${{ secrets.SLIPS_READ_TOKEN }}
+          SLIPS_ANON_KEY: ${{ secrets.SLIPS_ANON_KEY }}
+          SLIPS_S3_REGION: ${{ vars.SLIPS_S3_REGION }}
+          SOURCE_ENV: ${{ inputs.target || 'production' }}
+        run: scripts/backup/backup-slips.sh "$RUNNER_TEMP/slips"
+
+      # เข้ารหัสแล้วลบไฟล์สลิปที่ยังไม่เข้ารหัสทิ้ง — summary มีแค่ manifest (จำนวน/ขนาด ไม่มีชื่อไฟล์)
+      - name: Encrypt slip backup
+        id: pack
+        env:
+          RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          NAME="dorm-$TARGET-slips-$(date -u +%Y%m%d-%H%M%S)"
+          tar -C "$RUNNER_TEMP/slips" -cf - . | age -r "$RECIPIENT" -o "$RUNNER_TEMP/$NAME.tar.age"
+          {
+            echo "### Slip files $TARGET — $NAME"
+            echo '```'
+            cat "$RUNNER_TEMP/slips/manifest.txt"
+            echo "archive_bytes=$(wc -c < "$RUNNER_TEMP/$NAME.tar.age" | tr -d ' ')"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/slips"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload encrypted slip backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.pack.outputs.name }}.tar.age
+          if-no-files-found: error
+          retention-days: ${{ env.TARGET == 'production' && 30 || 7 }}
+          compression-level: 0
+
+  # แจ้งเตือนของ production — แยก job: มีสิทธิ์เขียน issue แต่ไม่เห็น secret/DB URL/token; job backup/slips ไม่มีสิทธิ์เขียน issue
+  # ตัดสินใจใน scripts/backup/backup-notify.sh: ล้ม/ยกเลิก → open, token ≤ 30 วัน → open token-expiring, อื่นๆ → close
+  notify:
+    needs: [backup, slips]
+    if: ${{ always() && (inputs.target || 'production') == 'production' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout alert scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup
+
+      - name: Open or close alert
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_RESULT: ${{ needs.backup.result }}
+          SLIPS_RESULT: ${{ needs.slips.result }}
+          TOKEN_DAYS_LEFT: ${{ needs.slips.outputs.token_days_left }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/backup/backup-notify.sh

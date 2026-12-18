@@ -1,0 +1,1 @@
+../../docs/feature/billing/print-invoice-by-room.md

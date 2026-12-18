@@ -1,0 +1,32 @@
+# prod-like local profile (release gate) — ใช้คู่กับ docker-compose.yml ของ production เสมอ:
+#   docker compose -f docker-compose.yml -f docker-compose.prodlike.yml up -d     (ผ่าน `make e2e-prodlike` ดู docs/ops/e2e-prodlike.md)
+# แก้ได้แค่ env ที่ปลอดภัยของ web-1/web-2 + mail catcher ในเครื่อง — image/replica/Caddy/Caddyfile/cron เหมือน prod ทุกอย่าง
+# (architecture/prodlikeParity.spec.ts บังคับ) — ห้ามใช้ไฟล์นี้บน VPS
+services:
+  web-1:
+    environment:
+      # header บอก replica ให้ E2E ยืนยันว่า reload ถึงทั้ง 2 ตัว (production ไม่ตั้ง = ไม่ส่ง header)
+      EXPOSE_REPLICA_HEADER: "1"
+      REPLICA_NAME: web-1
+      # อีเมลทุกฉบับ (รวมของ cron) ไปที่ Mailpit — ไม่มีอีเมลจริงออกจาก profile นี้ (ดูได้ที่ http://localhost:8025)
+      EMAIL_SERVER: mailpit
+      EMAIL_PORT: "1025"
+    depends_on:
+      - mailpit
+  web-2:
+    environment:
+      EXPOSE_REPLICA_HEADER: "1"
+      REPLICA_NAME: web-2
+      EMAIL_SERVER: mailpit
+      EMAIL_PORT: "1025"
+    depends_on:
+      - mailpit
+  mailpit:
+    image: axllent/mailpit:v1.27.0
+    environment:
+      # รับ SMTP AUTH ทุกค่าโดยไม่ต้องมี TLS (nodemailer ส่ง EMAIL_USER/EMAIL_PASSWORD จาก .env มาเสมอ)
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:8025:8025"
+    mem_limit: 64m

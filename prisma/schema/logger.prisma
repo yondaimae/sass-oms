@@ -1,0 +1,60 @@
+// Log
+enum AuditActorType {
+  USER
+  SYSTEM
+  API
+
+  @@schema("logger")
+}
+
+model ErrorLog {
+  id         BigInt   @id @default(autoincrement())
+  traceId    String   @map("trace_id") @db.VarChar(64)
+  layer      String   @db.VarChar(32)
+  action     String   @db.VarChar(100)
+  entityType String?  @db.VarChar(100)
+  entityId   String?  @db.VarChar(100)
+  message    String   @db.Text
+  stack      String?  @db.Text
+  replay     Json?
+  // error ที่คาดไว้แล้ว (DomainError) = true, bug/error ที่ระบบไม่ได้จัดการ = false, แถวก่อนมีคอลัมน์ = null — ใช้แยกในอีเมลสรุป error
+  // ดู docs/feature/logger/error-digest-email.md
+  isExpected Boolean? @map("is_expected")
+  code       String?  @db.VarChar(100)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([traceId], map: "idx_trace_id")
+  @@index([entityType, entityId], map: "idx_error_entity")
+  @@index([createdAt], map: "idx_created_at")
+  @@schema("logger")
+}
+
+model AuditLog {
+  id         BigInt         @id @default(autoincrement())
+  action     String         @db.VarChar(50)
+  domain     String?        @db.VarChar(50)
+  input      Json?
+  result     Json?
+  entityType String         @db.VarChar(100)
+  entityId   String?        @db.VarChar(100)
+  actorType  AuditActorType @default(USER)
+  actorId    String?        @db.Uuid
+  actorName  String?        @db.VarChar(100)
+  ip         String?        @db.VarChar(45)
+  userAgent  String?        @db.VarChar(255)
+  before     Json?
+  after      Json?
+  metadata   Json?
+  traceId    String?        @db.VarChar(64)
+  createdAt  DateTime       @default(now())
+
+  user Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([domain])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([traceId])
+  @@index([createdAt])
+  @@schema("logger")
+}

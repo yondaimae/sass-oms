@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>{{subject}}</title>
+    <style type="text/css">
+        /* รวม CSS Reset และ Base Styles ที่นี่ (จากโค้ดเดิมของคุณ) */
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            background-color: #f4f6f8;
+            font-family: sans-serif;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: #119d60;
+            padding: 32px 40px;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .footer {
+            background-color: #f8fafc;
+            padding: 32px 40px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+<table border="0" cellpadding="0" cellspacing="0" role="presentation"
+       style="background-color: #f4f6f8; padding: 40px 20px;"
+       width="100%">
+    <tr>
+        <td>
+            <table align="center" border="0" cellpadding="0" cellspacing="0" class="email-container"
+                   role="presentation" width="600">
+                <!-- Header -->
+                <tr>
+                    <td class="header" style="background-color: #119d60; padding: 32px 40px; text-align: center;">
+                        <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%">
+                            <tr>
+                                <td style="text-align: center;">
+                                    <!-- Logo placeholder - replace with actual logo -->
+                                    <table align="center" border="0" cellpadding="0" cellspacing="0"
+                                           role="presentation">
+                                        <tr>
+                                            <td style="background-color: #ffffff; border-radius: 8px; padding: 8px 12px;">
+                                                <span style="font-size: 24px; font-weight: 700; letter-spacing: -0.5px;"><span style="color: #cb0032;">CodeNormal</span> <span style="color: #00cba9;">Dorm</span></span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="color: rgba(255, 255, 255, 0.85); font-size: 14px; margin: 12px 0 0 0;">
+                                        Dormitory Management System</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="content">
+                        {{body_content}}
+                    </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                    <td class="footer"
+                        style="background-color: #f8fafc; padding: 32px 40px; text-align: center; border-top: 1px solid #e2e8f0;">
+                        <p style="color: #64748b; font-size: 13px; line-height: 1.6; margin: 0 0 16px 0;">
+                            If you have any questions about this bill, please contact us.
+                        </p>
+                        <p style="margin: 0 0 16px 0;">
+                            <a href="mailto:support@dorm.codenormal.com"
+                               style="color: #119d60; font-size: 13px; text-decoration: none; margin: 0 12px;">Email
+                                Support</a>
+                            <span style="color: #cbd5e1;">|</span>
+                            <a href="{{portal_link}}"
+                               style="color: #119d60; font-size: 13px; text-decoration: none; margin: 0 12px;">View
+                                Portal</a>
+                            <span style="color: #cbd5e1;">|</span>
+                            <a href="{{help_link}}"
+                               style="color: #119d60; font-size: 13px; text-decoration: none; margin: 0 12px;">Help
+                                Center</a>
+                        </p>
+                        <p style="color: #94a3b8; font-size: 12px; margin: 24px 0 0 0;">
+                            <span style="color: #cb0032;">CodeNormal</span> <span style="color: #00cba9;">Dorm</span> - Sunrise Dormitory<br>
+                            123 University Ave, Metro Manila, Philippines
+                        </p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+</table>
+</body>
+</html>

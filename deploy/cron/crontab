@@ -1,0 +1,11 @@
+# job ตามเวลาของแอป — เวลาเป็น UTC (container ไม่ตั้ง TZ) — ทุกบรรทัดต้องมี route ที่ app/api/cron/<job>/route.ts
+# (architecture/cronEndpoint.spec.ts ตรวจให้) ดู docs/feature/tenant/plan-expiry-reminder-email.md
+# output ส่งเข้า stdout ของ container → docker compose logs cron
+0 2 * * * /etc/cron-jobs/run-job.sh tenant-expiry-reminder >/proc/1/fd/1 2>&1
+# B6 — ลบข้อมูลที่หมดอายุ 03:00/03:15 เวลาไทย (คนใช้น้อยสุด) ดู docs/feature/logger/b6-data-retention.md
+0 20 * * * /etc/cron-jobs/run-job.sh log-retention >/proc/1/fd/1 2>&1
+15 20 * * * /etc/cron-jobs/run-job.sh auth-retention >/proc/1/fd/1 2>&1
+# A6 — ลบสลิปค่าแผนที่อัปโหลดแล้วไม่ได้แนบ + บันทึกการอัปโหลดเก่า 03:30 เวลาไทย ดู docs/fix/security/slip-upload-abuse.md
+30 20 * * * /etc/cron-jobs/run-job.sh upload-cleanup >/proc/1/fd/1 2>&1
+# สรุป error ที่ระบบไม่ได้จัดการ 08:00 เวลาไทย — ไม่มี error ไม่ส่ง ดู docs/feature/logger/error-digest-email.md
+0 1 * * * /etc/cron-jobs/run-job.sh error-digest >/proc/1/fd/1 2>&1

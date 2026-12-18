@@ -1,0 +1,48 @@
+// ตารางของ auth domain (rate limit + reset password) — ย้ายไฟล์จาก logger.prisma ใน phase 1 ให้ 1 ไฟล์ schema = 1 domain
+// ของโค้ด (ownership ที่ architecture/schemaOwnership.spec.ts ใช้) — คง @@schema("logger") ไว้ (ไม่มี migration; ชื่อ
+// Postgres schema `auth` ถูก Supabase จองไว้) ดู docs/fix/architecture/phase1-boundary-rules-and-tooling.md (D3)
+
+model PasswordResetAttempt {
+  id        BigInt   @id @default(autoincrement())
+  email     String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@schema("logger")
+}
+
+// Rate limiting ของ sign-up/sign-in — ดู docs/feature/auth/auth-rate-limiting.md
+// scope: SIGN_UP | SIGN_UP_SUCCESS | SIGN_IN_FAIL, key: "ip:<ip>" | "email:<email>" | "email+ip:<email>|<ip>"
+model AuthAttempt {
+  id        BigInt   @id @default(autoincrement())
+  scope     String   @db.VarChar(32)
+  key       String   @db.VarChar(320)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([scope, key, createdAt])
+  @@index([createdAt])
+  @@schema("logger")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([tokenHash])
+  @@schema("logger")
+}
+
+// C2 — สิทธิ์ Free Trial ที่ถูกใช้ไปแล้ว ต่อ "กล่องจดหมาย" (อีเมลที่ normalize แล้ว) — เขียนตอนยืนยันอีเมลสำเร็จเท่านั้น เก็บถาวร
+// ไม่มี FK (ต้องรอดแม้ profile/tenant ถูกลบ) และไม่มีอีเมลดิบ (HMAC ด้วย key ลับ) — job retention (B6) ไม่แตะตารางนี้
+// ดู docs/feature/auth/email-confirmation-and-trial-block.md
+model TrialClaim {
+  id        String   @id @default(cuid())
+  keyHash   String   @unique @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@schema("logger")
+}

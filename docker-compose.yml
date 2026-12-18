@@ -1,0 +1,97 @@
+# Next.js 2 replica + Caddy (HTTPS อัตโนมัติ + load balance) — ดู docs/deploy/vps-spec-recommendation.md
+#
+# บน VPS (image build จาก CI แล้ว):
+#   IMAGE=ghcr.io/yondaimae/codenormal-dorm:<X.Y.Z> DOMAIN=dorm.codenormal.com docker compose pull
+#   IMAGE=ghcr.io/yondaimae/codenormal-dorm:<X.Y.Z> DOMAIN=dorm.codenormal.com docker compose up -d
+#   (ปกติใช้ `make release` ใน deploy/Makefile — ปฏิเสธ IMAGE ที่ไม่ใช่ :X.Y.Z)
+#
+# build บนเครื่อง local (ไม่แนะนำให้ build บน VPS — next build ใช้ RAM 2-4 GB):
+#   docker compose build && docker compose up -d   (image = dorm-web:local — หรือ make docker-local)
+#
+# ต้องมีไฟล์ .env ข้างไฟล์นี้ (ค่าเดียวกับที่ใช้ dev แต่ชี้ production) — DATABASE_URL ควรชี้ Supabase
+# transaction pooler (port 6543)
+
+x-web: &web
+  # default = tag ที่มีแค่บนเครื่องที่ build เอง (scripts/local-docker.sh) — ไม่ใช่ :latest และ pull จาก registry ไม่ได้ จึงไม่มีทางรัน image
+  # ที่ไม่รู้เวอร์ชันบน VPS โดยไม่ตั้งใจ (prod ต้องผ่าน `make check` ที่บังคับ :X.Y.Z) — ไม่ใช้ ${IMAGE:?} เพราะทำให้ compose ps/down ทุกคำสั่ง
+  # บนเครื่อง dev ล้มเมื่อไม่ได้ตั้ง IMAGE ดู docs/fix/billing/plan-purchase-slip-upload.md (Q5)
+  image: ${IMAGE:-dorm-web:local}
+  build:
+    context: .
+    secrets:
+      - dotenv
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    # จำกัด heap ของ Node ให้ต่ำกว่า mem_limit เผื่อ memory นอก heap (buffer ของ upload ฯลฯ)
+    NODE_OPTIONS: --max-old-space-size=512
+  restart: unless-stopped
+  mem_limit: 768m
+  cpus: 1.0
+  expose:
+    - "3000"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  web-1:
+    <<: *web
+
+  web-2:
+    <<: *web
+    # ใช้ image เดียวกับ web-1 ไม่ต้อง build ซ้ำ
+    build: !reset null
+
+  # job ตามเวลา (busybox crond) — container เดียว = แต่ละ job รันครั้งเดียวต่อรอบ แม้แอปมี 2 replica — เรียก web-1/web-2 ผ่าน
+  # network ภายใน ไม่ผ่าน Caddy ดู deploy/cron/ และ docs/feature/tenant/plan-expiry-reminder-email.md
+  cron:
+    image: alpine:3.20
+    restart: unless-stopped
+    # ส่งเฉพาะ CRON_SECRET (compose อ่านจาก .env ข้างไฟล์นี้) — ไม่ใช้ env_file เพราะ container นี้ไม่ต้องรู้ DB/key อื่น
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+    entrypoint: ["/bin/sh", "/etc/cron-jobs/entrypoint.sh"]
+    volumes:
+      - ./deploy/cron:/etc/cron-jobs:ro
+    depends_on:
+      web-1:
+        condition: service_healthy
+      web-2:
+        condition: service_healthy
+    mem_limit: 32m
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web-1:
+        condition: service_healthy
+      web-2:
+        condition: service_healthy
+    mem_limit: 128m
+
+secrets:
+  dotenv:
+    file: ./.env
+
+volumes:
+  caddy_data:
+  caddy_config:
