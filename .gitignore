@@ -47,3 +47,4 @@ tsconfig.tsbuildinfo
 
 # Staging
 /staging
+.claude/settings.local.json

@@ -83,11 +83,7 @@ export default async function globalSetup(config: FullConfig) {
     try {
         await assertWorkspaceReady(page);
         console.log('✓ E2E workspace is past onboarding');
-        // billing E2E ใช้ workspace "E2E Billing" แยก — ตรวจตั้งแต่ต้นให้ข้อความบอกวิธีแก้ (ไม่ลบอะไร แค่หา + ตรวจ guard)
-        // ดู docs/fix/e2e/b7-billing-e2e.md
-        const {resolveBillingWorkspace} = await import('./support/billingWorkspace');
-        await resolveBillingWorkspace();
-        console.log('✓ E2E Billing workspace exists');
+        // S2a — workspace "E2E Billing" ของ billing E2E ถูกเลิกใช้พร้อมหน้าบิลของหอ (docs/feature/bakery/S2a-remove-dorm-business-code.md)
     } finally {
         await browser.close();
     }
@@ -134,8 +130,9 @@ async function loginPlatformAdmin() {
 
 // precondition — workspace ของบัญชี E2E ต้องผ่าน onboarding แล้ว ไม่งั้นทุก route ใน (protected) redirect ไป /settings และ
 // spec จะ fail/skip กระจายทั้ง suite โดยไม่บอกสาเหตุ ดู docs/fix/e2e/onboarding-checklist-blocker.md
+// S2a — หน้า /meter-record ถูกลบ (ตอบ 404 = ผ่านเงียบๆ ผิด) จึงใช้ /users ซึ่งเป็นหน้าใน (protected) ที่ยังอยู่แทน
 async function assertWorkspaceReady(page: Page) {
-    await page.goto(`${baseURL}/meter-record`);
+    await page.goto(`${baseURL}/users`);
     await page.waitForLoadState('networkidle');
     const {pathname} = new URL(page.url());
     if (pathname.startsWith('/settings')) {
@@ -145,5 +142,9 @@ async function assertWorkspaceReady(page: Page) {
     }
     if (pathname.startsWith('/admin')) {
         throw new Error('E2E_EMAIL เป็น platform admin — ใช้บัญชี owner ของหอพักแทน');
+    }
+    // S2a L3 — /users ต้องใช้ view_user: role ไม่มีสิทธิ์ถูกพาไป /access-denied ซึ่งไม่ขึ้นต้น /settings — ต้องไม่ผ่านเงียบๆ
+    if (pathname !== '/users') {
+        throw new Error(`E2E precondition: เปิด /users แล้วไปจบที่ ${pathname} — บัญชี E2E ต้องเป็น OWNER (มี view_user) ของ workspace ที่ตั้งค่าครบแล้ว`);
     }
 }

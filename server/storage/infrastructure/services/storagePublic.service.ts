@@ -1,5 +1,4 @@
 import {IPaymentMethodStorageRepository} from "@/server/billing/domain/contracts/paymentMethodStorage.repository";
-import {ISlipStorageRepository} from "@/server/billing/domain/contracts/slipStorage.repository";
 import {IStorageRepository as ITenantStorageRepository} from "@/server/tenant/domain/contracts/storage.repository";
 import {IStorageRepository as IUsersStorageRepository} from "@/server/users/domain/contracts/storage.repository";
 import {getAuditContext} from "@/server/share/libs/traceContext";
@@ -15,7 +14,7 @@ import {StorageObjectClaimUseCase} from "@/server/storage/applications/storage-o
 import {StorageUnclaimedListUseCase} from "@/server/storage/applications/storage-unclaimed-list/storageUnclaimedList.usecase";
 import {StorageUnclaimedPurgeUseCase} from "@/server/storage/applications/storage-unclaimed-purge/storageUnclaimedPurge.usecase";
 
-export class StoragePublicService implements IPaymentMethodStorageRepository, ISlipStorageRepository, ITenantStorageRepository,
+export class StoragePublicService implements IPaymentMethodStorageRepository, ITenantStorageRepository,
     IUsersStorageRepository {
     constructor(
         private readonly storageCreateSignedUrlUseCase: StorageCreateSignedUrlUseCase,

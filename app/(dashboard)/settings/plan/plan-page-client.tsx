@@ -26,7 +26,7 @@ import {PlanPurchaseCancelDialog} from "./components/PlanPurchaseCancelDialog";
 import {PlanPurchaseSlipDialog} from "./components/PlanPurchaseSlipDialog";
 import {SupportLineLink} from "./components/SupportLineLink";
 import {useDashboardProfile} from "@/components/dashboard/dashboard-profile-context";
-import {formatCurrency} from "@/app/(dashboard)/(protected)/billing/components/billing.types";
+import {formatCurrency} from "@/server/share/libs/money";
 
 const STATUS_LABEL: Record<TenantSummaryReadResult['status'], { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
     TRIALING: {label: 'ทดลองใช้งาน', variant: 'secondary'},
@@ -50,7 +50,7 @@ const KIND_BUTTON_LABEL: Record<AllowedPlanChangeQuote['kind'], string> = {
 };
 
 // เหตุผลที่กดซื้อ/ต่ออายุ/อัปเกรดแผนนี้ไม่ได้ตอนนี้ — server เป็นด่านสุดท้ายที่ enforce จริงอยู่แล้ว ข้อความนี้เป็นแค่ UX
-const QUOTA_LABEL: Record<QuotaFeature, string> = {rooms: 'ห้อง', workspaces: 'หอ', users: 'ผู้ใช้'};
+const QUOTA_LABEL: Record<QuotaFeature, string> = {workspaces: 'หอ', users: 'ผู้ใช้'};
 
 function blockedReasonText(quote: Extract<PlanChangeQuote, { allowed: false }>): string {
     // BR-37 — บอกว่าใช้อยู่เท่าไร/แผนนี้ได้เท่าไร ให้ลูกค้ารู้ว่าต้องลดอะไร

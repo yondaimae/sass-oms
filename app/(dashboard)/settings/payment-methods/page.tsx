@@ -24,10 +24,6 @@ import {t} from "i18next";
 import {MessageKeyMap} from "@/messages";
 import {paymentMethodDeleteAction} from "@/server/billing/infrastructure/actions/paymentMethodDelete.action";
 import {SettingsListSkeleton} from "@/components/dashboard/settings-list-skeleton";
-import {useRouter} from "next/navigation";
-import {useDashboardProfile} from "@/components/dashboard/dashboard-profile-context";
-import {PaymentSetupSkip} from "./components/PaymentSetupSkip";
-import {nextAfterPaymentSkip} from "./components/paymentSetupSkipNext";
 import {ChannelDetail, paymentTypeLabel, StatusBadge} from "./components/paymentMethodDisplay";
 import {PaymentMethodCard} from "./components/PaymentMethodCard";
 import {PaymentMethodEmptyState} from "./components/PaymentMethodEmptyState";
@@ -36,9 +32,6 @@ const MAX_PAYMENT_METHODS_PER_WORKSPACE = 2;
 
 export default function PaymentMethodPage() {
     useRequirePermission('view_setting');
-    const router = useRouter();
-    // checklist สดจาก layout (ไม่มี cache) — อ่านไม่ได้ (null) ถือว่าขั้นนี้เสร็จ = ไม่แสดงปุ่มข้าม
-    const {checklist} = useDashboardProfile();
     const defaultValues: PaymentMethodCommand = {
         type: "PROMPTPAY_QR",
         label: "",
@@ -118,15 +111,6 @@ export default function PaymentMethodPage() {
         return <SettingsListSkeleton columns={5}/>
     }
 
-    // K9-1 — ขั้นสุดท้าย: refresh ให้ OnboardingCompleteRedirect พาไปแดชบอร์ด, ยังขาดขั้นอื่น: /settings redirect ไปขั้นถัดไป
-    const handleSkipped = () => {
-        if (nextAfterPaymentSkip(checklist) === 'refresh') {
-            router.refresh()
-        } else {
-            router.push("/settings")
-        }
-    }
-
     const isEmpty = total === 0
     const toDeleteItem = (item: IResponsePaymentMethod) => ({name: item.label, id: item.id as string})
 
@@ -152,11 +136,8 @@ export default function PaymentMethodPage() {
                     </Button>
                 )}
             </div>
-            <PaymentSetupSkip
-                total={total}
-                paymentStepDone={checklist?.hasPaymentMethod ?? true}
-                onSkipped={handleSkipped}
-            />
+            {/* S2a — ซ่อนกล่อง "ข้ามไปก่อน" (K9): ช่องทางชำระไม่ใช่ขั้นบังคับของร้านขนมแล้ว — use-case payment-setup-skip ยังคงไว้
+                (การตัดสินข้อ 2 ของเจ้าของ docs/feature/bakery/S2a-remove-dorm-business-code.md) */}
             {isEmpty ? (
                 <PaymentMethodEmptyState onAdd={handleOpenAddItem}/>
             ) : (

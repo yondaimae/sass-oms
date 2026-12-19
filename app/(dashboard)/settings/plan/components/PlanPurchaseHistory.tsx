@@ -11,7 +11,7 @@ import {handleActionResponse} from "@/server/share/libs/handleActionResponse";
 import {isResponseError} from "@/server/share/libs/isResponseErrorGuard";
 import {tenantPlanPurchaseHistoryListAction} from "@/server/tenant/infrastructure/actions/tenantPlanPurchaseHistoryList.action";
 import type {PlanPurchaseHistoryItem, PlanPurchaseStatusValue} from "@/server/tenant/domain/repositories/tenant.repository";
-import {formatCurrency} from "@/app/(dashboard)/(protected)/billing/components/billing.types";
+import {formatCurrency} from "@/server/share/libs/money";
 import {isOrderExpired} from "@/server/tenant/domain/services/planPurchaseOrder.service";
 
 export interface PlanPurchaseHistoryPage {

@@ -12,25 +12,34 @@ vi.mock('sonner', () => ({toast: {success: vi.fn()}}));
 describe('OnboardingCompleteRedirect', () => {
     beforeEach(() => vi.clearAllMocks());
 
-    it('redirects to the dashboard when setup turns complete', () => {
-        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={false}/>);
-        rerender(<OnboardingCompleteRedirect isSetupComplete={true}/>);
+    // S2a L2 — ไปหน้าตั้งค่าที่ role เปิดได้ตรงๆ (กติกาเดียวกับ /settings) ไม่ใช่ "/" ที่เด้งกลับมาหน้าเดิม
+    it('redirects straight to the settings page it is given when setup turns complete', () => {
+        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={false} completeHref="/settings/information"/>);
+        rerender(<OnboardingCompleteRedirect isSetupComplete={true} completeHref="/settings/information"/>);
 
-        expect(replace).toHaveBeenCalledWith('/');
+        expect(replace).toHaveBeenCalledWith('/settings/information');
+        expect(replace).not.toHaveBeenCalledWith('/');
         expect(toast.success).toHaveBeenCalledTimes(1);
     });
 
+    it('uses the profile page for a role without view_setting', () => {
+        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={false} completeHref="/settings/profile"/>);
+        rerender(<OnboardingCompleteRedirect isSetupComplete={true} completeHref="/settings/profile"/>);
+
+        expect(replace).toHaveBeenCalledWith('/settings/profile');
+    });
+
     it('does not redirect when setup was already complete on load', () => {
-        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={true}/>);
-        rerender(<OnboardingCompleteRedirect isSetupComplete={true}/>);
+        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={true} completeHref="/settings/information"/>);
+        rerender(<OnboardingCompleteRedirect isSetupComplete={true} completeHref="/settings/information"/>);
 
         expect(replace).not.toHaveBeenCalled();
         expect(toast.success).not.toHaveBeenCalled();
     });
 
     it('does not redirect while setup is still incomplete', () => {
-        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={false}/>);
-        rerender(<OnboardingCompleteRedirect isSetupComplete={false}/>);
+        const {rerender} = render(<OnboardingCompleteRedirect isSetupComplete={false} completeHref="/settings/information"/>);
+        rerender(<OnboardingCompleteRedirect isSetupComplete={false} completeHref="/settings/information"/>);
 
         expect(replace).not.toHaveBeenCalled();
     });

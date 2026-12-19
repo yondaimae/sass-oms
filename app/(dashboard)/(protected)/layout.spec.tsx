@@ -23,10 +23,6 @@ import {platformAdminStatusAction} from '@/server/platformAdmin/infrastructure/a
 const completeChecklist = {
     hasWorkSpaceProfile: true,
     hasPaymentMethod: true,
-    hasCommonExpense: true,
-    hasUtilitySetting: true,
-    hasBillingConfig: true,
-    hasRoom: true,
     paymentSetupSkipped: false,
     hasActivePaymentMethod: true,
 };
@@ -55,7 +51,7 @@ describe('ProtectedLayout', () => {
 
     it('Rule Z: redirects a platform admin to /admin/plan-purchases instead of forcing first-time setup, without even reading the checklist', async () => {
         vi.mocked(platformAdminStatusAction).mockResolvedValueOnce({isPlatformAdmin: true});
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasRoom: false});
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
 
         await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/admin/plan-purchases');
 
@@ -63,7 +59,7 @@ describe('ProtectedLayout', () => {
     });
 
     it('redirects to /settings when the onboarding checklist is incomplete', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasRoom: false});
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
 
         await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings');
     });
@@ -85,7 +81,7 @@ describe('ProtectedLayout', () => {
     });
 
     it('still forces a regular user with an incomplete checklist into /settings when the admin lookup fails', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasRoom: false});
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
         vi.mocked(platformAdminStatusAction).mockResolvedValueOnce({success: false, code: 'SERVER_ERROR', statusCode: 500, message: 'boom'});
 
         await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings');

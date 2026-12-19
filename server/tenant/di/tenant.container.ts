@@ -68,7 +68,6 @@ import {
 
 import {PlanQuotaFitChecker} from "@/server/tenant/applications/plan-quota-fit/planQuotaFit.checker";
 import {WorkSpacePrismaRepository} from "@/server/tenant/infrastructure/prisma/workSpace.prisma.repository";
-import {roomPublicService} from "@/server/rooms/di/roomPublic.container";
 import {PlanReceiptPrismaRepository} from "@/server/tenant/infrastructure/prisma/planReceipt.prisma.repository";
 import {TenantPlanReceiptReadOrchestrator} from "@/server/tenant/applications/tenant-plan-receipt-read/tenantPlanReceiptRead.orchestrator";
 import {TenantPlanReceiptReadUseCase} from "@/server/tenant/applications/tenant-plan-receipt-read/tenantPlanReceiptRead.usecase";
@@ -91,9 +90,9 @@ export const tenantContainer = () => {
     const {planPurchaseSubmittedHandler, planPurchaseReviewedHandler} = planPurchaseNotificationHandlers();
     eventBus.subscribe(PLAN_PURCHASE_SUBMITTED_EVENT, planPurchaseSubmittedHandler);
     eventBus.subscribe(PLAN_PURCHASE_REVIEWED_EVENT, planPurchaseReviewedHandler);
-    // BR-37 — นับการใช้งานทั้ง tenant (ห้องผ่าน rooms, ที่นั่งผ่าน users) เทียบโควตาแผนก่อน quote/ออกใบ
+    // BR-37 — นับการใช้งานทั้ง tenant (workspace + ที่นั่งผ่าน users) เทียบโควตาแผนก่อน quote/ออกใบ — S2a ตัดห้องออก
     const planQuotaFitChecker = new PlanQuotaFitChecker(
-        tenantRepository, new WorkSpacePrismaRepository(prisma), roomPublicService(), profilePublicService(),
+        tenantRepository, new WorkSpacePrismaRepository(prisma), profilePublicService(),
     );
     // Application Layer
     const tenantPlanUpdateOrchestrator = new TenantPlanUpdateOrchestrator(tenantRepository);

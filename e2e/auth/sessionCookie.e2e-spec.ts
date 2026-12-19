@@ -26,10 +26,11 @@ test.describe('Supabase session cookie', () => {
         expect(visibleToScript).not.toMatch(/sb-.+-auth-token/);
     });
 
+    // S2a — /rooms ถูกลบ ใช้หน้าข้อมูลร้านแทน
     test('reloading a protected page keeps the user signed in', async ({page}) => {
-        await page.goto('/rooms');
-        await expect(page).toHaveURL(/\/rooms/);
+        await page.goto('/settings/information');
+        await expect(page).toHaveURL(/\/settings\/information/);
         await page.reload();
-        await expect(page).toHaveURL(/\/rooms/);
+        await expect(page).toHaveURL(/\/settings\/information/);
     });
 });

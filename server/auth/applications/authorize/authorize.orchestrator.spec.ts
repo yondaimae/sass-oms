@@ -216,7 +216,7 @@ describe('AuthorizeOrchestrator', () => {
     describe('K13: an expired tenant over a plan quota can still reduce usage', () => {
         const FEATURE_OF: Record<string, string> = {
             delete_room: 'room_management', delete_workspace: 'workspace_management', delete_user: 'user_management',
-            add_room: 'room_management', change_room: 'room_management', add_workspace: 'workspace_management',
+            add_workspace: 'workspace_management',
             change_user: 'user_management', add_billing: 'billing_management', delete_billing: 'billing_management',
             delete_setting: 'setting_management',
         };
@@ -230,8 +230,9 @@ describe('AuthorizeOrchestrator', () => {
             vi.mocked(tenantExpiryRepository.checkExpired).mockResolvedValue({expired: true});
         };
 
-        it.each(['delete_room', 'delete_workspace', 'delete_user'])(
-            'K13 Rule A: an expired tenant can delete rooms, workspaces and members its role has permission for (%s)',
+        // S2a — โควตาห้องถูกลบ: เหลือการลดหอและผู้ใช้
+        it.each(['delete_workspace', 'delete_user'])(
+            'K13 Rule A: an expired tenant can delete workspaces and members its role has permission for (%s)',
             async (permission) => {
                 signInExpiredTenant();
 
@@ -242,7 +243,7 @@ describe('AuthorizeOrchestrator', () => {
             },
         );
 
-        it.each(['delete_room', 'delete_workspace', 'delete_user'])(
+        it.each(['delete_workspace', 'delete_user'])(
             'K13 Rule A: RBAC still applies — an expired tenant without the delete permission is denied (%s)',
             async (permission) => {
                 signInExpiredTenant(false);
@@ -251,7 +252,8 @@ describe('AuthorizeOrchestrator', () => {
             },
         );
 
-        it.each(['add_room', 'change_room', 'add_workspace', 'change_user', 'add_billing', 'delete_billing', 'delete_setting'])(
+        // S2a — delete_room ไม่อยู่ใน allowlist แล้ว จึงถูกบล็อกเหมือน delete อื่น
+        it.each(['delete_room', 'add_workspace', 'change_user', 'add_billing', 'delete_billing', 'delete_setting'])(
             'K13 Rule B: an expired tenant is still blocked from adding or changing feature data, and from other deletes (%s)',
             async (permission) => {
                 signInExpiredTenant();
@@ -263,7 +265,7 @@ describe('AuthorizeOrchestrator', () => {
         it('K13: the reduction allowlist skips the feature-key lookup and the expiry check', async () => {
             signInExpiredTenant();
 
-            await orchestrator.execute('delete_room');
+            await orchestrator.execute('delete_workspace');
 
             expect(memberShipRepository.findPermissionFeatureKey).not.toHaveBeenCalled();
             expect(tenantExpiryRepository.checkExpired).not.toHaveBeenCalled();

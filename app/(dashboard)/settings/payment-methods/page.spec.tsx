@@ -70,11 +70,12 @@ describe('PaymentMethodPage', () => {
         expect(screen.getByRole('button', {name: 'เพิ่มช่องทางชำระเงิน'})).toBeEnabled();
     });
 
-    it('Rule E: a dorm in onboarding sees the K9-1 skip box together with the empty state', async () => {
+    // S2a — ช่องทางชำระไม่ใช่ขั้นบังคับของร้านขนม จึงซ่อนกล่อง "ข้ามไปก่อน" (การตัดสินข้อ 2 ของเจ้าของ)
+    it('Rule A: a shop with no payment method sees only the empty state — no K9-1 skip box', async () => {
         checklist = {hasPaymentMethod: false};
         listReturns([]);
         render(<PaymentMethodPage/>);
-        expect(await screen.findByRole('button', {name: 'ข้ามไปก่อน ใส่ทีหลังได้'})).toBeInTheDocument();
-        expect(screen.getByText('ยังไม่มีช่องทางรับเงิน')).toBeInTheDocument();
+        expect(await screen.findByText('ยังไม่มีช่องทางรับเงิน')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'ข้ามไปก่อน ใส่ทีหลังได้'})).not.toBeInTheDocument();
     });
 });

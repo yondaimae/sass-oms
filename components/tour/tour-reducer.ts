@@ -13,7 +13,8 @@ export type TourAction =
 export function tourReducer(state: TourState, action: TourAction, totalSteps: number): TourState {
     switch (action.type) {
         case "START":
-            return {active: true, stepIndex: 0}
+            // ไม่มี step (tour ปิดไว้ — S2a) = ไม่เริ่ม กันค้างสถานะ active ที่ไม่มีอะไรแสดง
+            return totalSteps > 0 ? {active: true, stepIndex: 0} : state
         case "NEXT": {
             const nextIndex = state.stepIndex + 1
             if (nextIndex >= totalSteps) {

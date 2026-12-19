@@ -12,7 +12,7 @@ import {Button} from "@/components/ui/button";
 import type {PlanOrderDetail} from "@/server/tenant/applications/tenant-plan-purchase-read/tenantPlanPurchaseRead.orchestrator";
 import type {PlatformPaymentChannel as PaymentChannel} from "@/server/tenant/domain/contracts/platformPaymentChannel.repository";
 import type {PlatformSellerProfile} from "@/server/tenant/domain/contracts/platformSeller.repository";
-import {formatCurrency} from "@/app/(dashboard)/(protected)/billing/components/billing.types";
+import {formatCurrency} from "@/server/share/libs/money";
 import {PlatformPaymentChannel} from "../../components/PlatformPaymentChannel";
 import {PlanPurchaseCancelDialog} from "../../components/PlanPurchaseCancelDialog";
 import {SupportLineLink} from "../../components/SupportLineLink";

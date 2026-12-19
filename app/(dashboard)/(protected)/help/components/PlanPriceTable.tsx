@@ -17,7 +17,6 @@ export function PlanPriceTable({plans}: { plans: TenantPlanSummary[] | null }) {
                 <TableRow>
                     <TableHead>{planHeader}</TableHead>
                     <TableHead>ราคา</TableHead>
-                    <TableHead>ห้อง</TableHead>
                     <TableHead>หอพัก</TableHead>
                     <TableHead>ผู้ใช้ (รวมทุกหอ)</TableHead>
                 </TableRow>
@@ -27,7 +26,6 @@ export function PlanPriceTable({plans}: { plans: TenantPlanSummary[] | null }) {
                     <TableRow key={plan.id}>
                         <TableCell>{plan.name}</TableCell>
                         <TableCell className="text-muted-foreground">{plan.price.toLocaleString("th-TH")} บาท</TableCell>
-                        <TableCell className="text-muted-foreground">{limit(plan.limits.rooms)}</TableCell>
                         <TableCell className="text-muted-foreground">{limit(plan.limits.workspaces)}</TableCell>
                         <TableCell className="text-muted-foreground">{limit(plan.limits.users)}</TableCell>
                     </TableRow>

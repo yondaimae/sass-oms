@@ -119,7 +119,7 @@ describe('TenantPlanPurchaseOrchestrator', () => {
             });
             vi.mocked(repo.hasOpenPlanPurchase).mockResolvedValueOnce(false);
             vi.mocked(repo.createPlanOrder).mockResolvedValueOnce({id: 'purchase-1', tenantId: 'tenant-1', orderNo: 'PO000001'});
-            quotaFit.findOverages.mockResolvedValue([{feature: 'rooms', current: 144, limit: 10}]);
+            quotaFit.findOverages.mockResolvedValue([{feature: 'users', current: 14, limit: 3}]);
 
             await expect(orchestrator.execute(makeCommand())).resolves.toMatchObject({id: 'purchase-1'});
             expect(quotaFit.findOverages).not.toHaveBeenCalled();

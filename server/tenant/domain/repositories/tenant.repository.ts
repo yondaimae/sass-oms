@@ -13,7 +13,6 @@ export interface TenantFeatureLimitContext {
 
 // โควตาของแผนจาก FeatureLimit — null = แผนนี้ไม่มี row ของ feature นั้น = ไม่จำกัด
 export interface PlanLimits {
-    rooms: number | null;
     workspaces: number | null;
     users: number | null;
 }
@@ -118,7 +117,7 @@ export interface ITenantRepository {
         currentPeriodEnd: Date | null;
     }): Promise<{ id: string } | null>
 
-    // ใช้โดย TenantRoomLimitCheckOrchestrator/TenantUserLimitCheckOrchestrator — query เดียวจบ (join
+    // ใช้โดย TenantUserLimitCheckOrchestrator — query เดียวจบ (join
     // workSpaces -> tenant -> tenantFeatureOverrides + plan.featureLimits กรองด้วย featureKey ที่รับเข้ามา
     // (generic ตั้งแต่มี consumer ตัวที่ 2 คือ user_management — ดู
     // docs/feature/users/user-management.md ข้อ 3.1)

@@ -1,5 +1,4 @@
 import {IProfileContactRepository as IPlatformAdminProfileContract} from "@/server/platformAdmin/domain/contracts/profileContact.repository";
-import {IProfileNameRepository} from "@/server/billing/domain/contracts/profileName.repository";
 import {IMembershipRepository} from "@/server/tenant/domain/contracts/membership.repository";
 import {IProfileRecipientRepository} from "@/server/notification/domain/contracts/profileRecipient.repository";
 import {ITenantOwnerRecipientRepository} from "@/server/notification/domain/contracts/tenantOwnerRecipient.repository";
@@ -22,7 +21,7 @@ import {
     ProfileFindOwnerRecipientsUseCase
 } from "@/server/users/applications/profile-find-owner-recipients/profileFindOwnerRecipients.usecase";
 
-export class ProfilePublicService implements IProfileNameRepository, IMembershipRepository, IProfileRecipientRepository, IProfileContactRepository,
+export class ProfilePublicService implements IMembershipRepository, IProfileRecipientRepository, IProfileContactRepository,
     IAuthProfileContract, IPlatformAdminProfileContract, ITenantOwnerRecipientRepository, ITenantSeatUsageRepository {
     constructor(
         private readonly profileFindNamesByIdsUseCase: ProfileFindNamesByIdsUseCase,

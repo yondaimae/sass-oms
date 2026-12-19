@@ -2,7 +2,7 @@ import {t} from "i18next";
 import {MessageKeyMap} from "@/messages";
 import type {PlanReceipt} from "@/server/tenant/domain/repositories/planReceipt.repository";
 import {bahtText} from "@/server/tenant/domain/services/planReceipt.service";
-import {formatCurrency} from "@/app/(dashboard)/(protected)/billing/components/billing.types";
+import {formatCurrency} from "@/server/share/libs/money";
 import {formatThaiDate} from "./thaiDate";
 
 interface PlanReceiptSheetProps {

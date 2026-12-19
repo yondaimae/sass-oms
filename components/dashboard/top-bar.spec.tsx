@@ -32,8 +32,9 @@ vi.mock('@/hooks/signOutRequest', () => ({
 }));
 
 const startTourMock = vi.fn();
+let tourTotalSteps = 3;
 vi.mock('@/components/tour/tour-provider', () => ({
-    useTour: () => ({startTour: startTourMock}),
+    useTour: () => ({startTour: startTourMock, totalSteps: tourTotalSteps}),
 }));
 
 const mockProfile: DashboardProfile = {
@@ -142,6 +143,17 @@ describe('TopBar', () => {
         await waitFor(() => expect(signOutUser).toHaveBeenCalledTimes(1));
         expect(pushMock).not.toHaveBeenCalled();
         expect(locationReplace).not.toHaveBeenCalled();
+    });
+
+    // S2a — tour ปิดไว้ (ไม่มี step) จนกว่าจะมีแท็บออเดอร์ B4–B6 (docs/feature/bakery/S2a-remove-dorm-business-code.md)
+    it('hides the product tour menu item while the tour has no steps', async () => {
+        tourTotalSteps = 0;
+        renderTopBar();
+        await screen.findByText('สมชาย ใจดี');
+        await openUserMenu();
+
+        expect(screen.queryByText('เริ่มทัวร์แนะนำการใช้งาน')).not.toBeInTheDocument();
+        tourTotalSteps = 3;
     });
 
     it('starts the product tour when "เริ่มทัวร์แนะนำการใช้งาน" is clicked', async () => {

@@ -6,9 +6,8 @@ export interface TenantLimitEvaluationResult {
     reason?: 'PLAN_LIMIT_EXCEEDED' | 'TENANT_EXPIRED';
 }
 
-// Pure calculation logic ที่ TenantRoomLimitCheckOrchestrator/TenantUserLimitCheckOrchestrator ใช้ร่วมกัน —
-// แยกออกมาจาก orchestrator เดิม (TenantRoomLimitCheckOrchestrator) ตอนมี consumer ตัวที่ 2 (user_management)
-// ตาม pattern "Domain Service (Calculation Logic)" ใน CLAUDE.md
+// Pure calculation logic ของการเช็ค limit ต่อ feature (ตอนนี้ใช้โดย TenantUserLimitCheckOrchestrator —
+// S2a ลบ TenantRoomLimitCheckOrchestrator แล้ว) ตาม pattern "Domain Service (Calculation Logic)" ใน CLAUDE.md
 export class TenantLimitEvaluationService {
     evaluate(
         ctx: TenantFeatureLimitContext,

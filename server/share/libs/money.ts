@@ -20,6 +20,12 @@ export function hasAtMostDecimals(value: number, decimals: number): boolean {
     return roundMoney(value, decimals) === value;
 }
 
+// ยอดเงินแสดง 2 ตำแหน่งตายตัว (1234.5 → 1,234.50) — ย้ายมาจาก app/(dashboard)/(protected)/billing/components/billing.types.ts
+// ตอน S2a ลบหน้าบิลของหอ (หน้าแผนราคาใช้ต่อ) ดู docs/feature/bakery/S2a-remove-dorm-business-code.md
+export function formatCurrency(value: number): string {
+    return value.toLocaleString("th-TH", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
 // ราคาต่อหน่วยแสดงตามที่กรอก อย่างน้อย 2 อย่างมาก 4 ตำแหน่ง (7 → 7.00, 4.7048 → 4.7048) ผู้เช่าคูณหน่วยแล้วตรงยอด —
 // ยอดเงินยังใช้ formatCurrency (2 ตำแหน่งตายตัว)
 export function formatUnitPrice(value: number): string {

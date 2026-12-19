@@ -8,51 +8,53 @@ vi.mock('@/server/share/libs/prisma', () => ({prisma: {}}));
 vi.mock('@/server/logger/infrastructure/winston/winston.logger', () => ({WinstonLogger: class {debug() {} info() {} error() {} warn() {}}}));
 
 const paymentMethodCount = vi.fn();
+const hasCompletedProfile = vi.fn();
 vi.mock('@/server/billing/infrastructure/prisma/paymentMethod.prisma.repository', () => ({
     PaymentMethodPrismaRepository: class {countEverByWorkSpaceId = paymentMethodCount; countActiveByWorkSpaceId = paymentMethodCount},
-}));
-vi.mock('@/server/billing/infrastructure/prisma/commonExpense.prisma.repository', () => ({
-    CommonExpensePrismaRepository: class {existsByWorkSpaceId = async () => true},
-}));
-vi.mock('@/server/billing/infrastructure/prisma/utilitySetting.prisma.repository', () => ({
-    UtilitySettingPrismaRepository: class {existsByWorkSpaceId = async () => true},
-}));
-vi.mock('@/server/billing/infrastructure/prisma/billingConfig.prisma.repository', () => ({
-    BillingConfigPrismaRepository: class {findWorkSpaceExist = async () => true},
-}));
-vi.mock('@/server/billing/infrastructure/prisma/commonExpenseSetting.prisma.repository', () => ({
-    CommonExpenseSettingPrismaRepository: class {isNotCollected = async () => false},
 }));
 vi.mock('@/server/billing/infrastructure/prisma/paymentSetupSetting.prisma.repository', () => ({
     PaymentSetupSettingPrismaRepository: class {isSkipped = async () => false},
 }));
-vi.mock('@/server/rooms/di/roomPublic.container', () => ({roomPublicService: () => ({existsByWorkSpaceId: async () => true})}));
-vi.mock('@/server/tenant/di/workSpacePublic.container', () => ({workSpacePublicService: () => ({hasCompletedProfile: async () => true})}));
+vi.mock('@/server/tenant/di/workSpacePublic.container', () => ({workSpacePublicService: () => ({hasCompletedProfile})}));
 
 import {onboardingChecklistContainer} from './onboardingChecklist.container';
 
 describe('onboardingChecklistContainer', () => {
     beforeEach(() => {
         unstableCache.mockClear();
-        paymentMethodCount.mockReset();
+        paymentMethodCount.mockReset().mockResolvedValue(0);
+        hasCompletedProfile.mockReset();
     });
 
-    it('Rule A: the checklist reflects a step saved since the previous read', async () => {
-        paymentMethodCount.mockResolvedValueOnce(0).mockResolvedValueOnce(0).mockResolvedValueOnce(1).mockResolvedValueOnce(1);
+    it('Rule A: the checklist reflects a shop profile saved since the previous read', async () => {
+        hasCompletedProfile.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
         const {onboardingChecklistReadUseCase} = onboardingChecklistContainer();
 
         const before = await onboardingChecklistReadUseCase.handle('ws-1');
         const after = await onboardingChecklistReadUseCase.handle('ws-1');
 
-        expect(before).toMatchObject({hasPaymentMethod: false});
-        expect(after).toMatchObject({hasPaymentMethod: true});
+        expect(before).toMatchObject({hasWorkSpaceProfile: false});
+        expect(after).toMatchObject({hasWorkSpaceProfile: true});
     });
 
     it('Rule A: the checklist read never goes through unstable_cache', async () => {
-        paymentMethodCount.mockResolvedValue(1);
+        hasCompletedProfile.mockResolvedValue(true);
 
         await onboardingChecklistContainer().onboardingChecklistReadUseCase.handle('ws-1');
 
         expect(unstableCache).not.toHaveBeenCalled();
+    });
+
+    it('wires only the bakery repositories (payment method, payment setup, workspace profile) — no dorm repo', async () => {
+        hasCompletedProfile.mockResolvedValue(true);
+
+        const result = await onboardingChecklistContainer().onboardingChecklistReadUseCase.handle('ws-1');
+
+        expect(result).toEqual({
+            hasWorkSpaceProfile: true,
+            hasPaymentMethod: false,
+            paymentSetupSkipped: false,
+            hasActivePaymentMethod: false,
+        });
     });
 });

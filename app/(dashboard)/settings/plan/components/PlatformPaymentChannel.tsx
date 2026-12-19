@@ -5,7 +5,7 @@ import generatePayload from "promptpay-qr";
 import {t} from "i18next";
 import {MessageKeyMap} from "@/messages";
 import {PlatformPaymentChannel as PaymentChannel} from "@/server/tenant/domain/contracts/platformPaymentChannel.repository";
-import {formatCurrency} from "@/app/(dashboard)/(protected)/billing/components/billing.types";
+import {formatCurrency} from "@/server/share/libs/money";
 import {SupportLineLink} from "./SupportLineLink";
 
 interface PlatformPaymentChannelProps {
