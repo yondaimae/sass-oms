@@ -4,10 +4,25 @@
 
 ## ภาพรวมโปรเจกต์
 
-ระบบจัดการหอพัก (Dormitory Management) สร้างด้วย Next.js 16 (App Router) + React 19 + TypeScript ใช้ Prisma 7 เป็น ORM
+**Bakery** — แอปหลังบ้านสำหรับจดออเดอร์ของร้านขนม (ร้านแรก: ขนมบ้านใจฟู) ขึ้นโครงจาก codebase ของ CodeNormal Dorm สร้างด้วย Next.js 16 (App Router) + React 19 + TypeScript ใช้ Prisma 7 เป็น ORM
 เชื่อมต่อ Postgres ผ่าน Supabase (ทั้ง Auth และ Database)
 UI ใช้ Tailwind CSS v4 + shadcn/ui (Radix UI), ฟอร์มใช้ react-hook-form + zod, ข้อความ/ป้ายข้อมูลใช้ i18next ผ่าน
 `MessageKeyMap`
+
+### บริบท Bakery (อ่านก่อนเริ่มงาน)
+
+- **ที่มา:** repo นี้โคลนจาก Dorm (ระบบจัดการหอพัก) เพื่อทำแอปจดออเดอร์ร้านขนม และ**ทดสอบว่าการทำ SaaS ตัวใหม่จาก Dorm ยากแค่ไหน** —
+  โครง platform (auth, tenant/workspace, users/permission, แผนราคา/การซื้อแผน, platform admin, notification, storage, logger, share) **เก็บไว้ทั้งหมด**
+  ลบเฉพาะ business ของหอ (ห้อง · มิเตอร์ · บิลค่าเช่า ฯลฯ) ตามแผนแยกในขั้นถัดไป — ห้ามลบ/รื้อส่วน platform โดยไม่มีแผนที่เจ้าของ approve
+- **รุ่นแรกใช้แบบร้านเดียว (one-tenant):** 1 workspace = 1 ร้าน · ล็อกอินแล้วเป็นร้านของเจ้าของเลย · ซ่อนหน้าสมัครและหน้าแผนราคาจากผู้ใช้
+  (โค้ด platform ยังอยู่ เผื่อขายต่อเป็น SaaS) · ร้านจดออเดอร์เอง ไม่ผ่าน LINE OA / Messenger
+- **ขอบเขตรุ่นแรก:** ตั้งค่าร้าน (ข้อมูลร้าน · สินค้า/ตัวเลือก · แพ็ก · สูตร) → แท็บกรอกออเดอร์ → แท็บ "ทำ" (ยอดต่อแป้ง/ไส้ แบ่งตามวันส่ง) →
+  แท็บ "แพ็ก" (ทีละออเดอร์ กด "เสร็จแล้ว") — แหล่งความจริงคือเอกสาร P05 ข้อ 7 ใน Project "Codenormal Team" และแผนรายชิ้นใน `docs/feature/bakery/`
+- **หลักห้ามหลุด:** แท็บ "ทำ" กับ "แพ็ก" คำนวณจากออเดอร์ชุดเดียวกัน ไม่มีการจดแยก — แก้วันส่ง/จำนวนที่ออเดอร์แล้วทั้งสองหน้าเปลี่ยนตามทันที
+- **สภาพแวดล้อมตอนนี้:** รันในเครื่อง (local) + Supabase โปรเจกต์ฟรีที่แยกจาก Dorm (key ใหม่ทั้งหมด **ห้ามชี้ฐาน Dorm**) · ยังไม่มี staging/production —
+  กติกา deploy/release ในไฟล์นี้ยังเป็นมาตรฐานเดิม ใช้เมื่อเริ่มขึ้นเว็บ · แผนฟรีไม่มี backup
+- **ตัวอย่างในไฟล์นี้** (`server/rooms`, `server/billing`, `server/meter` และ doc ใต้ `docs/`) มาจาก Dorm — ใช้ดูเป็น pattern ได้จนกว่าจะลบ domain หอ
+  แล้วจะเปลี่ยนตัวอย่างให้ชี้ domain ที่ยังอยู่ · **กติกาทุกข้อในไฟล์นี้ใช้เหมือนเดิม**
 
 > กติกาของ Next.js 16 สำหรับ agent อยู่ใน `AGENTS.md` (Next เขียน/อัปเดตเองตอน `next dev` — commit ไว้ ห้ามแก้มือ) — นำเข้าที่นี่:
 > @AGENTS.md
@@ -256,7 +271,7 @@ export const passwordChangeAction = async (command: PasswordChangeCommand) => {
 ```
 
 > **ข้อยกเว้น: action ที่ต้องใช้ได้แม้ผู้ใช้ไม่มี membership** (sign-in/sign-up/ลืมรหัสผ่าน/ยืนยันอีเมล และ **`signOutAction`**) ห้ามใช้
-> `getAuthorizedActionContext` — ใช้ `getRequestMeta()` + `cookies()` + `getSupabaseServer()` ตรงๆ — ไม่งั้นผู้ใช้ที่ถูกลบออกจากทุกหอพัก
+> `getAuthorizedActionContext` — ใช้ `getRequestMeta()` + `cookies()` + `getSupabaseServer()` ตรงๆ — ไม่งั้นผู้ใช้ที่ถูกลบออกจากทุกร้าน (workspace)
 > ออกจากระบบไม่ได้ (ดู `docs/fix/auth/removed-member-signin.md` addendum)
 
 > อย่าเรียก `getRequestMeta()` / `cookies()` / `getSupabaseServer()` / `authorizedHelper()` แยกกันเองใน action ใหม่ๆ
