@@ -54,7 +54,7 @@ describe('TenantPlanQuoteOrchestrator', () => {
             vi.mocked(repo.findSummaryByWorkSpaceId).mockResolvedValueOnce({
                 planId: 'Basic', planName: 'Basic', status: 'ACTIVE', trialEndsAt: null, currentPeriodEnd: new Date('2026-10-30T00:00:00.000Z'),
             });
-            quotaFit.findOverages.mockResolvedValue([{feature: 'rooms', current: 144, limit: 10}]);
+            quotaFit.findOverages.mockResolvedValue([{feature: 'users', current: 14, limit: 3}]);
 
             const result = await orchestrator.execute({workSpaceId: 'ws-1', tenantId: 'tenant-1', planId: 'Basic'});
 
@@ -70,14 +70,14 @@ describe('TenantPlanQuoteOrchestrator', () => {
         vi.mocked(repo.findSummaryByWorkSpaceId).mockResolvedValueOnce({
             planId: 'FreeTrial', planName: 'Free Trial', status: 'TRIALING', trialEndsAt: new Date('2026-12-01'), currentPeriodEnd: null,
         });
-        quotaFit.findOverages.mockResolvedValueOnce([{feature: 'rooms', current: 18, limit: 10}]);
+        quotaFit.findOverages.mockResolvedValueOnce([{feature: 'workspaces', current: 2, limit: 1}]);
 
         const result = await orchestrator.execute({workSpaceId: 'ws-1', tenantId: 'tenant-1', planId: 'Basic'});
 
         expect(quotaFit.findOverages).toHaveBeenCalledWith('tenant-1', 'Basic');
         expect(result).toEqual({
             planId: 'Basic',
-            quote: {allowed: false, reason: 'OVER_QUOTA', overages: [{feature: 'rooms', current: 18, limit: 10}]},
+            quote: {allowed: false, reason: 'OVER_QUOTA', overages: [{feature: 'workspaces', current: 2, limit: 1}]},
             estimatedPeriodEnd: null,
         });
     });
@@ -102,13 +102,13 @@ describe('TenantPlanQuoteOrchestrator', () => {
 
         it('K13 Rule D: a cheaper plan the tenant is over is quoted OVER_QUOTA with the overages while paid time remains', async () => {
             onStarterWithTenDaysLeft();
-            quotaFit.findOverages.mockResolvedValueOnce([{feature: 'rooms', current: 18, limit: 10}]);
+            quotaFit.findOverages.mockResolvedValueOnce([{feature: 'workspaces', current: 2, limit: 1}]);
 
             const result = await orchestrator.execute({workSpaceId: 'ws-1', tenantId: 'tenant-1', planId: 'Basic'});
 
             expect(result).toEqual({
                 planId: 'Basic',
-                quote: {allowed: false, reason: 'OVER_QUOTA', overages: [{feature: 'rooms', current: 18, limit: 10}]},
+                quote: {allowed: false, reason: 'OVER_QUOTA', overages: [{feature: 'workspaces', current: 2, limit: 1}]},
                 estimatedPeriodEnd: null,
             });
         });

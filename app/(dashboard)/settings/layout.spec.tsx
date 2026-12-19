@@ -19,10 +19,6 @@ import {onboardingChecklistReadAction} from '@/server/billing/infrastructure/act
 const completeChecklist = {
     hasWorkSpaceProfile: true,
     hasPaymentMethod: true,
-    hasCommonExpense: true,
-    hasUtilitySetting: true,
-    hasBillingConfig: true,
-    hasRoom: true,
     paymentSetupSkipped: false,
     hasActivePaymentMethod: true,
 };
@@ -41,7 +37,7 @@ describe('SettingsLayout', () => {
     });
 
     it('renders the forced checklist alongside children when the checklist is incomplete', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasRoom: false});
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
 
         const element = await SettingsLayout({children: <div data-testid="child">child</div>});
         render(element);
@@ -52,7 +48,7 @@ describe('SettingsLayout', () => {
 
     it.each([
         ['complete', completeChecklist],
-        ['incomplete', {...completeChecklist, hasRoom: false}],
+        ['incomplete', {...completeChecklist, hasWorkSpaceProfile: false}],
     ])('Rule G: does not render the workspace link inside settings pages (checklist %s)', async (_, checklist) => {
         vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(checklist);
 

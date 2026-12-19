@@ -5,10 +5,6 @@ import {nextAfterPaymentSkip} from './paymentSetupSkipNext';
 const checklist = (over: Partial<IResponseOnboardingChecklistStatus> = {}): IResponseOnboardingChecklistStatus => ({
     hasWorkSpaceProfile: true,
     hasPaymentMethod: false,
-    hasCommonExpense: true,
-    hasUtilitySetting: true,
-    hasBillingConfig: true,
-    hasRoom: true,
     paymentSetupSkipped: false,
     hasActivePaymentMethod: false,
     ...over,
@@ -21,8 +17,7 @@ describe('nextAfterPaymentSkip', () => {
     });
 
     it('Rule A1: when other steps are still missing, go to /settings to open the next missing step', () => {
-        expect(nextAfterPaymentSkip(checklist({hasRoom: false}))).toBe('next-step');
-        expect(nextAfterPaymentSkip(checklist({hasCommonExpense: false}))).toBe('next-step');
+        expect(nextAfterPaymentSkip(checklist({hasWorkSpaceProfile: false}))).toBe('next-step');
     });
 
     it('goes to the next step when the checklist could not be read', () => {

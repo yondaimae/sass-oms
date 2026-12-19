@@ -6,56 +6,77 @@ vi.mock('next/navigation', () => ({redirect: vi.fn()}));
 vi.mock('@/server/billing/infrastructure/actions/onboardingChecklistRead.action', () => ({
     onboardingChecklistReadAction: vi.fn(),
 }));
+vi.mock('@/server/users/infrastructure/actions/permissionList.action', () => ({
+    permissionListAction: vi.fn(),
+}));
 
 import {redirect} from 'next/navigation';
 import {onboardingChecklistReadAction} from '@/server/billing/infrastructure/actions/onboardingChecklistRead.action';
+import {permissionListAction} from '@/server/users/infrastructure/actions/permissionList.action';
 
+// S2a — ร้านขนม: หน้าที่บังคับมีแค่ข้อมูลร้าน (docs/feature/bakery/S2a-remove-dorm-business-code.md)
 const completeChecklist = {
     hasWorkSpaceProfile: true,
-    hasPaymentMethod: true,
-    hasCommonExpense: true,
-    hasUtilitySetting: true,
-    hasBillingConfig: true,
-    hasRoom: true,
+    hasPaymentMethod: false,
     paymentSetupSkipped: false,
-    hasActivePaymentMethod: true,
+    hasActivePaymentMethod: false,
 };
 
-describe('SettingsPage', () => {
-    beforeEach(() => vi.clearAllMocks());
+const serverError = {success: false, code: 'SERVER_ERROR', statusCode: 500, message: 'boom'};
 
-    it('redirects to /settings/profile when the checklist is complete', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(completeChecklist);
-        await SettingsPage();
-        expect(redirect).toHaveBeenCalledWith('/settings/profile');
+describe('SettingsPage', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(permissionListAction).mockResolvedValue(['view_setting']);
     });
 
-    it('redirects to /settings/information first when the workspace profile is incomplete', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({
-            ...completeChecklist, hasWorkSpaceProfile: false, hasCommonExpense: false,
-        });
+    it('Rule B: /settings ของร้านที่ยังไม่มีข้อมูลร้าน → /settings/information', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
         await SettingsPage();
         expect(redirect).toHaveBeenCalledWith('/settings/information');
     });
 
-    it('redirects to the first incomplete required page, in priority order', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({
-            ...completeChecklist, hasCommonExpense: false, hasBillingConfig: false,
-        });
+    it('Rule B: ร้านครบแล้วเข้า /settings → /settings/information', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(completeChecklist);
         await SettingsPage();
-        expect(redirect).toHaveBeenCalledWith('/settings/common-expenses');
+        expect(redirect).toHaveBeenCalledWith('/settings/information');
     });
 
-    it('redirects to /settings/rooms when only rooms are missing', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasRoom: false});
+    it('Rule B: ไม่มีช่องทางชำระไม่ถูกพาไปหน้าช่องทางชำระ และไม่ถูกพาไปหน้าของหอ', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(completeChecklist);
         await SettingsPage();
-        expect(redirect).toHaveBeenCalledWith('/settings/rooms');
+        expect(redirect).toHaveBeenCalledTimes(1);
+        expect(redirect).not.toHaveBeenCalledWith('/settings/payment-methods');
+        for (const dormPage of ['/settings/common-expenses', '/settings/utility-rates', '/settings/billing-config', '/settings/rooms']) {
+            expect(redirect).not.toHaveBeenCalledWith(dormPage);
+        }
     });
 
-    it('redirects to /settings/profile (fail-open) when the checklist read errors', async () => {
-        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({
-            success: false, code: 'SERVER_ERROR', statusCode: 500, message: 'boom',
-        });
+    it('Rule B: checklist อ่านพัง (fail-open) → /settings/information', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(serverError);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledWith('/settings/information');
+    });
+
+    // M1 — ร้านครบแล้ว: ไปหน้าที่ role เปิดได้จริง (permission อ่านสดจาก DB ทุกครั้ง ผ่าน permissionListAction — ไม่มี cache)
+    it('Rule B (M1): ร้านครบแล้ว role ไม่มี view_setting → /settings/profile ไม่ใช่หน้าที่จะถูกปฏิเสธ', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(completeChecklist);
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['view_user']);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledTimes(1);
+        expect(redirect).toHaveBeenCalledWith('/settings/profile');
+    });
+
+    it('Rule B (M1): อ่าน permission พัง → /settings/profile (หน้าที่ไม่ต้องใช้ permission)', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(completeChecklist);
+        vi.mocked(permissionListAction).mockResolvedValueOnce(serverError);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledWith('/settings/profile');
+    });
+
+    it('Rule B (M1): checklist อ่านพัง + role ไม่มี view_setting → /settings/profile', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce(serverError);
+        vi.mocked(permissionListAction).mockResolvedValueOnce([]);
         await SettingsPage();
         expect(redirect).toHaveBeenCalledWith('/settings/profile');
     });

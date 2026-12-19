@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {floorBaht, formatUnitPrice, hasAtMostDecimals, roundMoney} from './money';
+import {floorBaht, formatCurrency, formatUnitPrice, hasAtMostDecimals, roundMoney} from './money';
 
 describe('roundMoney()', () => {
     it('rounds to 2 decimal places when decimals=2', () => {
@@ -88,5 +88,17 @@ describe('hasAtMostDecimals() — Rule B: the rate has at most 4 decimals', () =
 
     it('accepts whole numbers', () => {
         expect(hasAtMostDecimals(7, 4)).toBe(true);
+    });
+});
+
+describe('formatCurrency() — money is always shown with exactly 2 decimals (plan page prices)', () => {
+    it('pads whole baht and groups thousands', () => {
+        expect(formatCurrency(1234.5)).toBe('1,234.50');
+        expect(formatCurrency(99)).toBe('99.00');
+    });
+
+    it('rounds to 2 decimals', () => {
+        expect(formatCurrency(0.125)).toMatch(/^0\.1[23]$/);
+        expect(formatCurrency(10.999)).toBe('11.00');
     });
 });

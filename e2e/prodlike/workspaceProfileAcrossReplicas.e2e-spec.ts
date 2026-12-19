@@ -12,7 +12,7 @@ test.describe.serial('Dorm information across replicas', () => {
 
     test.beforeAll(async () => {
         workSpaceId = await resolveReplicasWorkspace();
-        await resetReplicasWorkspace(workSpaceId, {completeOnboarding: true});
+        await resetReplicasWorkspace(workSpaceId);
     });
 
     test.beforeEach(async ({context, baseURL}) => {

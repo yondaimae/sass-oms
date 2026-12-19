@@ -15,8 +15,8 @@ import {tenantPlanPurchaseAction} from '@/server/tenant/infrastructure/actions/t
 import {PurchasePlanDialog} from './PurchasePlanDialog';
 
 // APP-18 — ขั้นยืนยันราคา (docs/feature/launch/phase1-sales-launch.md § 3)
-const plan = {id: 'Basic', name: 'Basic', price: 100, billingPeriodDays: 30, limits: {rooms: 10, workspaces: 1, users: 3}};
-const starterPlan = {id: 'Starter', name: 'Starter', price: 200, billingPeriodDays: 30, limits: {rooms: 20, workspaces: 1, users: 3}};
+const plan = {id: 'Basic', name: 'Basic', price: 100, billingPeriodDays: 30, limits: {workspaces: 2, users: 3}};
+const starterPlan = {id: 'Starter', name: 'Starter', price: 200, billingPeriodDays: 30, limits: {workspaces: 1, users: 3}};
 
 const newQuote = {allowed: true as const, kind: 'NEW' as const, amountDue: 100, creditAmount: 0, remainingDays: 0, newPeriodDays: 30};
 const renewalQuote = {allowed: true as const, kind: 'RENEWAL' as const, amountDue: 100, creditAmount: 0, remainingDays: 5, newPeriodDays: 30};
@@ -64,7 +64,10 @@ describe('PurchasePlanDialog (confirm price)', () => {
     it('shows the plan quotas and the estimated end date if approved today (D2)', () => {
         renderDialog(plan, newQuote, new Date('2026-11-20T00:00:00.000Z'));
 
-        expect(screen.getByTestId('confirm-limits')).toHaveTextContent('10');
+        expect(screen.getByTestId('confirm-limits')).toHaveTextContent('2');
+        expect(screen.getByTestId('confirm-limits')).toHaveTextContent('3');
+        // S2a — ตัดโควตาห้องออก
+        expect(screen.getByTestId('confirm-limits')).not.toHaveTextContent('ห้อง');
         expect(screen.getByTestId('estimated-period-end')).toHaveTextContent('2569');
     });
 

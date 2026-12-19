@@ -19,8 +19,8 @@ describe.skipIf(!process.env.DATABASE_URL)('WorkSpaces table location (phase 0)'
         expect(schemas).toEqual([]);
     });
 
-    // FK Room → WorkSpaces ถูกถอดใน phase 2 (ข้อมูลข้าม domain เก็บเป็น scalar) — ตรวจว่าหายไปแล้วที่ Rule F ของ
-    // server/rooms/infrastructure/prisma/roomTenantScope.int-spec.ts
+    // FK Room → WorkSpaces ถูกถอดใน phase 2 (ข้อมูลข้าม domain เก็บเป็น scalar) — test ฝั่งห้องถูกลบพร้อม domain ห้องใน S2a
+    // (docs/feature/bakery/S2a-remove-dorm-business-code.md)
 
     it('Rule B: a workspace still cannot reference a tenant that does not exist', async () => {
         await expect(prisma.workSpaces.create({

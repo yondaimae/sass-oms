@@ -45,8 +45,8 @@ beforeAll(async () => {
 });
 
 const plans = [
-    {id: 'Basic', name: 'Basic', price: 100, billingPeriodDays: 30, limits: {rooms: 10, workspaces: 1, users: 3}},
-    {id: 'Starter', name: 'Starter', price: 200, billingPeriodDays: 30, limits: {rooms: 20, workspaces: 1, users: 3}},
+    {id: 'Basic', name: 'Basic', price: 100, billingPeriodDays: 30, limits: {workspaces: 1, users: 3}},
+    {id: 'Starter', name: 'Starter', price: 200, billingPeriodDays: 30, limits: {workspaces: 1, users: 3}},
 ];
 const summary = {
     planId: 'Basic', planName: 'Basic', status: 'ACTIVE', effectiveStatus: 'ACTIVE',
@@ -156,13 +156,13 @@ describe('PlanPageClient purchase review state', () => {
     // BR-37 — docs/fix/business-rules/phase1-br-fixes.md
     it('BR-37: disables a plan the tenant has outgrown and says what to reduce, with current/limit per quota', () => {
         renderPage({quotes: quotesWith({Starter: {allowed: false, reason: 'OVER_QUOTA', overages: [
-            {feature: 'rooms', current: 18, limit: 10}, {feature: 'users', current: 4, limit: 3},
+            {feature: 'workspaces', current: 2, limit: 1}, {feature: 'users', current: 4, limit: 3},
         ]}})});
 
         expect(screen.getByRole('button', {name: 'ซื้อแผนนี้'})).toBeDisabled();
         const reason = screen.getByTestId('plan-blocked-Starter');
         expect(reason).toHaveTextContent('ใช้งานเกินโควตาของแผนนี้');
-        expect(reason).toHaveTextContent('ห้อง 18/10');
+        expect(reason).toHaveTextContent('หอ 2/1');
         expect(reason).toHaveTextContent('ผู้ใช้ 4/3');
         expect(reason).toHaveTextContent('ลดให้อยู่ในโควตาก่อน');
     });
@@ -339,18 +339,18 @@ describe('PlanPageClient history & cancel', () => {
         renderPage();
 
         const basic = screen.getByTestId('plan-limits-Basic');
-        expect(basic).toHaveTextContent('ห้องพักสูงสุด 10 ห้อง');
         expect(basic).toHaveTextContent('หอพัก 1 แห่ง');
         expect(basic).toHaveTextContent('ผู้ใช้งาน 3 คน');
         expect(basic).toHaveTextContent('ใช้ได้ทุกฟีเจอร์');
-        expect(screen.getByTestId('plan-limits-Starter')).toHaveTextContent('ห้องพักสูงสุด 20 ห้อง');
+        expect(screen.getByTestId('plan-limits-Starter')).toHaveTextContent('ผู้ใช้งาน 3 คน');
+        // S2a — ตัดโควตาห้องออกจากการ์ดแผน
+        expect(basic).not.toHaveTextContent('ห้องพัก');
     });
 
     it('shows ไม่จำกัด when a plan has no limit for a quota', () => {
-        renderPage({plans: [{id: 'Open', name: 'Open', price: 0, billingPeriodDays: 30, limits: {rooms: null, workspaces: 5, users: null}}]});
+        renderPage({plans: [{id: 'Open', name: 'Open', price: 0, billingPeriodDays: 30, limits: {workspaces: 5, users: null}}]});
 
         const open = screen.getByTestId('plan-limits-Open');
-        expect(open).toHaveTextContent('ห้องพักไม่จำกัด');
         expect(open).toHaveTextContent('หอพัก 5 แห่ง');
         expect(open).toHaveTextContent('ผู้ใช้งานไม่จำกัด');
     });

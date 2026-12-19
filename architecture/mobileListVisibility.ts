@@ -10,11 +10,9 @@ import {fileURLToPath} from 'node:url';
 const BREAKPOINTS = ['sm', 'md', 'lg'] as const;
 type Breakpoint = typeof BREAKPOINTS[number];
 
-// mobile view อยู่คนละไฟล์กับตาราง — ต้องประกอบคู่กันที่หน้าเดียวกัน (meter-record-page-client.tsx)
-export const SPLIT_MOBILE_VIEWS: Record<string, string> = {
-    'app/(dashboard)/(protected)/meter-record/components/MeterRecordTable.tsx':
-        'app/(dashboard)/(protected)/meter-record/components/MeterMobileList.tsx',
-};
+// mobile view อยู่คนละไฟล์กับตาราง — ต้องประกอบคู่กันที่หน้าเดียวกัน (key = ไฟล์ตาราง, value = ไฟล์ mobile)
+// S2a — คู่เดียวที่เคยมี (หน้าบันทึกมิเตอร์) ถูกลบพร้อม domain มิเตอร์ — rule ยังทำงานกับคู่ใหม่ที่เพิ่มเข้ามา
+export const SPLIT_MOBILE_VIEWS: Record<string, string> = {};
 
 const STRING_LITERAL = /"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g;
 

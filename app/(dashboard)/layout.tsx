@@ -4,6 +4,7 @@ import {AlertTriangle} from "lucide-react"
 import {DashboardShell} from "@/components/dashboard/dashboard-shell"
 import {OnboardingShell} from "@/components/settings/onboarding-shell"
 import {OnboardingCompleteRedirect} from "@/components/settings/onboarding-complete-redirect"
+import {settingsHomeFor} from "@/components/settings/settingsHome"
 import {Button} from "@/components/ui/button"
 import {profileReadAction} from "@/server/users/infrastructure/actions/profileRead.action"
 import {workSpaceProfileReadAction} from "@/server/tenant/infrastructure/actions/workSpaceProfileRead.action"
@@ -90,6 +91,8 @@ export default async function DashboardLayout({children}: { children: React.Reac
     // permission-aware UI เป็นแค่ UX polish (server action ยัง enforce requiredPermission จริงอยู่แล้ว) —
     // error ก็ fail-open เป็น [] เหมือนกัน ผลคือปุ่มที่ gate ไว้ถูกซ่อนหมดชั่วคราว ซึ่งเป็นค่า default ที่ปลอดภัย
     const permissions = isResponseError(permissionRes) ? [] : permissionRes
+    // หลังตั้งค่าเพิ่งครบ ไปหน้าตั้งค่าที่ role เปิดได้ — กติกาเดียวกับ /settings (S2a M1/L2) จาก permission ที่อ่านสดด้านบน
+    const completeHref = settingsHomeFor(permissions)
 
     // banner แจ้งหมดอายุ/trial ใกล้หมดเป็นแค่ข้อมูลเสริม (backend gate บล็อกจริงอยู่แล้ว) — error ก็ fail-open เป็น
     // ไม่แสดง banner เหมือน menu/permission ด้านบน ดู docs/feature/tenant/expired-notice-banner.md
@@ -100,7 +103,7 @@ export default async function DashboardLayout({children}: { children: React.Reac
             <>
                 {/* tab อื่นสลับหอพัก → บล็อกหน้านี้จนกว่าจะโหลดใหม่ ดู docs/fix/workspace/multi-tab-workspace-guard.md */}
                 <WorkspaceTabGuard workSpaceId={workSpace.id}/>
-                <OnboardingCompleteRedirect isSetupComplete={false}/>
+                <OnboardingCompleteRedirect isSetupComplete={false} completeHref={completeHref}/>
                 <OnboardingShell profile={profile} workSpace={workSpace} checklist={checklist} permissions={permissions}
                                  tenantNotice={tenantNotice}>
                     {children}
@@ -112,7 +115,7 @@ export default async function DashboardLayout({children}: { children: React.Reac
     return (
         <>
             <WorkspaceTabGuard workSpaceId={workSpace.id}/>
-            <OnboardingCompleteRedirect isSetupComplete={true}/>
+            <OnboardingCompleteRedirect isSetupComplete={true} completeHref={completeHref}/>
             <DashboardShell
                 profile={profile}
                 workSpace={workSpace}

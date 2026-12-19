@@ -19,7 +19,8 @@ import {PlanChangeKind} from "@/server/tenant/domain/services/planChangePricing.
 type PrismaClientLike = PrismaClient | ITransactionClient;
 
 // featureKey ของโควตาแต่ละตัวใน PlanLimits
-const QUOTA_FEATURE_KEYS = {rooms: 'room_management', workspaces: 'workspace_management', users: 'user_management'} as const;
+// S2a — ตัดโควตาห้อง (room_management) ออก
+const QUOTA_FEATURE_KEYS = {workspaces: 'workspace_management', users: 'user_management'} as const;
 
 // join ที่ใช้ทุกครั้งที่ต้องได้ tenant + workspace + ชื่อแผนของแถวการซื้อ
 const PURCHASE_INCLUDE = {
@@ -148,7 +149,6 @@ export class TenantPrismaRepository implements ITenantRepository {
         const limitOf = (key: string) =>
             overrides.find((row) => row.featureKey === key)?.value ?? planLimits.find((row) => row.featureKey === key)?.value ?? null;
         return {
-            rooms: limitOf(QUOTA_FEATURE_KEYS.rooms),
             workspaces: limitOf(QUOTA_FEATURE_KEYS.workspaces),
             users: limitOf(QUOTA_FEATURE_KEYS.users),
         };
@@ -467,7 +467,6 @@ export class TenantPrismaRepository implements ITenantRepository {
                 price: plan.price.toNumber(),
                 billingPeriodDays: plan.billingPeriodDays,
                 limits: {
-                    rooms: limitOf(QUOTA_FEATURE_KEYS.rooms),
                     workspaces: limitOf(QUOTA_FEATURE_KEYS.workspaces),
                     users: limitOf(QUOTA_FEATURE_KEYS.users),
                 },

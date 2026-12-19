@@ -17,10 +17,6 @@ beforeAll(async () => {
 const checklist = (hasActivePaymentMethod: boolean): IResponseOnboardingChecklistStatus => ({
     hasWorkSpaceProfile: true,
     hasPaymentMethod: true,
-    hasCommonExpense: true,
-    hasUtilitySetting: true,
-    hasBillingConfig: true,
-    hasRoom: true,
     paymentSetupSkipped: !hasActivePaymentMethod,
     hasActivePaymentMethod,
 });

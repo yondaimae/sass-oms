@@ -466,7 +466,6 @@ describe('TenantPrismaRepository.listPurchasablePlans()', () => {
             {
                 id: 'Growth', name: 'Growth', price: {toNumber: () => 540}, billingPeriodDays: 30,
                 featureLimits: [
-                    {featureKey: 'room_management', value: 50},
                     {featureKey: 'workspace_management', value: 2},
                     {featureKey: 'user_management', value: 5},
                 ],
@@ -478,8 +477,8 @@ describe('TenantPrismaRepository.listPurchasablePlans()', () => {
         const result = await repo.listPurchasablePlans();
 
         expect(result).toEqual([
-            {id: 'Growth', name: 'Growth', price: 540, billingPeriodDays: 30, limits: {rooms: 50, workspaces: 2, users: 5}},
-            {id: 'Open', name: 'Open', price: 0, billingPeriodDays: 30, limits: {rooms: null, workspaces: null, users: null}},
+            {id: 'Growth', name: 'Growth', price: 540, billingPeriodDays: 30, limits: {workspaces: 2, users: 5}},
+            {id: 'Open', name: 'Open', price: 0, billingPeriodDays: 30, limits: {workspaces: null, users: null}},
         ]);
         expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
             where: {isPurchasable: true, deletedAt: null},
@@ -501,11 +500,11 @@ describe('TenantPrismaRepository.findPlanLimitsForTenant()', () => {
 
     it('BR-37: reads the target plan quota, with the tenant override value taking precedence', async () => {
         const {repo, featureLimitFindMany, overrideFindMany} = build(
-            [{featureKey: 'room_management', value: 10}, {featureKey: 'user_management', value: 3}],
-            [{featureKey: 'room_management', value: 25}],
+            [{featureKey: 'workspace_management', value: 1}, {featureKey: 'user_management', value: 3}],
+            [{featureKey: 'user_management', value: 25}],
         );
 
-        expect(await repo.findPlanLimitsForTenant('tenant-1', 'Basic')).toEqual({rooms: 25, workspaces: null, users: 3});
+        expect(await repo.findPlanLimitsForTenant('tenant-1', 'Basic')).toEqual({workspaces: 1, users: 25});
         expect(featureLimitFindMany).toHaveBeenCalledWith(expect.objectContaining({
             where: expect.objectContaining({planId: 'Basic', deletedAt: null}),
         }));
@@ -514,9 +513,18 @@ describe('TenantPrismaRepository.findPlanLimitsForTenant()', () => {
         }));
     });
 
+    it('Rule D: reads only the workspace and user quotas — room_management is no longer a plan quota', async () => {
+        const {repo, featureLimitFindMany} = build([{featureKey: 'room_management', value: 10}], []);
+
+        expect(await repo.findPlanLimitsForTenant('tenant-1', 'Basic')).toEqual({workspaces: null, users: null});
+        expect(featureLimitFindMany).toHaveBeenCalledWith(expect.objectContaining({
+            where: expect.objectContaining({featureKey: {in: ['workspace_management', 'user_management']}}),
+        }));
+    });
+
     it('BR-37: an override without a value keeps the plan quota', async () => {
         const {repo} = build([{featureKey: 'workspace_management', value: 1}], [{featureKey: 'workspace_management', value: null}]);
-        expect(await repo.findPlanLimitsForTenant('tenant-1', 'Basic')).toEqual({rooms: null, workspaces: 1, users: null});
+        expect(await repo.findPlanLimitsForTenant('tenant-1', 'Basic')).toEqual({workspaces: 1, users: null});
     });
 });
 

@@ -1,25 +1,11 @@
 import {test, expect, Page} from '@playwright/test';
-import {BILLING_E2E, resolveBillingWorkspace} from '../support/billingWorkspace';
-import {restorePaymentSetup} from '../support/paymentSetupSkip';
 
 // K16 — บนจอมือถือ แถวในรายการต้องมองเห็นได้ครบเท่าที่ระบบนับ ดู docs/fix/ui/mobile-list-rows-hidden.md
-// อ่านอย่างเดียว: ใช้ workspace "E2E Billing" ที่ seed ไว้ (ช่องทางชำระเงิน 1 + ค่าส่วนกลาง 1 + 2 ห้อง) ไม่สร้าง/ลบแถว
-// restorePaymentSetup() คืนแถวช่องทางที่ spec K9 อาจพักค้างไว้ (เรียกซ้ำได้)
+// อ่านอย่างเดียว: ใช้ workspace หลักของบัญชี E2E (ช่องทางชำระเงินที่ prisma/seed-e2e-workspace.ts seed ไว้) ไม่สร้าง/ลบแถว
+// S2a — workspace "E2E Billing" + รายการของหอ (ค่าส่วนกลาง, /billing, /rooms) ถูกลบ (docs/feature/bakery/S2a-remove-dorm-business-code.md)
 const PHONE = {width: 375, height: 812};
 const DESKTOP = {width: 1280, height: 800};
 const SLOW = {timeout: 30000};
-const ROOMS = Object.keys(BILLING_E2E.rooms);
-
-let workSpaceId: string;
-
-test.beforeAll(async () => {
-    workSpaceId = await resolveBillingWorkspace();
-    await restorePaymentSetup(workSpaceId);
-});
-
-test.beforeEach(async ({context, baseURL}) => {
-    await context.addCookies([{name: 'active_workspace_id', value: workSpaceId, url: baseURL ?? 'http://localhost:3000'}]);
-});
 
 // "แสดง N จาก …" ใต้รายการ = จำนวนแถวที่ระบบนับว่ามี
 async function footerCount(page: Page, pattern: RegExp): Promise<number> {
@@ -55,13 +41,6 @@ test.describe('Mobile list rows (375px)', () => {
         expect(scrollWidth).toBeLessThanOrEqual(PHONE.width);
     });
 
-    test('Rule A: on a 375px screen every common expense is visible as a row', async ({page}) => {
-        await page.goto('/settings/common-expenses');
-        const count = await footerCount(page, /แสดง (\d+) จาก \d+ รายการ/);
-        await expectEveryRowVisible(page, count);
-        await expect(page.getByText('E2E ค่าส่วนกลาง')).toBeVisible();
-    });
-
     test('Rule B: on a 375px screen the card menu opens with edit and delete', async ({page}) => {
         await page.goto('/settings/payment-methods');
         await footerCount(page, /แสดง (\d+) จาก 2 ช่องทางสูงสุด/);
@@ -71,15 +50,6 @@ test.describe('Mobile list rows (375px)', () => {
         await expect(page.getByRole('menuitem', {name: 'แก้ไข'})).toBeVisible();
         await expect(page.getByRole('menuitem', {name: 'ลบ'})).toBeVisible();
         await page.keyboard.press('Escape');
-    });
-
-    test('Rule D: on a 375px screen the /billing room list and /rooms list show every room', async ({page}) => {
-        for (const url of ['/billing', '/rooms']) {
-            await page.goto(url);
-            for (const room of ROOMS) {
-                await expect(page.getByText(room).filter({visible: true}).first(), `${url} ${room}`).toBeVisible(SLOW);
-            }
-        }
     });
 });
 

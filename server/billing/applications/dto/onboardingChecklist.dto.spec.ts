@@ -1,36 +1,35 @@
 import {describe, it, expect} from 'vitest';
 import {IResponseOnboardingChecklistStatus, isOnboardingComplete} from './onboardingChecklist.dto';
 
+// S2a — ร้านขนมบังคับแค่ข้อมูลร้าน (docs/feature/bakery/S2a-remove-dorm-business-code.md)
 const complete: IResponseOnboardingChecklistStatus = {
     hasWorkSpaceProfile: true,
     hasPaymentMethod: true,
-    hasCommonExpense: true,
-    hasUtilitySetting: true,
-    hasBillingConfig: true,
-    hasRoom: true,
     paymentSetupSkipped: false,
     hasActivePaymentMethod: true,
 };
 
 describe('isOnboardingComplete', () => {
-    it('returns true when every required flag is true', () => {
+    it('Rule A: ร้านที่กรอกข้อมูลร้านแล้ว ถือว่าตั้งค่าครบ', () => {
         expect(isOnboardingComplete(complete)).toBe(true);
     });
 
-    it.each([
-        ['hasWorkSpaceProfile'],
-        ['hasPaymentMethod'],
-        ['hasCommonExpense'],
-        ['hasUtilitySetting'],
-        ['hasBillingConfig'],
-        ['hasRoom'],
-    ] as const)('returns false when %s is false (all others true)', (flag) => {
-        const checklist = {...complete, [flag]: false};
-        expect(isOnboardingComplete(checklist)).toBe(false);
+    it('Rule A: ร้านที่ยังไม่กรอกข้อมูลร้าน ยังไม่ครบ', () => {
+        expect(isOnboardingComplete({...complete, hasWorkSpaceProfile: false})).toBe(false);
     });
 
-    // K9-1 — hasPaymentMethod = "ขั้นช่องทางชำระเงินเสร็จ" (เคยมีช่องทาง หรือข้ามไว้) ไม่ใช่ "มีช่องทางที่ใช้งานอยู่"
-    it('ignores hasActivePaymentMethod — a dorm with no active method but a done payment step is complete', () => {
-        expect(isOnboardingComplete({...complete, hasActivePaymentMethod: false, paymentSetupSkipped: true})).toBe(true);
+    it('Rule A: ไม่มีช่องทางชำระก็ถือว่าครบ — ช่องทางชำระเป็นข้อมูลประกอบ ไม่บังคับ', () => {
+        expect(isOnboardingComplete({
+            hasWorkSpaceProfile: true,
+            hasPaymentMethod: false,
+            paymentSetupSkipped: false,
+            hasActivePaymentMethod: false,
+        })).toBe(true);
+    });
+
+    it('Rule A: ไม่มีขั้นของหอ (ห้อง/ค่าน้ำไฟ/ค่าส่วนกลาง/รอบบิล) เหลือใน checklist', () => {
+        expect(Object.keys(complete).sort()).toEqual(
+            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasWorkSpaceProfile', 'paymentSetupSkipped'],
+        );
     });
 });

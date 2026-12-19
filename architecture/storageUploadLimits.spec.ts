@@ -10,8 +10,7 @@ const UI_LIMITS: { file: string; constant: string; folder: string }[] = [
     {file: 'components/settings/profileInfoForm.tsx', constant: 'MAX_AVATAR_SIZE_MB', folder: 'avatars'},
     {file: 'components/workspace/profileForm.tsx', constant: 'MAX_LOGO_SIZE_MB', folder: 'logos'},
     {file: 'app/(dashboard)/settings/plan/orders/[id]/components/OrderSlipForm.tsx', constant: 'MAX_SLIP_SIZE_MB', folder: 'plan-purchases'},
-    {file: 'app/(dashboard)/(protected)/billing/components/ConfirmPaymentDialog.tsx', constant: 'MAX_SLIP_SIZE_MB', folder: 'payments'},
-    {file: 'app/(dashboard)/(protected)/billing/components/ReplaceSlipDialog.tsx', constant: 'MAX_SLIP_SIZE_MB', folder: 'payments'},
+    // S2a — ฟอร์มสลิปค่าเช่า (folder payments) ถูกลบพร้อมหน้าบิลของหอ — bucket ยังอยู่ ส่งต่อ S2b
 ];
 
 const readMb = (file: string, constant: string) => {

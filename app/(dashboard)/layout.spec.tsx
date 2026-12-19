@@ -29,8 +29,8 @@ vi.mock('@/components/dashboard/workspace-tab-guard', () => ({
 }));
 // redirect จริงใช้ useRouter — ในที่นี้ตรวจแค่ว่า layout ส่งสถานะตั้งค่าครบ/ไม่ครบให้ (docs/fix/billing/billing-report-and-setup-ux.md)
 vi.mock('@/components/settings/onboarding-complete-redirect', () => ({
-    OnboardingCompleteRedirect: ({isSetupComplete}: { isSetupComplete: boolean }) =>
-        <div data-testid="onboarding-complete-redirect" data-complete={String(isSetupComplete)}/>,
+    OnboardingCompleteRedirect: ({isSetupComplete, completeHref}: { isSetupComplete: boolean; completeHref: string }) =>
+        <div data-testid="onboarding-complete-redirect" data-complete={String(isSetupComplete)} data-href={completeHref}/>,
 }));
 vi.mock('@/components/dashboard/dashboard-shell', () => ({
     DashboardShell: ({children, tenantNotice, workSpace, appVersion}: {children: React.ReactNode; tenantNotice: unknown; workSpace: unknown; appVersion?: string}) => (
@@ -60,7 +60,7 @@ const workSpace = {
     address: null, mobile: null, phone: null, setupCompletedAt: null,
 };
 const completeChecklist = {
-    hasWorkSpaceProfile: true, hasPaymentMethod: true, hasCommonExpense: true, hasUtilitySetting: true, hasBillingConfig: true, hasRoom: true,
+    hasWorkSpaceProfile: true, hasPaymentMethod: true,
     paymentSetupSkipped: false, hasActivePaymentMethod: true,
 };
 
@@ -126,7 +126,7 @@ describe('DashboardLayout', () => {
     });
 
     it('renders the chrome-free OnboardingShell when the checklist is incomplete', async () => {
-        setupMocks({...completeChecklist, hasRoom: false});
+        setupMocks({...completeChecklist, hasWorkSpaceProfile: false});
         const element = await DashboardLayout({children: <div data-testid="child"/>});
         render(element);
         expect(screen.getByTestId('onboarding-shell')).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('DashboardLayout', () => {
     });
 
     it('Rule A: passes the tenant notice to OnboardingShell too', async () => {
-        setupMocks({...completeChecklist, hasRoom: false}, [], [], {...activeSummary, notice: {type: 'TRIAL_ENDING', daysLeft: 2}});
+        setupMocks({...completeChecklist, hasWorkSpaceProfile: false}, [], [], {...activeSummary, notice: {type: 'TRIAL_ENDING', daysLeft: 2}});
         render(await DashboardLayout({children: <div/>}));
         expect(screen.getByTestId('onboarding-shell')).toHaveAttribute('data-tenant-notice', JSON.stringify({type: 'TRIAL_ENDING', daysLeft: 2}));
     });
@@ -195,13 +195,13 @@ describe('DashboardLayout', () => {
     });
 
     it('guards the onboarding screens too', async () => {
-        setupMocks({...completeChecklist, hasRoom: false});
+        setupMocks({...completeChecklist, hasWorkSpaceProfile: false});
         render(await DashboardLayout({children: <div/>}));
         expect(screen.getByTestId('workspace-tab-guard')).toHaveAttribute('data-workspace-id', 'ws-1');
     });
 
     it('tells the setup redirect that setup is incomplete on the onboarding screens', async () => {
-        setupMocks({...completeChecklist, hasRoom: false});
+        setupMocks({...completeChecklist, hasWorkSpaceProfile: false});
         render(await DashboardLayout({children: <div/>}));
         expect(screen.getByTestId('onboarding-complete-redirect')).toHaveAttribute('data-complete', 'false');
     });
@@ -210,5 +210,18 @@ describe('DashboardLayout', () => {
         setupMocks(completeChecklist);
         render(await DashboardLayout({children: <div/>}));
         expect(screen.getByTestId('onboarding-complete-redirect')).toHaveAttribute('data-complete', 'true');
+    });
+
+    // S2a L2 — ปลายทางหลังตั้งค่าครบใช้กติกาเดียวกับ /settings (M1) จาก permission ที่ layout อ่านสดมา
+    it('sends a role with view_setting to the shop information page after setup completes', async () => {
+        setupMocks({...completeChecklist, hasWorkSpaceProfile: false}, [], ['view_setting']);
+        render(await DashboardLayout({children: <div/>}));
+        expect(screen.getByTestId('onboarding-complete-redirect')).toHaveAttribute('data-href', '/settings/information');
+    });
+
+    it('sends a role without view_setting to the profile page after setup completes', async () => {
+        setupMocks({...completeChecklist, hasWorkSpaceProfile: false}, [], ['view_user']);
+        render(await DashboardLayout({children: <div/>}));
+        expect(screen.getByTestId('onboarding-complete-redirect')).toHaveAttribute('data-href', '/settings/profile');
     });
 });

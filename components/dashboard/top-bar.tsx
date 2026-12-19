@@ -25,7 +25,7 @@ interface TopBarProps {
 }
 
 export function TopBar({children}: TopBarProps) {
-    const {startTour} = useTour()
+    const {startTour, totalSteps: tourTotalSteps} = useTour()
     const {isSigningOut, signOut: handleSignOut} = useSignOut(signOutUser)
     const {profile, workSpace} = useDashboardProfile()
 
@@ -96,10 +96,13 @@ export function TopBar({children}: TopBarProps) {
                         <DropdownMenuItem asChild>
                             <Link href="/settings/profile">{t(MessageKeyMap.content.profileSettings)}</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={startTour}>
-                            <Compass className="mr-2 h-4 w-4"/>
-                            เริ่มทัวร์แนะนำการใช้งาน
-                        </DropdownMenuItem>
+                        {/* S2a — tour ปิดไว้ (ไม่มี step) จนกว่าจะมีแท็บออเดอร์ B4–B6 */}
+                        {tourTotalSteps > 0 && (
+                            <DropdownMenuItem onClick={startTour}>
+                                <Compass className="mr-2 h-4 w-4"/>
+                                เริ่มทัวร์แนะนำการใช้งาน
+                            </DropdownMenuItem>
+                        )}
                         {/*<DropdownMenuItem>{t(MessageKeyMap.content.teamMembers)}</DropdownMenuItem>*/}
                         {/*<DropdownMenuItem>{t(MessageKeyMap.content.billing)}</DropdownMenuItem>*/}
                         <DropdownMenuSeparator/>

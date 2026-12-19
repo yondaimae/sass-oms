@@ -32,8 +32,8 @@ describe('TenantPlanListOrchestrator', () => {
 
     it('returns the purchasable plans from the repository as-is', async () => {
         const plans = [
-            {id: 'Basic', name: 'Basic', price: 100, billingPeriodDays: 30, limits: {rooms: 10, workspaces: 1, users: 3}},
-            {id: 'Starter', name: 'Starter', price: 200, billingPeriodDays: 30, limits: {rooms: 20, workspaces: 1, users: 3}},
+            {id: 'Basic', name: 'Basic', price: 100, billingPeriodDays: 30, limits: {workspaces: 1, users: 3}},
+            {id: 'Starter', name: 'Starter', price: 200, billingPeriodDays: 30, limits: {workspaces: 1, users: 3}},
         ];
         vi.mocked(repo.listPurchasablePlans).mockResolvedValueOnce(plans);
         const result = await orchestrator.execute();

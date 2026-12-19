@@ -21,17 +21,17 @@ interface PaidPlan {
     // ดู docs/feature/tenant/plan-price-charm-2026-11.md
     price: number;
     billingPeriodDays: number;
-    rooms: number;
     workspaces: number;
     users: number; // นับรวมทุก workspace ของ tenant (docs/feature/users/user-management.md ข้อ 4)
 }
 
-// เรียงตามราคา — Pro 100 ห้อง = เพดานสร้างรอบบิลครั้งละ 100 ห้อง (MAX_ROOMS_PER_GENERATION)
+// เรียงตามราคา — S2a ตัดโควตาห้อง (room_management) ออก (docs/feature/bakery/S2a-remove-dorm-business-code.md)
+// แถว feature room_management ใน FEATURES ยังคงไว้เพราะ prisma/seed.ts (ห้ามแตะใน S2a) สร้าง permission ที่อ้าง feature นี้ — ลบใน S2b
 export const PAID_PLANS: PaidPlan[] = [
-    {id: 'Basic', name: 'Basic', price: 99, billingPeriodDays: 30, rooms: 10, workspaces: 1, users: 3},
-    {id: 'Starter', name: 'Starter', price: 199, billingPeriodDays: 30, rooms: 20, workspaces: 1, users: 3},
-    {id: 'Growth', name: 'Growth', price: 499, billingPeriodDays: 30, rooms: 50, workspaces: 2, users: 5},
-    {id: 'Pro', name: 'Pro', price: 899, billingPeriodDays: 30, rooms: 100, workspaces: 5, users: 10},
+    {id: 'Basic', name: 'Basic', price: 99, billingPeriodDays: 30, workspaces: 1, users: 3},
+    {id: 'Starter', name: 'Starter', price: 199, billingPeriodDays: 30, workspaces: 1, users: 3},
+    {id: 'Growth', name: 'Growth', price: 499, billingPeriodDays: 30, workspaces: 2, users: 5},
+    {id: 'Pro', name: 'Pro', price: 899, billingPeriodDays: 30, workspaces: 5, users: 10},
 ];
 
 export const paidPlanRows = () => PAID_PLANS.map(({id, name, price, billingPeriodDays}) => ({
@@ -43,21 +43,19 @@ export const paidPlanFeatureRows = () => PAID_PLANS.flatMap(({id}) =>
     FEATURES.map(({key}) => ({planId: id, featureKey: key})));
 
 export const paidPlanLimitRows = () => PAID_PLANS.flatMap((plan) => [
-    {planId: plan.id, featureKey: 'room_management', value: plan.rooms, unit: 'room'},
     {planId: plan.id, featureKey: 'workspace_management', value: plan.workspaces, unit: 'workspace'},
     {planId: plan.id, featureKey: 'user_management', value: plan.users, unit: 'user'},
 ]);
 
 // BR-80 — แผนหอตัวอย่าง (ให้ฟรีแลกการเป็น reference): ไม่เปิดขาย, รอบ 12 เดือนมีวันหมดอายุ, จำกัด 10 หอทั้งระบบ
 // (เพดานบังคับที่ TenantPlanUpdateOrchestrator) ดู docs/fix/business-rules/phase1-br-fixes.md
-export const REFERENCE_PLAN = {id: 'Reference', name: 'Reference', billingPeriodDays: 365, rooms: 100, workspaces: 5, users: 10};
+export const REFERENCE_PLAN = {id: 'Reference', name: 'Reference', billingPeriodDays: 365, workspaces: 5, users: 10};
 
 export const referencePlanRow = () => ({
     id: REFERENCE_PLAN.id, name: REFERENCE_PLAN.name, price: 0, billingPeriodDays: REFERENCE_PLAN.billingPeriodDays, isPurchasable: false,
 });
 
 export const referencePlanLimitRows = () => [
-    {planId: REFERENCE_PLAN.id, featureKey: 'room_management', value: REFERENCE_PLAN.rooms, unit: 'room'},
     {planId: REFERENCE_PLAN.id, featureKey: 'workspace_management', value: REFERENCE_PLAN.workspaces, unit: 'workspace'},
     {planId: REFERENCE_PLAN.id, featureKey: 'user_management', value: REFERENCE_PLAN.users, unit: 'user'},
 ];

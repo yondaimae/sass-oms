@@ -45,4 +45,10 @@ describe('tourReducer', () => {
         const result = tourReducer(state, {type: 'FINISH'}, totalSteps);
         expect(result.active).toBe(false);
     });
+
+    // S2a — tour ปิดไว้ (ไม่มี step) จนกว่าจะมีแท็บออเดอร์ B4–B6: START ต้องไม่ทำให้ค้างสถานะ active ที่ไม่มี step ให้แสดง
+    it('START does nothing when there are no steps (tour disabled)', () => {
+        const state: TourState = {active: false, stepIndex: 0};
+        expect(tourReducer(state, {type: 'START'}, 0)).toEqual({active: false, stepIndex: 0});
+    });
 });

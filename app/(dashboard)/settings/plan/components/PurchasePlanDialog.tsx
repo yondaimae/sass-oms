@@ -11,7 +11,7 @@ import {TenantPlanSummary} from "@/server/tenant/domain/repositories/tenant.repo
 import {PlanChangeQuote} from "@/server/tenant/domain/services/planChangePricing.service";
 import {PLAN_ORDER_TTL_DAYS} from "@/server/tenant/domain/services/planPurchaseOrder.service";
 import {useFormAction} from "@/hooks/useFormAction";
-import {formatCurrency} from "@/app/(dashboard)/(protected)/billing/components/billing.types";
+import {formatCurrency} from "@/server/share/libs/money";
 import {planLimitLines} from "./planLimitLines";
 
 type AllowedPlanChangeQuote = Extract<PlanChangeQuote, { allowed: true }>;

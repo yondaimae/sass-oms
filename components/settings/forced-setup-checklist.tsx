@@ -18,13 +18,10 @@ interface ChecklistItem {
 
 // ไม่มีปุ่มปิด/ข้าม ต่างจาก SetupReminderChecklist เดิม — แสดงตลอดจนกว่าจะครบทุกข้อ (บังคับจริง ไม่ใช่แค่เตือน)
 export default function ForcedSetupChecklist({checklist}: ForcedSetupChecklistProps) {
+    // S2a — เหลือขั้นที่บังคับของร้านขนม (ข้อมูลร้าน) B2/B3 จะเพิ่มสินค้า/แพ็ก — ข้อความ "หอพัก" ยังไม่แก้ในชิ้นนี้ (จดในตารางผล S2a)
+    // docs/feature/bakery/S2a-remove-dorm-business-code.md
     const items: ChecklistItem[] = [
         {label: "ข้อมูลหอพัก", href: "/settings/information", done: checklist?.hasWorkSpaceProfile ?? false},
-        {label: "ช่องทางการชำระเงิน", href: "/settings/payment-methods", done: checklist?.hasPaymentMethod ?? false},
-        {label: "ค่าใช้จ่ายส่วนกลาง", href: "/settings/common-expenses", done: checklist?.hasCommonExpense ?? false},
-        {label: "ค่าสาธารณูปโภค", href: "/settings/utility-rates", done: checklist?.hasUtilitySetting ?? false},
-        {label: "รอบบิล", href: "/settings/billing-config", done: checklist?.hasBillingConfig ?? false},
-        {label: "สร้างห้องพัก", href: "/settings/rooms", done: checklist?.hasRoom ?? false},
     ];
     const doneCount = items.filter((item) => item.done).length;
     const progressPercent = Math.round((doneCount / items.length) * 100);

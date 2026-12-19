@@ -36,27 +36,32 @@ describe('paid plan catalog', () => {
         }
     });
 
-    it('sets room / workspace / user quotas per plan', () => {
+    // S2a — ตัดโควตาห้องออก (docs/feature/bakery/S2a-remove-dorm-business-code.md)
+    it('sets workspace / user quotas per plan', () => {
         const quotas = PAID_PLANS.map(({id}) => ({
             id,
-            room: limitOf(id, 'room_management'),
             workspace: limitOf(id, 'workspace_management'),
             user: limitOf(id, 'user_management'),
         }));
         expect(quotas).toEqual([
-            {id: 'Basic', room: 10, workspace: 1, user: 3},
-            {id: 'Starter', room: 20, workspace: 1, user: 3},
-            {id: 'Growth', room: 50, workspace: 2, user: 5},
-            {id: 'Pro', room: 100, workspace: 5, user: 10},
+            {id: 'Basic', workspace: 1, user: 3},
+            {id: 'Starter', workspace: 1, user: 3},
+            {id: 'Growth', workspace: 2, user: 5},
+            {id: 'Pro', workspace: 5, user: 10},
         ]);
     });
 
-    it('Rule B: a 35-room dorm on Growth can grow to 50 rooms but not 51', () => {
-        const service = new TenantLimitEvaluationService();
-        const ctx = activeCtx(limitOf('Growth', 'room_management'));
+    it('Rule D: no plan carries a room quota any more (room limit removed from the platform)', () => {
+        expect([...paidPlanLimitRows(), ...referencePlanLimitRows()].some((row) => row.featureKey === 'room_management')).toBe(false);
+        expect(PAID_PLANS.some((p) => 'rooms' in p)).toBe(false);
+    });
 
-        expect(service.evaluate(ctx, 35, 15)).toEqual({allowed: true});
-        expect(service.evaluate(ctx, 50, 1)).toEqual({allowed: false, reason: 'PLAN_LIMIT_EXCEEDED'});
+    it('Rule B: a 3-user shop on Growth can grow to 5 users but not 6', () => {
+        const service = new TenantLimitEvaluationService();
+        const ctx = activeCtx(limitOf('Growth', 'user_management'));
+
+        expect(service.evaluate(ctx, 3, 2)).toEqual({allowed: true});
+        expect(service.evaluate(ctx, 5, 1)).toEqual({allowed: false, reason: 'PLAN_LIMIT_EXCEEDED'});
     });
 
     it('Rule D: Growth can open a 2nd workspace, Basic cannot', () => {
@@ -84,23 +89,18 @@ describe('paid plan catalog', () => {
 
 // docs/Business Rules CodeNormal Dorm (Phase 1 เปิดขาย).md — หัวข้อ 2
 describe('Phase 1 business rules — plans (§2)', () => {
-    it('BR-13: no self-serve plan goes above 100 rooms — bigger dorms talk to us', () => {
-        expect(Math.max(...PAID_PLANS.map((p) => limitOf(p.id, 'room_management') ?? Infinity))).toBe(100);
-    });
-
     it('BR-16: every plan is billed per 30 days — there is no yearly plan yet', () => {
         expect(PAID_PLANS.every((p) => p.billingPeriodDays === 30)).toBe(true);
     });
 
-    it('BR-12: a full plan refuses one more room, user or dorm until the customer upgrades', () => {
+    it('BR-12: a full plan refuses one more user or dorm until the customer upgrades', () => {
         const service = new TenantLimitEvaluationService();
         const full = (featureKey: string, count: number) =>
             service.evaluate(activeCtx(limitOf('Basic', featureKey)), count, 1);
 
-        expect(full('room_management', 10)).toEqual({allowed: false, reason: 'PLAN_LIMIT_EXCEEDED'});
         expect(full('user_management', 3)).toEqual({allowed: false, reason: 'PLAN_LIMIT_EXCEEDED'});
         expect(full('workspace_management', 1)).toEqual({allowed: false, reason: 'PLAN_LIMIT_EXCEEDED'});
-        expect(service.evaluate(activeCtx(limitOf('Starter', 'room_management')), 10, 1)).toEqual({allowed: true});
+        expect(service.evaluate(activeCtx(limitOf('Pro', 'user_management')), 3, 1)).toEqual({allowed: true});
     });
 });
 
@@ -110,9 +110,8 @@ describe('Reference plan catalog', () => {
         expect(referencePlanRow()).toEqual({id: 'Reference', name: 'Reference', price: 0, billingPeriodDays: 365, isPurchasable: false});
     });
 
-    it('BR-80: gets 100 rooms, 5 dorms and 10 users', () => {
+    it('BR-80: gets 5 dorms and 10 users', () => {
         expect(referencePlanLimitRows()).toEqual([
-            {planId: 'Reference', featureKey: 'room_management', value: 100, unit: 'room'},
             {planId: 'Reference', featureKey: 'workspace_management', value: 5, unit: 'workspace'},
             {planId: 'Reference', featureKey: 'user_management', value: 10, unit: 'user'},
         ]);

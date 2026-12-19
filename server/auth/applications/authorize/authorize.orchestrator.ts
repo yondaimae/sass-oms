@@ -11,10 +11,10 @@ import {MemberShipNotFound, NotSignedInError, PermissionDeniedError, TenantExpir
 // ปล่อยผ่านเสมอ)
 const TENANT_GATED_PERMISSION_PATTERN = /^(add_|change_|delete_)/;
 
-// K13 — การลดการใช้งานให้กลับเข้าโควตาต้องทำได้เสมอแม้ tenant หมดอายุ ไม่งั้นซื้อแผนที่พอดีไม่ได้ (เช่น trial ห้องไม่จำกัดที่หมดอายุแล้ว
-// ซื้อ Starter ได้อย่างเดียวคือลดห้องก่อน) — ข้ามแค่ expired check: RBAC (hasPermission) ยังบังคับ และ guard ของแต่ละ action
+// K13 — การลดการใช้งานให้กลับเข้าโควตาต้องทำได้เสมอแม้ tenant หมดอายุ ไม่งั้นซื้อแผนที่พอดีไม่ได้ (เช่น trial ผู้ใช้ไม่จำกัดที่หมดอายุแล้ว
+// ซื้อแผนเล็กได้อย่างเดียวคือลดผู้ใช้/หอก่อน — S2a ลบ delete_room ออกพร้อมโควตาห้อง) — ข้ามแค่ expired check: RBAC (hasPermission) ยังบังคับ และ guard ของแต่ละ action
 // (เช่น ลบหอที่ active อยู่ไม่ได้) ยังทำงานตามเดิม — ดู docs/fix/tenant/k13-renew-over-quota.md
-const EXPIRED_ALLOWED_REDUCTIONS: readonly string[] = ['delete_room', 'delete_workspace', 'delete_user'];
+const EXPIRED_ALLOWED_REDUCTIONS: readonly string[] = ['delete_workspace', 'delete_user'];
 
 export class AuthorizeOrchestrator {
     constructor(
