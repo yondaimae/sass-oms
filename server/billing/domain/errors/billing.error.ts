@@ -41,7 +41,6 @@ export class InvoiceNotPublishedError extends DomainError {
 }
 
 // รอบเป็น DRAFT แต่มีบิลที่เผยแพร่ทีละห้องไปแล้ว — ลบทั้งรอบไม่ได้ (ผู้เช่าอาจเห็นบิลแล้ว)
-// ดู docs/fix/billing/draft-bill-delete-and-recreate.md Rule A
 export class BillingCycleHasPublishedInvoiceError extends DomainError {
     readonly code = 'error.billing.billingCycleHasPublishedInvoice';
 
@@ -92,7 +91,6 @@ export class InvoiceNotFoundError extends DomainError {
 }
 
 // รอบที่เผยแพร่แล้วยังมีบิลร่างได้ (บิลห้องตกหล่นที่เพิ่มทีหลัง) — ชำระทั้งรอบจะพาบิลร่างข้ามการเผยแพร่ไปเป็น "ชำระแล้ว"
-// ดู docs/fix/billing/rate-change-flow.md Rule F
 export class BillingCycleHasDraftError extends DomainError {
     readonly code = 'error.billing.billingCycleHasDraft';
 
@@ -206,7 +204,7 @@ export class InvoiceRevisionLockedError extends DomainError {
     }
 }
 
-// ก่อนเผยแพร่แก้ที่ต้นทางแล้วสร้างบิลใหม่ — บิลร่างต้องเท่ากับการคำนวณใหม่จากต้นทางเสมอ (docs/fix/billing/draft-removals-and-charge-month.md)
+// ก่อนเผยแพร่แก้ที่ต้นทางแล้วสร้างบิลใหม่ — บิลร่างต้องเท่ากับการคำนวณใหม่จากต้นทางเสมอ
 export class InvoiceDraftRevisionNotAllowedError extends DomainError {
     readonly code = 'error.billing.invoiceDraftRevisionNotAllowed';
 
@@ -298,7 +296,6 @@ export class SlipPathInvalidError extends DomainError {
 }
 
 // ยอดสลิปต่ำกว่ายอดบิล — Phase 1 ไม่รับชำระบางส่วน (ตกลงผ่อนชำระ: ได้รับครบแล้วใช้ "ทำเครื่องหมายว่าชำระแล้ว (ไม่มีสลิป)")
-// ดู docs/fix/billing/confirm-payment-full-amount.md
 export class PaymentAmountBelowTotalError extends DomainError {
     readonly code = 'error.billing.paymentAmountBelowTotal';
 
@@ -308,7 +305,6 @@ export class PaymentAmountBelowTotalError extends DomainError {
 }
 
 // ห้องไม่ใช่ห้องที่ live ของ workspace — เช็คที่ orchestrator ผ่าน RoomPublicService แทน FK/การอ่าน client.room ที่ถูกถอด (phase 5b)
-// ดู docs/fix/architecture/phase5b-billing-room-boundary.md
 export class BillingRoomNotFoundError extends DomainError {
     readonly code = 'error.billing.roomNotFound';
 
@@ -326,7 +322,7 @@ export class InvoiceRoomDeletedError extends DomainError {
     }
 }
 
-// บิลร่างที่คำนวณใหม่แล้วไม่ตรง (อัตรา/ค่าตั้งเปลี่ยนหลังสร้าง) เผยแพร่ไม่ได้ — docs/fix/billing/rate-change-flow.md Rule E
+// บิลร่างที่คำนวณใหม่แล้วไม่ตรง (อัตรา/ค่าตั้งเปลี่ยนหลังสร้าง) เผยแพร่ไม่ได้
 export class InvoiceDraftStaleError extends DomainError {
     readonly code = 'error.billing.draftStale';
 

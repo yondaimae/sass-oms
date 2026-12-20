@@ -1,5 +1,5 @@
 // ค่าที่ prisma/seed-e2e-workspace.ts กับ spec ใน e2e/ ใช้ร่วมกัน — อยู่ใน prisma/ ไม่ใช่ e2e/ เพราะ .dockerignore ตัด e2e/ ออกจาก image
-// แต่ tsconfig type-check ทุกไฟล์ .ts ตอน `next build` — seed ที่ import จาก e2e/ ทำให้ build image ล้ม ดู docs/fix/e2e/b7-billing-e2e.md
+// แต่ tsconfig type-check ทุกไฟล์ .ts ตอน `next build` — seed ที่ import จาก e2e/ ทำให้ build image ล้ม
 
 // ชื่อร้านหลักของบัญชี E2E (แทน placeholder "Default" — ทำให้ checklist ข้อมูลร้านครบ)
 export const E2E_MAIN_WORKSPACE_NAME = 'E2E Shop';

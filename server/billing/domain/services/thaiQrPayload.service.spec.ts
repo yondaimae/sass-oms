@@ -34,7 +34,7 @@ describe('isThaiQrPayload', () => {
     });
 });
 
-// QR "โอนผ่านธนาคาร" ที่เป็นพร้อมเพย์ → ใส่ยอดให้ขึ้นอัตโนมัติ (docs/fix/billing/invoice-image-print-polish.md ข้อ 2)
+// QR "โอนผ่านธนาคาร" ที่เป็นพร้อมเพย์ → ใส่ยอดให้ขึ้นอัตโนมัติ
 describe('withPromptPayAmount', () => {
     // payload จริงจาก K PLUS บน DB dev: PromptPay credit transfer (tag 29) e-Wallet ID 004999048333545, static, ไม่มียอด
     const KBANK_STATIC = '00020101021129390016A000000677010111031500499904833354553037645802TH630400C7';

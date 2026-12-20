@@ -8,12 +8,11 @@ export function roundMoney(value: number, decimals: number): number {
 }
 
 // ยอดชำระของบิล: ปัดลงเป็นบาทเต็มเสมอ (ไม่เกินผลรวมรายการ) — ปัด 2 ตำแหน่งก่อนกันเศษ float (0.1 + 0.57 + 0.33 = 0.99999…)
-// ดู docs/fix/billing/floor-invoice-total.md
 export function floorBaht(value: number): number {
     return Math.floor(roundMoney(value, 2));
 }
 
-// อัตราต่อหน่วยเก็บได้ 4 ตำแหน่ง (UtilitySetting / MeterReading Decimal(10,4)) — docs/fix/billing/unit-price-four-decimals.md
+// อัตราต่อหน่วยเก็บได้ 4 ตำแหน่ง (UtilitySetting / MeterReading Decimal(10,4))
 export const UNIT_PRICE_MAX_DECIMALS = 4;
 
 export function hasAtMostDecimals(value: number, decimals: number): boolean {

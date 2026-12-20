@@ -30,7 +30,7 @@ export function DashboardShell({children, profile, workSpace, checklist, menuIte
         // print:min-h-0 — บางหน้า (billing generate/report/audit-log) มี print:hidden ครอบเนื้อหาของตัวเองแล้ว
         // ซ่อนตอนพิมพ์เหลือแค่ใบเสร็จ/รายงาน แต่ shell นี้ครอบอยู่ชั้นนอกสุดอีกที — ถ้าไม่ทับ min-h-screen
         // (min-height:100vh) ตรงนี้ด้วย มันจะบังคับความสูงหน้ากระดาษอย่างน้อย 1 viewport เสมอ ดันเนื้อหาที่ควร
-        // พอดี 1 หน้าให้ล้นไปหน้าเปล่าที่ 2 (ดู docs/feature/billing/print-invoice-by-room.md)
+        // พอดี 1 หน้าให้ล้นไปหน้าเปล่าที่ 2
         <DashboardProfileProvider profile={profile} workSpace={workSpace} checklist={checklist} permissions={permissions}>
             <div className="min-h-screen print:min-h-0 bg-background">
                 {/* Mobile sidebar overlay */}
