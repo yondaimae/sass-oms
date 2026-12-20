@@ -25,7 +25,7 @@ describe('roundMoney()', () => {
     });
 });
 
-// ยอดชำระของบิลปัดลงเป็นบาทเต็มเสมอ ไม่เกินผลรวมรายการ ดู docs/fix/billing/floor-invoice-total.md Rule A
+// ยอดชำระของบิลปัดลงเป็นบาทเต็มเสมอ ไม่เกินผลรวมรายการ
 describe('floorBaht() — Rule A: the payable total always rounds down to whole baht', () => {
     it('rounds 6,543.82 down to 6,543', () => {
         expect(floorBaht(6543.82)).toBe(6543);
@@ -54,7 +54,6 @@ describe('floorBaht() — Rule A: the payable total always rounds down to whole 
 });
 
 // ราคาต่อหน่วยแสดงตามที่กรอก 2-4 ตำแหน่ง — ผู้เช่าคูณหน่วย × ราคาที่เห็นแล้วต้องได้ยอดในบิล
-// ดู docs/fix/billing/unit-price-four-decimals.md Rule A
 describe('formatUnitPrice() — Rule A: shows the rate as entered, 2 to 4 decimals', () => {
     it('shows a whole-number rate with two decimals: 7 → 7.00', () => {
         expect(formatUnitPrice(7)).toBe('7.00');

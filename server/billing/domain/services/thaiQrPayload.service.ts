@@ -55,7 +55,6 @@ const encodeTlv = ({id, value}: TlvField) => `${id}${String(value.length).padSta
 
 // QR "โอนผ่านธนาคาร" ที่เป็นพร้อมเพย์ (tag 29) → ใส่ยอดให้ขึ้นอัตโนมัติ: 01=12 (dynamic), tag 54 = ยอด, CRC ใหม่
 // QR แบบอื่น (bill payment tag 30, QR ร้านค้า) หรือ payload ไม่ถูกต้อง หรือยอด ≤ 0 → null (ผู้เรียกแสดง QR เดิม)
-// ดู docs/fix/billing/invoice-image-print-polish.md ข้อ 2
 export function withPromptPayAmount(payload: string, amount: number): string | null {
     if (!(amount > 0) || !isThaiQrPayload(payload)) return null;
     const fields = parseTlv(payload).filter((field) => field.id !== '63' && field.id !== '54');
