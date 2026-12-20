@@ -8,6 +8,7 @@ export interface DataScript {
 }
 
 export const DATA_SCRIPTS = {
+    "activate-bakery-shop": {file: "prisma/activate-bakery-shop.ts", requires: []},
     "backfill-pii": {file: "scripts/backfill-encrypt-remaining-pii.ts", requires: ["PROFILE_PII_ENCRYPTION_KEY"]},
     "seed-paid-plans": {file: "prisma/seed-paid-plans.ts", requires: []},
 } satisfies Record<string, DataScript>;

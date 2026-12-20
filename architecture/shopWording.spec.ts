@@ -1,0 +1,60 @@
+import {describe, it, expect} from 'vitest';
+import fs from 'fs';
+import path from 'path';
+import {stripComments} from './wording';
+
+// B1 Rule E — หน้าที่ร้านขนมใช้ทุกวันต้องพูดถึง "ร้าน" ไม่ใช่หอพัก และใช้ชื่อแอป Bakery
+// docs/feature/bakery/B1-skeleton-login-shop-settings.md ข้อ D
+// ไม่รวมหน้าที่อยู่ใน backlog (แผนราคา · /help · /workspaces · อีเมล · notification · platform admin · หน้านโยบาย)
+// และ components/tour/tour-provider.tsx (key localStorage "dorm.tour.progress" ผู้ใช้ไม่เห็น — เปลี่ยนแล้ว progress หาย)
+const ROOT = path.resolve(__dirname, '..');
+const read = (file: string) => stripComments(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+
+const SHOP_DAILY_FILES = [
+    // ล็อกอิน / ลืมรหัส / ตั้งรหัสใหม่ (ลิงก์เชิญพนักงานก็มาที่หน้านี้)
+    'app/layout.tsx',
+    'app/signin/page.tsx',
+    'app/forgot-password/page.tsx',
+    'app/reset-password/[token]/page.tsx',
+    // โครงหน้าหลังบ้าน
+    'app/(dashboard)/layout.tsx',
+    'app/(dashboard)/(protected)/layout.tsx',
+    'app/(dashboard)/(protected)/page.tsx',
+    'components/dashboard/sidebar.tsx',
+    'components/dashboard/top-bar.tsx',
+    'components/dashboard/workspace-tab-guard.tsx',
+    // ตั้งค่าร้าน · โปรไฟล์ · เจ้าหน้าที่
+    'app/(dashboard)/settings/page.tsx',
+    'app/(dashboard)/settings/information/page.tsx',
+    'app/(dashboard)/settings/(account)/profile/page.tsx',
+    'app/(dashboard)/settings/(account)/security/page.tsx',
+    'components/workspace/profileForm.tsx',
+    'components/settings/settingsHome.ts',
+    'components/settings/onboarding-shell.tsx',
+    'components/settings/onboarding-complete-redirect.tsx',
+    'components/settings/forced-setup-checklist.tsx',
+    'app/(dashboard)/(protected)/users/users-page-client.tsx',
+    // ทางออกเมื่อไม่มีสิทธิ์ / ไม่มีร้าน
+    'app/access-denied/page.tsx',
+    'app/no-workspace/page.tsx',
+    'app/no-workspace/sign-out-button.tsx',
+    // ข้อความ error ที่หน้าพวกนี้แสดง
+    'messages/locales/th/error/auth.ts',
+    'messages/locales/th/error/user.ts',
+    'messages/locales/th/error/workSpaces.ts',
+];
+
+// "หอ" แต่ไม่ใช่ "หอม" (คำที่ร้านขนมใช้ได้ เช่น หอมมะลิ)
+const DORM_WORDS = /หอ(?!ม)|ห้องพัก|dorm/i;
+
+describe('shop wording (B1 Rule E)', () => {
+    it.each(SHOP_DAILY_FILES)('หน้าที่ร้านใช้ทุกวันไม่มีคำว่า หอ / หอพัก / ห้องพัก / Dorm: %s', (file) => {
+        const source = read(file);
+        const hit = DORM_WORDS.exec(source);
+        expect(hit, hit ? `"${source.slice(Math.max(0, hit.index - 30), hit.index + 30)}"` : '').toBeNull();
+    });
+
+    it('ชื่อแอปในแท็บ browser มาจาก PRODUCT.name', () => {
+        expect(read('app/layout.tsx')).toMatch(/PRODUCT\.name/);
+    });
+});

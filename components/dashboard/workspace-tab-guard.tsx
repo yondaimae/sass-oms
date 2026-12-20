@@ -59,10 +59,10 @@ export function WorkspaceTabGuard({workSpaceId}: { workSpaceId: string }) {
         <AlertDialog open={stale}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>สลับหอพักจากอีกแท็บแล้ว</AlertDialogTitle>
+                    <AlertDialogTitle>สลับร้านจากอีกแท็บแล้ว</AlertDialogTitle>
                     <AlertDialogDescription>
-                        คุณเปลี่ยนไปใช้หอพักอื่นในอีกแท็บหนึ่ง ข้อมูลในหน้านี้เป็นของหอพักเดิม
-                        กรุณาโหลดหน้าใหม่ก่อนทำงานต่อ เพื่อไม่ให้บันทึกข้อมูลผิดหอพัก
+                        คุณเปลี่ยนไปใช้ร้านอื่นในอีกแท็บหนึ่ง ข้อมูลในหน้านี้เป็นของร้านเดิม
+                        กรุณาโหลดหน้าใหม่ก่อนทำงานต่อ เพื่อไม่ให้บันทึกข้อมูลผิดร้าน
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

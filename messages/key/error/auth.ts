@@ -4,6 +4,7 @@ export const authKeyError = {
     emailNotFound: 'error.auth.emailNotFound',
     signupEmail: 'error.auth.signupEmail',
     signUpEmailAlreadyExists: 'error.auth.signUpEmailAlreadyExists',
+    signUpDisabled: 'error.auth.signUpDisabled',
     signUpTenantProvision: 'error.auth.signUpTenantProvision',
     signUpWorkSpaceProvision: 'error.auth.signUpWorkSpaceProvision',
     signUpProfileProvision: 'error.auth.signUpProfileProvision',

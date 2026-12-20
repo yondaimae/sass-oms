@@ -5,7 +5,7 @@ import {test, expect, Page} from '@playwright/test';
 // ดู docs/fix/cache/onboarding-checklist-stale-across-replicas.md
 // ระหว่างออกจากระบบ หน้าเดิมต้องไม่ถูก render ใหม่แบบไม่มี session (หน้า not-found / โหลดหอพักไม่ได้ / ไม่เหลือหอพัก) ก่อนไป /signin
 // เดิม server action ลบ cookie → Next re-render หน้าปัจจุบันใน response เดียวกัน ดู hooks/signOutRequest.ts
-const NO_SESSION_PAGE_TEXT = ['ไม่พบหน้าที่คุณต้องการ', 'เกิดข้อผิดพลาดในการโหลดข้อมูล', 'บัญชีนี้ไม่ได้เป็นสมาชิกของหอพักใดแล้ว'];
+const NO_SESSION_PAGE_TEXT = ['ไม่พบหน้าที่คุณต้องการ', 'เกิดข้อผิดพลาดในการโหลดข้อมูล', 'บัญชีนี้ไม่ได้เป็นสมาชิกของร้านใดแล้ว'];
 
 const watchNoSessionFlash = async (page: Page) => {
     const seen: string[] = [];

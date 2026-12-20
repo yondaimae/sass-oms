@@ -4,7 +4,8 @@ import * as React from "react"
 import Link from "next/link"
 import {useForm} from "react-hook-form"
 import {zodResolver} from "@hookform/resolvers/zod"
-import {Building2, Loader2, Mail, MailCheck} from "lucide-react"
+import {Loader2, Mail, MailCheck, Store} from "lucide-react"
+import {PRODUCT} from "@/server/share/config/product"
 
 import {Button} from "@/components/ui/button"
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,} from "@/components/ui/card"
@@ -56,9 +57,9 @@ export default function ForgotPasswordPage(): React.JSX.Element {
                             className="inline-flex items-center gap-2 text-2xl font-bold text-foreground transition-colors hover:text-primary"
                         >
                             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-                                <Building2 className="h-6 w-6 text-primary-foreground"/>
+                                <Store className="h-6 w-6 text-primary-foreground"/>
                             </div>
-                            <span><span style={{color: "#cb0032"}}>CodeNormal</span> <span style={{color: "#00cba9"}}>Dorm</span></span>
+                            <span>{PRODUCT.name}</span>
                         </Link>
                         <p className="mt-3 text-muted-foreground">
                             รีเซ็ตรหัสผ่านสำหรับบัญชีของคุณ

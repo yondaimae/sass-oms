@@ -6,10 +6,11 @@ import {detectLanguage} from "@/app/i18n/server";
 import {I18nProvider} from "@/app/i18n/i18n-context";
 import {TourProvider} from "@/components/tour/tour-provider";
 import {BfcacheReload} from "@/components/auth/bfcache-reload";
+import {PRODUCT} from "@/server/share/config/product"
 
 export const metadata: Metadata = {
-    title: 'CodeNormal Dorm - Dormitory Management',
-    description: 'Modern dormitory management SaaS platform',
+    title: PRODUCT.name,
+    description: 'จดออเดอร์ร้านขนม',
     generator: 'v0.app',
     icons: {
         // ชุดจาก favicon.io (พื้นโปร่งใส) ใน public/favicon_io/ — proxy.ts ข้ามไฟล์ .ico/.png/.webmanifest ให้หน้า signin ได้ไอคอนด้วย

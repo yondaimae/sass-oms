@@ -1,8 +1,18 @@
 // @vitest-environment jsdom
 import {describe, it, expect, vi} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {render as rtlRender, screen} from '@testing-library/react';
 import '@testing-library/jest-dom';
+import type {ReactElement} from 'react';
 import SettingsLayout from './layout';
+import {DashboardProfileProvider} from '@/components/dashboard/dashboard-profile-context';
+
+// layout นี้อยู่ใต้ shell ของ (dashboard) ที่มี DashboardProfileProvider เสมอ — checklist อ่าน permission จาก context (B1)
+const render = (ui: ReactElement) =>
+    rtlRender(
+        <DashboardProfileProvider profile={null} workSpace={null} checklist={null} permissions={['view_setting']}>
+            {ui}
+        </DashboardProfileProvider>,
+    );
 
 vi.mock('@/server/billing/infrastructure/actions/onboardingChecklistRead.action', () => ({
     onboardingChecklistReadAction: vi.fn(),
@@ -22,7 +32,7 @@ const completeChecklist = {
     hasActivePaymentMethod: true,
 };
 
-const FORCED_TITLE = 'ตั้งค่าหอพักให้ครบก่อนเริ่มใช้งาน';
+const FORCED_TITLE = 'ตั้งค่าร้านให้ครบก่อนเริ่มใช้งาน';
 
 describe('SettingsLayout', () => {
     it('renders only children when the checklist is complete (no forced checklist chrome)', async () => {

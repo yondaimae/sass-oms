@@ -23,7 +23,7 @@ test('a tab still showing the old workspace is blocked after another tab switche
     await tab1.bringToFront();
     const dialog = tab1.getByRole('alertdialog');
     await expect(dialog).toBeVisible({timeout: 15000});
-    await expect(dialog).toContainText('สลับหอพักจากอีกแท็บแล้ว');
+    await expect(dialog).toContainText('สลับร้านจากอีกแท็บแล้ว');
 
     await dialog.getByRole('button', {name: /โหลดหน้าใหม่/}).click();
     await tab1.waitForLoadState('networkidle');
@@ -47,5 +47,5 @@ test('a tab left on the workspaces page is blocked too, while the switching tab 
     await expect(tab2.getByRole('alertdialog')).toHaveCount(0);
 
     await tab1.bringToFront();
-    await expect(tab1.getByRole('alertdialog')).toContainText('สลับหอพักจากอีกแท็บแล้ว', {timeout: 15000});
+    await expect(tab1.getByRole('alertdialog')).toContainText('สลับร้านจากอีกแท็บแล้ว', {timeout: 15000});
 });

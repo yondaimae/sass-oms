@@ -5,6 +5,10 @@ import '@testing-library/jest-dom';
 import {Sidebar} from './sidebar';
 import type {MenuTreeNode} from '@/server/tenant/domain/services/menuAccess.service';
 
+// B1 — ร้านเดียว: ซ่อนคู่มือ/แผนราคา/พื้นที่ทำงานด้วย PRODUCT (โค้ด platform คงไว้)
+const product = vi.hoisted(() => ({PRODUCT: {name: 'Bakery', signupEnabled: false, showPlanUi: false, showWorkspaceSwitcher: false, showHelp: false}}));
+vi.mock('@/server/share/config/product', () => product);
+
 let mockPathname = '/';
 vi.mock('next/navigation', () => ({
     usePathname: () => mockPathname,
@@ -56,6 +60,7 @@ function renderSidebar(menuItems: MenuTreeNode[] = []) {
 describe('Sidebar', () => {
     beforeEach(() => {
         mockPathname = '/';
+        Object.assign(product.PRODUCT, {showPlanUi: false, showWorkspaceSwitcher: false, showHelp: false});
     });
 
     afterEach(() => {
@@ -123,9 +128,11 @@ describe('Sidebar', () => {
 
     it('calls onClose when a leaf nav item is clicked', () => {
         const onClose = vi.fn();
-        render(<Sidebar isOpen={true} onClose={onClose} menuItems={[]}/>);
+        render(<Sidebar isOpen={true} onClose={onClose} menuItems={[
+            {id: 'menu-users', title: 'เจ้าหน้าที่', url: '/users', icon: 'users', newTab: false, number: 2, children: []},
+        ]}/>);
 
-        fireEvent.click(screen.getByText('คู่มือการใช้งาน'));
+        fireEvent.click(screen.getByText('เจ้าหน้าที่'));
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
@@ -166,5 +173,38 @@ describe('Sidebar', () => {
     it('shows the running app version in the footer for the signed-in user', () => {
         render(<Sidebar isOpen={true} onClose={() => {}} menuItems={[]} appVersion="v0.7.0"/>);
         expect(screen.getByTestId('app-version')).toHaveTextContent('v0.7.0');
+    });
+
+    // B1 Rule C — ร้านไม่เห็นส่วน platform
+    describe('B1 Rule C', () => {
+        const workspacesMenu: MenuTreeNode = {
+            id: 'menu-ws', title: 'พื้นที่ทำงาน', url: '/workspaces', icon: 'building', newTab: false, number: 0, children: [],
+        };
+
+        it('Rule C: sidebar ไม่มีคู่มือ ลิงก์แผนราคา หรือพื้นที่ทำงาน', () => {
+            renderSidebar([workspacesMenu, settingsMenuItem]);
+
+            expect(screen.queryByText('คู่มือการใช้งาน')).not.toBeInTheDocument();
+            expect(document.querySelector('a[href="/help"]')).toBeNull();
+            expect(screen.queryByText('จัดการแผนการใช้งาน')).not.toBeInTheDocument();
+            expect(document.querySelector('a[href="/settings/plan"]')).toBeNull();
+            expect(screen.queryByText('พื้นที่ทำงาน')).not.toBeInTheDocument();
+            expect(document.querySelector('a[href="/workspaces"]')).toBeNull();
+            expect(screen.getByText('ตั้งค่าระบบ')).toBeInTheDocument();
+        });
+
+        it('แสดงคู่มือ แผนราคา และพื้นที่ทำงานเมื่อเปิด flag (โค้ด platform คงไว้)', () => {
+            Object.assign(product.PRODUCT, {showPlanUi: true, showWorkspaceSwitcher: true, showHelp: true});
+            renderSidebar([workspacesMenu]);
+
+            expect(document.querySelector('a[href="/help"]')).not.toBeNull();
+            expect(document.querySelector('a[href="/settings/plan"]')).not.toBeNull();
+            expect(document.querySelector('a[href="/workspaces"]')).not.toBeNull();
+        });
+
+        it('ยังแสดงเวอร์ชันแอปเมื่อซ่อนการ์ดแผนราคา', () => {
+            render(<Sidebar isOpen={true} onClose={() => {}} menuItems={[]} appVersion="v0.7.0"/>);
+            expect(screen.getByTestId('app-version')).toHaveTextContent('v0.7.0');
+        });
     });
 });

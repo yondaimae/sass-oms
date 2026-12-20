@@ -8,6 +8,15 @@ export class SignUpEmailError extends DomainError {
     }
 }
 
+// B1 — product ปิดการสมัครเอง (PRODUCT.signupEnabled = false) ดู docs/feature/bakery/B1-skeleton-login-shop-settings.md
+export class SignUpDisabledError extends DomainError {
+    readonly code = 'error.auth.signUpDisabled';
+
+    constructor() {
+        super('error.auth.signUpDisabled', 403);
+    }
+}
+
 export class GetSignUpLinkError extends DomainError {
     readonly code = 'error.auth.getSignUpLink';
 

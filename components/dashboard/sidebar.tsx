@@ -8,6 +8,7 @@ import {ArrowUpRight, ChevronDown, ChevronRight, HelpCircle, LucideIcon, X} from
 import {Button} from "@/components/ui/button"
 import {cn} from "@/server/share/libs/helper"
 import {resolveMenuIcon} from "@/components/dashboard/menuIcons"
+import {PRODUCT} from "@/server/share/config/product"
 
 type SubNavItem = {
     name: string
@@ -28,9 +29,11 @@ type NavItem = {
 // docs/feature/meter/dynamic-menu-and-permission.md, docs/feature/billing/dynamic-menu-and-permission.md,
 // docs/feature/settings/dynamic-menu-and-permission.md, docs/feature/users/user-management.md) — เหลือแค่
 // "คู่มือการใช้งาน" (Help) ที่ยัง hardcode ตลอดไปตามข้อตกลง (ไม่ใช่ feature ที่ต้อง gate ตามแผน/role)
-const staticNavigation: NavItem[] = [
+// B1 — คู่มือยังเป็นของหอ: ร้านไม่เห็นจนกว่า PRODUCT.showHelp (อ่านตอน render ไม่ใช่ตอนโหลดโมดูล)
+const helpNavigation: NavItem[] = [
     {name: "คู่มือการใช้งาน", href: "/help", icon: HelpCircle},
 ]
+const staticNavigation = (): NavItem[] => (PRODUCT.showHelp ? helpNavigation : [])
 
 interface SidebarProps {
     isOpen: boolean
@@ -65,7 +68,7 @@ export function Sidebar({isOpen, onClose, menuItems, appVersion}: SidebarProps) 
 
     // ยังไม่ migrate ทุก domain มาที่ Menu table — เมนูที่ fetch มาขึ้นก่อน ตามด้วยรายการที่ยัง hardcode
     const navigation = useMemo<NavItem[]>(
-        () => [...menuItems.map(toNavItem), ...staticNavigation],
+        () => [...menuItems.map(toNavItem), ...staticNavigation()],
         [menuItems],
     )
 
@@ -73,7 +76,8 @@ export function Sidebar({isOpen, onClose, menuItems, appVersion}: SidebarProps) 
     // เป็นแค่ลำดับบนสุดในลิสต์เดียวกัน) เพราะคลิกแล้วออกจาก dashboard chrome ทั้งหมดไปที่ full-takeover route
     // (ดู docs/feature/workspaces/workspace-management.md ข้อ 9) — ให้ความรู้สึกว่าเป็นคนละ "ที่" จากเมนูอื่น
     // ที่แค่เปลี่ยนหน้าในแอปเดียวกัน จับคู่ด้วย url แบบเดียวกับ tourId ด้านบน (ไม่มี concept พิเศษใน Menu table)
-    const workspaceNavItem = navigation.find((item) => item.href === "/workspaces")
+    // B1 — ร้านเดียวไม่มีการสลับพื้นที่ทำงาน: ไม่แสดงแม้มีแถวเมนู /workspaces (PRODUCT.showWorkspaceSwitcher)
+    const workspaceNavItem = PRODUCT.showWorkspaceSwitcher ? navigation.find((item) => item.href === "/workspaces") : undefined
     const mainNavigation = navigation.filter((item) => item.href !== "/workspaces")
 
     // /settings/profile และ /settings/security เป็นหน้า personal account settings เข้าถึงผ่าน TopBar
@@ -134,7 +138,7 @@ export function Sidebar({isOpen, onClose, menuItems, appVersion}: SidebarProps) 
             <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
                 <Link href="/" className="flex items-center gap-2.5">
                     <span className="text-lg font-bold text-sidebar-foreground">
-                        <span style={{color: "#cb0032"}}>CodeNormal</span> <span style={{color: "#00cba9"}}>Dorm</span>
+                        {PRODUCT.name}
                     </span>
                 </Link>
                 <Button variant="ghost" size="icon" className="lg:hidden" onClick={onClose}>
@@ -254,19 +258,22 @@ export function Sidebar({isOpen, onClose, menuItems, appVersion}: SidebarProps) 
 
             {/* Footer */}
             <div className="border-t border-sidebar-border p-4">
-                <div className="rounded-lg bg-[var(--primary-light)] p-4">
-                    <p className="text-sm font-medium text-primary">แผนการใช้งานของคุณ</p>
-                    <p className="mt-1 text-xs text-primary/70">
-                        ดูแผนปัจจุบันและซื้อ/อัปเกรดแผนการใช้งานของหอพักคุณ
-                    </p>
-                    <Button
-                        asChild
-                        size="sm"
-                        className="mt-3 w-full bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
-                    >
-                        <Link href="/settings/plan" onClick={onClose}>จัดการแผนการใช้งาน</Link>
-                    </Button>
-                </div>
+                {/* B1 — การ์ดแผนราคาเป็นของ platform: ซ่อนจากร้านด้วย PRODUCT.showPlanUi (หน้า /settings/plan ยังเข้าทาง URL ได้) */}
+                {PRODUCT.showPlanUi && (
+                    <div className="rounded-lg bg-[var(--primary-light)] p-4">
+                        <p className="text-sm font-medium text-primary">แผนการใช้งานของคุณ</p>
+                        <p className="mt-1 text-xs text-primary/70">
+                            ดูแผนปัจจุบันและซื้อ/อัปเกรดแผนการใช้งานของร้านคุณ
+                        </p>
+                        <Button
+                            asChild
+                            size="sm"
+                            className="mt-3 w-full bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                        >
+                            <Link href="/settings/plan" onClick={onClose}>จัดการแผนการใช้งาน</Link>
+                        </Button>
+                    </div>
+                )}
                 {appVersion && (
                     <p data-testid="app-version" className="mt-3 text-center text-xs text-sidebar-foreground/50">
                         {appVersion}

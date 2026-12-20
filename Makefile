@@ -105,6 +105,11 @@ backfill-pii:
 seed-paid-plans:
 	@$(DATA_OPS) run seed-paid-plans --env "$(ENV)" $(DATA_OPS_APPLY)
 
+# B1 — ร้านเดียวไม่มีวันหมดอายุ (tenant → ACTIVE ถึง 2099 แผน Reference) — หยุดถ้ามี tenant มากกว่า 1
+# ดู docs/feature/bakery/B1-skeleton-login-shop-settings.md ข้อ A
+activate-bakery-shop:
+	@$(DATA_OPS) run activate-bakery-shop --env "$(ENV)" $(DATA_OPS_APPLY)
+
 # ทดลอง restore backup ที่เข้ารหัสเข้า Postgres ทิ้งได้ในเครื่อง แล้วตรวจจำนวนแถว/checksum/migration/ตารางหลัก — ดู docs/ops/backup-restore.md
 #   make restore-test                                                          ถามทีละข้อ
 #   make restore-test FILE=<dir|.tar.age> KEY_FILE=<key> PII=0|1 KEEP=0|1 YES=1 [VERSION=v<x.y.z>] [SHOW_PII=0|1]   ไม่ถาม
@@ -118,4 +123,4 @@ remove-restore-test:
 	$(call check_vars,remove-restore-test,)
 	@scripts/backup/remove-restore-test.sh
 
-.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans
+.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop

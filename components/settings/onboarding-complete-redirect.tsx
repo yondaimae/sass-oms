@@ -13,7 +13,7 @@ export function OnboardingCompleteRedirect({isSetupComplete, completeHref}: { is
 
     useEffect(() => {
         if (!wasSetupComplete.current && isSetupComplete) {
-            toast.success("ตั้งค่าหอพักครบแล้ว พร้อมใช้งาน")
+            toast.success("ตั้งค่าร้านครบแล้ว พร้อมใช้งาน")
             router.replace(completeHref)
         }
         wasSetupComplete.current = isSetupComplete
