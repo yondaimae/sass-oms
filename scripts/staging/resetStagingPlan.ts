@@ -45,6 +45,10 @@ export const WIPE_TABLES = [
     {model: 'PaymentMethod', schema: 'billing'},
     // B2 — สินค้า/ไส้ของร้าน (ข้อมูลลูกค้า) — ไส้อ้าง FK ไปแป้ง: TRUNCATE คำสั่งเดียวกันจึงไม่ติด FK (docs/feature/bakery/B2-products-attributes.md)
     // B3 — แพ็ก/สูตร/รายการในสูตรของร้าน — อ้าง FK ไปแป้ง/ไส้/แพ็ก: อยู่ใน TRUNCATE คำสั่งเดียวกัน (docs/feature/bakery/B3-pack-types-presets.md)
+    // B4 — ออเดอร์ของร้าน (ข้อมูลลูกค้า) — แถวขนม/แพ็กอ้าง FK ไปออเดอร์: อยู่ใน TRUNCATE คำสั่งเดียวกัน (docs/feature/bakery/B4-order-entry.md)
+    {model: 'OrderItem', schema: 'orders'},
+    {model: 'OrderPack', schema: 'orders'},
+    {model: 'Order', schema: 'orders'},
     {model: 'PresetItem', schema: 'catalog'},
     {model: 'Preset', schema: 'catalog'},
     {model: 'PackType', schema: 'catalog'},

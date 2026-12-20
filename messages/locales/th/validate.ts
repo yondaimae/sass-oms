@@ -51,4 +51,12 @@ export const validate = {
     ballCountMax: 'ไม่เกิน 1,000 ลูก',
     ballCountInteger: 'ใส่จำนวนลูกเป็นจำนวนเต็ม',
     presetItemsRequired: 'เพิ่มแป้งอย่างน้อย 1 แถว',
+    invalidDate: 'วันที่ไม่ถูกต้อง',
+    dueBeforeOrdered: 'วันส่งต้องไม่ก่อนวันสั่ง',
+    orderItemsRequired: 'เพิ่มขนมอย่างน้อย 1 แถว',
+    orderPacksRequired: 'ใส่จำนวนแพ็กอย่างน้อย 1 แพ็ก',
+    amountNotNegative: 'ต้องไม่ติดลบ',
+    orderBallCountMax: 'ไม่เกิน 10,000 ลูกต่อแถว',
+    orderPackQuantityInteger: 'ใส่จำนวนแพ็กเป็นจำนวนเต็ม',
+    orderPackQuantityMax: 'ไม่เกิน 1,000 แพ็กต่อชนิด',
 };

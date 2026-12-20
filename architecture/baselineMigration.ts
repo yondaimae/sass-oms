@@ -91,6 +91,29 @@ export const LATER_SQL: Record<string, HandWrittenSql[]> = {
             sql: `CREATE UNIQUE INDEX "PresetItem_presetId_productId_attribute_key" ON "catalog"."PresetItem" ("presetId", "productId", COALESCE("productAttributeId", ''));`,
         },
     ],
+    // B4 — ออเดอร์ (docs/feature/bakery/B4-order-entry.md) — CHECK ด่านสุดท้ายของข้อมูลต้นทางแท็บ "ทำ"/"แพ็ก"
+    '_bakery_b4_orders': [
+        {
+            from: '20261220180000_bakery_b4_orders',
+            what: 'CHECK — ค่าขนม/ค่าส่ง ≥ 0',
+            sql: `ALTER TABLE "orders"."Order" ADD CONSTRAINT "Order_amounts_non_negative_check" CHECK ("itemsAmount" >= 0 AND "shippingAmount" >= 0);`,
+        },
+        {
+            from: '20261220180000_bakery_b4_orders',
+            what: 'CHECK — วันส่งไม่ก่อนวันสั่ง',
+            sql: `ALTER TABLE "orders"."Order" ADD CONSTRAINT "Order_due_not_before_ordered_check" CHECK ("dueOn" >= "orderedOn");`,
+        },
+        {
+            from: '20261220180000_bakery_b4_orders',
+            what: 'CHECK — จำนวนลูกต่อแถว ≥ 1',
+            sql: `ALTER TABLE "orders"."OrderItem" ADD CONSTRAINT "OrderItem_ballCount_positive_check" CHECK ("ballCount" >= 1);`,
+        },
+        {
+            from: '20261220180000_bakery_b4_orders',
+            what: 'CHECK — จำนวนแพ็ก ≥ 1 (เก็บเฉพาะที่ > 0)',
+            sql: `ALTER TABLE "orders"."OrderPack" ADD CONSTRAINT "OrderPack_quantity_positive_check" CHECK ("quantity" >= 1);`,
+        },
+    ],
 };
 
 // ของหอที่ต้องไม่ถูกย้ายมา

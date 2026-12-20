@@ -16,6 +16,10 @@ export const E2E_PRODUCT_NAME = 'E2E แป้ง';
 // B3 — แพ็กที่เปิดอยู่ของ workspace ทดสอบ (ขั้นบังคับ hasPackType)
 export const E2E_PACK_TYPE_NAME = 'E2E ถุง';
 export const E2E_PACK_TYPE_BALL_COUNT = 10;
+// B4 — สูตรของ workspace ทดสอบ (E2E แป้ง × 10 ลูกใน E2E ถุง) — e2e/order/orderEntry.e2e-spec.ts เลือกสูตรนี้ × 2
+export const E2E_PRESET_NAME = 'E2E สูตร';
+// B4 — ชื่อร้านจริง: การล้างออเดอร์ของ e2e หยุดทันทีถ้า workspace ของ E2E_EMAIL ชื่อนี้ (e2e/support/orderCleanupGuard.ts)
+export const REAL_SHOP_WORKSPACE_NAME = 'ขนมบ้านใจฟู';
 
 export const E2E_PAYMENT_METHOD = {
     type: 'BANK_TRANSFER' as const,

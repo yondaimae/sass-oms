@@ -21,8 +21,9 @@ const featureKeyOf = (permissionKey: string) => PERMISSIONS.find((permission) =>
 const DORM_MARKERS = /room|meter|billing|dashboard/;
 
 describe('seed catalog — เมนูของร้าน (Rule A)', () => {
-    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก · แพ็ก · สูตร และ เจ้าหน้าที่', () => {
+    it('Rule A: seed ใหม่สร้างเมนูแค่ กรอกออเดอร์ (B4) · ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก · แพ็ก · สูตร และ เจ้าหน้าที่', () => {
         expect(MENUS.map(({title, url, featureKey}) => ({title, url, featureKey}))).toEqual([
+            {title: 'กรอกออเดอร์', url: '/', featureKey: 'order_management'},
             {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management'},
         ]);
         expect({title: SETTING_MENU.title, url: SETTING_MENU.url, featureKey: SETTING_MENU.featureKey})
@@ -40,7 +41,8 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
         const urls = allMenus().map((menu) => menu.url);
         expect(urls).not.toContain('/workspaces');
         expect(urls).not.toContain('/settings/payment-methods');
-        expect(urls).not.toContain('/');
+        // B4 — "/" ไม่ใช่แดชบอร์ดแล้ว: เป็นหน้ากรอกออเดอร์ (เมนูเดียวที่ชี้ "/")
+        expect(allMenus().filter((menu) => menu.url === '/').map((menu) => menu.featureKey)).toEqual(['order_management']);
     });
 
     it('Rule A: ไม่มี feature/permission/menu ของห้อง มิเตอร์ บิล หรือ dashboard ในฐานหลัง seed', () => {
@@ -61,7 +63,7 @@ describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR
             expect(keys.sort(), featureKey).toEqual([`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
             expect(owner, featureKey).toEqual(expect.arrayContaining(keys));
         }
-        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['pack_type_management', 'preset_management', 'product_management', 'setting_management', 'user_management']);
+        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['order_management', 'pack_type_management', 'preset_management', 'product_management', 'setting_management', 'user_management']);
     });
 
     it('Rule B: OWNER ยังได้สิทธิ์ของ platform ตามเดิม (ซื้อแผน · พื้นที่ทำงาน · โปรไฟล์)', () => {
@@ -163,5 +165,23 @@ describe('seed catalog — แพ็ก + สูตร (Rule F)', () => {
         expect(children.find((menu) => menu.url === '/settings/presets')).toMatchObject({title: 'สูตร', icon: 'list-checks', parentId: 'setting-parent'});
         expect(MENUS.map((menu) => menu.url)).not.toContain('/settings/pack-types');
         expect(MENUS.map((menu) => menu.url)).not.toContain('/settings/presets');
+    });
+});
+
+// B4 — กรอกออเดอร์ (docs/feature/bakery/B4-order-entry.md Rule G)
+describe('seed catalog — กรอกออเดอร์ (Rule G)', () => {
+    it('Rule G: order_management มี PlanFeature ครบทุกแผน · OWNER ได้ 4 สิทธิ์ · OPERATOR ไม่ได้', () => {
+        const plans = planRows().map((plan) => plan.id).sort();
+        expect(planFeatureRows().filter((row) => row.featureKey === 'order_management').map((row) => row.planId).sort()).toEqual(plans);
+        const keys = PERMISSIONS.filter((permission) => permission.featureKey === 'order_management').map((permission) => permission.key).sort();
+        expect(keys).toEqual(['add_order', 'change_order', 'delete_order', 'view_order']);
+        expect(permissionsOf(EnumRole.OWNER)).toEqual(expect.arrayContaining(keys));
+        expect(permissionsOf(EnumRole.OPERATOR).filter((key) => keys.includes(key))).toEqual([]);
+    });
+
+    it('Rule G: เมนู "กรอกออเดอร์" อยู่บนสุด (ลำดับก่อน ตั้งค่าร้าน และ เจ้าหน้าที่) และเป็นเมนูระดับบนสุด', () => {
+        const topLevel = [...MENUS, SETTING_MENU].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+        expect(topLevel[0]).toMatchObject({title: 'กรอกออเดอร์', url: '/', featureKey: 'order_management'});
+        expect(topLevel[0].parentId ?? null).toBeNull();
     });
 });

@@ -1,0 +1,93 @@
+// B4 — ออเดอร์ของร้าน (แท็บ 1 กรอกออเดอร์) — docs/feature/bakery/B4-order-entry.md · domain server/order · Postgres schema "orders"
+// ("order" เป็นคำสงวนใน SQL จึงตั้งชื่อ schema เป็นพหูพจน์)
+// - workSpaceId เป็น scalar + index เท่านั้น ไม่มี @relation ไป WorkSpaces — ค่ามาจาก getAuthorizedActionContext() เสมอ
+// - productId/productAttributeId/packTypeId/presetId เป็น scalar ล้วน (catalog คนละ domain — ห้าม relation ข้าม domain)
+//   ออเดอร์คัดลอกชื่อ ณ ตอนสั่งเก็บเอง แก้/ลบแป้ง ไส้ แพ็ก สูตรทีหลัง ออเดอร์เดิมไม่เปลี่ยน
+// - วันที่เป็น DATE (ไม่ใช่ timestamp) กันวันเลื่อนเพราะเขตเวลา — "วันนี้" คิดตามเวลาไทย (server/order/domain/services/orderDate.service.ts)
+// - แท็บ "ทำ" (B5) / "แพ็ก" (B6) อ่านจากตารางชุดนี้ชุดเดียว ด้วย (workSpaceId, status, dueOn)
+// - CHECK constraints (จำนวน ≥ 1 · เงิน ≥ 0 · วันส่งไม่ก่อนวันสั่ง) เขียนมือท้าย migration 20261220180000_bakery_b4_orders
+
+enum OrderChannel {
+  LINE
+  FACEBOOK
+  PHONE
+  STOREFRONT
+  OTHER
+
+  @@schema("orders")
+}
+
+enum OrderStatus {
+  PENDING
+  DONE
+  CANCELLED
+
+  @@schema("orders")
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  workSpaceId    String
+  customerName   String // PII — เข้ารหัสด้วย writePII ใน repository · ค้นหา/กรองด้วยชื่อไม่ได้
+  channel        OrderChannel
+  orderedOn      DateTime     @db.Date // คนพิมพ์เอง (ค่าเริ่มต้น = วันนี้ตามเวลาไทย)
+  dueOn          DateTime     @db.Date // วันส่ง — บังคับ
+  itemsAmount    Decimal      @db.Decimal(10, 2) // ค่าขนม กรอกเอง
+  shippingAmount Decimal      @db.Decimal(10, 2) // ค่าส่ง กรอกเอง · ยอดรวม = ค่าขนม + ค่าส่ง (คำนวณ ไม่เก็บ)
+  status         OrderStatus  @default(PENDING)
+  note           String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  doneAt      DateTime?
+  cancelledAt DateTime?
+
+  items OrderItem[]
+  packs OrderPack[]
+
+  @@index([workSpaceId, status, dueOn])
+  @@schema("orders")
+}
+
+// แถวขนม: แป้ง + ไส้ (ว่าง = แป้งที่ไม่มีไส้) + จำนวนลูก — คู่ (แป้ง, ไส้) ซ้ำในออเดอร์เดียวถูกรวมก่อนบันทึก
+// ไม่มี soft delete: แก้ออเดอร์ = แทนแถวทั้งชุดในธุรกรรมเดียว · ลบออเดอร์ (ยกเลิกแล้วเท่านั้น) = แถวหายตาม (Cascade ภายใน domain)
+model OrderItem {
+  id                 String  @id @default(cuid())
+  workSpaceId        String
+  orderId            String
+  order              Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId          String
+  productAttributeId String?
+  productName        String // ชื่อแป้ง ณ ตอนสั่ง
+  attributeName      String? // ชื่อไส้ ณ ตอนสั่ง
+  ballCount          Int
+  presetId           String? // มาจากสูตรไหน (ข้อมูลประกอบ ไม่ใช่แหล่งจำนวน) · ว่างได้
+  sortOrder          Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workSpaceId])
+  @@index([orderId])
+  @@schema("orders")
+}
+
+// แพ็กของออเดอร์ — เก็บเฉพาะจำนวน > 0 · ชื่อ/ความจุ ณ ตอนสั่ง
+model OrderPack {
+  id            String @id @default(cuid())
+  workSpaceId   String
+  orderId       String
+  order         Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  packTypeId    String
+  packTypeName  String
+  packBallCount Int
+  quantity      Int
+  sortOrder     Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workSpaceId])
+  @@index([orderId])
+  @@schema("orders")
+}

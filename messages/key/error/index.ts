@@ -18,6 +18,7 @@ import {MeterKeyError, meterKeyError} from "@/messages/key/error/meter";
 import {StorageKeyError, storageKeyError} from "@/messages/key/error/storage";
 import {EmailKeyError, emailKeyError} from "@/messages/key/error/email";
 import {CatalogKeyError, catalogKeyError} from "@/messages/key/error/catalog";
+import {OrderKeyError, orderKeyError} from "@/messages/key/error/order";
 
 export const errorKey = {
     ...errorCommonKey,
@@ -39,7 +40,8 @@ export const errorKey = {
     ...meterKeyError,
     ...storageKeyError,
     ...emailKeyError,
-    ...catalogKeyError
+    ...catalogKeyError,
+    ...orderKeyError
 } as const
 
 export type ErrorKey =
@@ -63,3 +65,4 @@ export type ErrorKey =
     | StorageKeyError
     | EmailKeyError
     | CatalogKeyError
+    | OrderKeyError

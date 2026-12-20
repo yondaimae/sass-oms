@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test';
 
-// S2a — หน้าของหอถูกลบ และ "/" พาไปหน้าตั้งค่า (docs/feature/bakery/S2a-remove-dorm-business-code.md Rule E)
+// S2a — หน้าของหอถูกลบ (docs/feature/bakery/S2a-remove-dorm-business-code.md Rule E)
+// B4 — "/" ไม่ redirect ไปหน้าตั้งค่าแล้ว: เป็นหน้ากรอกออเดอร์ (docs/feature/bakery/B4-order-entry.md)
 // ใช้ session จาก global-setup
 const REMOVED_PAGES = [
     '/rooms',
@@ -23,9 +24,9 @@ test.describe('dorm pages removed', () => {
         });
     }
 
-    test('Rule E: / หลังล็อกอิน → /settings', async ({page}) => {
+    test('B4: / หลังล็อกอิน (OWNER) = หน้ากรอกออเดอร์ ไม่ redirect', async ({page}) => {
         await page.goto('/');
-        // /settings พาต่อไป /settings/information (Rule B) — ยืนยันว่าไม่ค้างที่ / และไม่หลุดไปหน้า signin
-        await expect(page).toHaveURL(/\/settings(\/information)?$/);
+        await expect(page).toHaveURL(/\/$/);
+        await expect(page.getByTestId('order-form')).toBeVisible({timeout: 15000});
     });
 });
