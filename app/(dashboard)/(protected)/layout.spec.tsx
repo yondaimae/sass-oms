@@ -15,10 +15,14 @@ vi.mock('@/server/billing/infrastructure/actions/onboardingChecklistRead.action'
 vi.mock('@/server/platformAdmin/infrastructure/actions/platformAdminStatus.action', () => ({
     platformAdminStatusAction: vi.fn(),
 }));
+vi.mock('@/server/users/infrastructure/actions/permissionList.action', () => ({
+    permissionListAction: vi.fn(),
+}));
 
 import {redirect} from 'next/navigation';
 import {onboardingChecklistReadAction} from '@/server/billing/infrastructure/actions/onboardingChecklistRead.action';
 import {platformAdminStatusAction} from '@/server/platformAdmin/infrastructure/actions/platformAdminStatus.action';
+import {permissionListAction} from '@/server/users/infrastructure/actions/permissionList.action';
 
 const completeChecklist = {
     hasWorkSpaceProfile: true,
@@ -36,6 +40,7 @@ describe('ProtectedLayout', () => {
         });
         vi.mocked(platformAdminStatusAction).mockResolvedValue({isPlatformAdmin: false});
         vi.mocked(onboardingChecklistReadAction).mockResolvedValue(completeChecklist as never);
+        vi.mocked(permissionListAction).mockResolvedValue(['view_setting']);
     });
 
     // ย้ายมาจาก app/(dashboard)/(protected)/page.tsx — layout ครอบทุก route ใน (protected) (ไม่ใช่แค่หน้าแรก) จึงกันการ
@@ -57,10 +62,31 @@ describe('ProtectedLayout', () => {
         expect(onboardingChecklistReadAction).not.toHaveBeenCalled();
     });
 
-    it('redirects to /settings when the onboarding checklist is incomplete', async () => {
+    // B1 Rule D — ข้อมูลร้านยังไม่ครบ → หน้าที่ role เปิดได้จริง (settingsHomeFor) ไม่ใช่ /settings ที่พา OPERATOR ไป access-denied
+    it('Rule D (B1): OWNER ในร้านที่ข้อมูลยังไม่ครบ ไปหน้าข้อมูลร้าน', async () => {
         vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
 
-        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings');
+        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/information');
+    });
+
+    it('Rule D (B1): OPERATOR ในร้านที่ข้อมูลยังไม่ครบ ไปหน้าโปรไฟล์ ไม่ใช่ access-denied', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['change_profile']);
+
+        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/profile');
+    });
+
+    it('Rule D (B1): อ่าน permission พัง → หน้าโปรไฟล์ (เปิดได้ทุก role)', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce({success: false, code: 'SERVER_ERROR', statusCode: 500, message: 'boom'});
+
+        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/profile');
+    });
+
+    it('does not read permissions when the checklist is complete (no extra query per request)', async () => {
+        await ProtectedLayout({children: null});
+
+        expect(permissionListAction).not.toHaveBeenCalled();
     });
 
     it('does not redirect when the checklist is complete', async () => {
@@ -79,10 +105,10 @@ describe('ProtectedLayout', () => {
         expect(redirect).not.toHaveBeenCalled();
     });
 
-    it('still forces a regular user with an incomplete checklist into /settings when the admin lookup fails', async () => {
+    it('still forces a regular user with an incomplete checklist into setup when the admin lookup fails', async () => {
         vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
         vi.mocked(platformAdminStatusAction).mockResolvedValueOnce({success: false, code: 'SERVER_ERROR', statusCode: 500, message: 'boom'});
 
-        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings');
+        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/information');
     });
 });

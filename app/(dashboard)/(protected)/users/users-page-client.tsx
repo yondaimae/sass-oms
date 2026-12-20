@@ -442,10 +442,10 @@ export function UsersPageClient({initialUsers, currentProfileId}: UsersPageClien
                                         <FormControl>
                                             <Input type="email" placeholder="กรอกอีเมล" {...field} />
                                         </FormControl>
-                                        {/* คนที่มีบัญชีอยู่แล้ว (ทั้งหอพักของคุณและของเจ้าอื่น) ถูกเพิ่มทันที ดู docs/feature/users/add-existing-member-to-workspace.md,
+                                        {/* คนที่มีบัญชีอยู่แล้ว (ทั้งร้านของคุณและของเจ้าอื่น) ถูกเพิ่มทันที ดู docs/feature/users/add-existing-member-to-workspace.md,
                                             docs/fix/users/add-member-from-other-tenant.md */}
                                         <FormDescription>
-                                            ถ้าอีเมลนี้มีบัญชีในระบบอยู่แล้ว จะถูกเพิ่มเข้าหอพักนี้ทันทีโดยใช้ชื่อเดิม และได้รับอีเมลแจ้ง
+                                            ถ้าอีเมลนี้มีบัญชีในระบบอยู่แล้ว จะถูกเพิ่มเข้าร้านนี้ทันทีโดยใช้ชื่อเดิม และได้รับอีเมลแจ้ง
                                         </FormDescription>
                                         <FormMessage/>
                                     </FormItem>
@@ -554,7 +554,7 @@ export function UsersPageClient({initialUsers, currentProfileId}: UsersPageClien
                     <DialogHeader>
                         <DialogTitle>ลบผู้ใช้</DialogTitle>
                         <DialogDescription>
-                            ต้องการลบ {deletingUser?.firstName} {deletingUser?.lastName} ออกจากหอพักนี้ใช่หรือไม่?
+                            ต้องการลบ {deletingUser?.firstName} {deletingUser?.lastName} ออกจากร้านนี้ใช่หรือไม่?
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="flex-col gap-2 sm:flex-row">

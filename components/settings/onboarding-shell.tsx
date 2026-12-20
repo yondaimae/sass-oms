@@ -11,6 +11,7 @@ import {IResponseOnboardingChecklistStatus} from "@/server/billing/applications/
 import {signOutUser} from "@/hooks/signOutRequest"
 import {useSignOut} from "@/hooks/useSignOut"
 import {WorkspaceManageLink} from "@/components/settings/workspace-manage-link"
+import {PRODUCT} from "@/server/share/config/product"
 
 export interface OnboardingShellProps {
     children: React.ReactNode
@@ -33,14 +34,17 @@ export function OnboardingShell({children, profile, workSpace, checklist, permis
         <DashboardProfileProvider profile={profile} workSpace={workSpace} checklist={checklist} permissions={permissions}>
             <div className="min-h-screen bg-gradient-to-b from-primary/10 via-background to-background">
                 <div className="mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-10 sm:px-6 lg:px-8">
-                    <TenantNotice
-                        notice={tenantNotice}
-                        canPurchasePlan={permissions.includes("purchase_plan")}
-                        className="mb-6"
-                    />
+                    {/* B1 — แถบแจ้งเตือนแผน/ลิงก์พื้นที่ทำงานเป็นของ platform: ซ่อนจากร้านด้วย PRODUCT (component คงไว้) */}
+                    {PRODUCT.showPlanUi && (
+                        <TenantNotice
+                            notice={tenantNotice}
+                            canPurchasePlan={permissions.includes("purchase_plan")}
+                            className="mb-6"
+                        />
+                    )}
                     {/* K17 — ไม่มี Sidebar ช่วงนี้ ลิงก์ไป /workspaces จึงอยู่ที่นี่ (ย้ายมาจาก settings layout) */}
                     <div className="flex items-center justify-between gap-2">
-                        <WorkspaceManageLink/>
+                        {PRODUCT.showWorkspaceSwitcher && <WorkspaceManageLink/>}
                         <Button
                             type="button"
                             variant="ghost"
@@ -62,10 +66,10 @@ export function OnboardingShell({children, profile, workSpace, checklist, permis
                             />
                         )}
                         <h1 className="text-2xl font-bold text-foreground md:text-3xl">
-                            ยินดีต้อนรับสู่ {workSpace?.name || "หอพักของคุณ"}
+                            ยินดีต้อนรับสู่ {workSpace?.name || "ร้านของคุณ"}
                         </h1>
                         <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-                            เหลืออีกไม่กี่ขั้นตอนก็พร้อมใช้งานเต็มรูปแบบแล้ว — ตั้งค่าให้ครบเพื่อเริ่มบริหารหอพักของคุณได้ทันที
+                            เหลืออีกไม่กี่ขั้นตอนก็พร้อมใช้งานเต็มรูปแบบแล้ว — ตั้งค่าให้ครบเพื่อเริ่มจดออเดอร์ของร้านได้ทันที
                         </p>
                     </header>
                     <main className="flex-1 pb-10">{children}</main>

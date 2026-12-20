@@ -4,7 +4,8 @@ import * as React from "react"
 import Link from "next/link"
 import {useForm} from "react-hook-form"
 import {zodResolver} from "@hookform/resolvers/zod"
-import {Building2, Eye, EyeOff, Loader2, Lock, Mail} from "lucide-react"
+import {Eye, EyeOff, Loader2, Lock, Mail, Store} from "lucide-react"
+import {PRODUCT} from "@/server/share/config/product"
 
 import {Button} from "@/components/ui/button"
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,} from "@/components/ui/card"
@@ -74,12 +75,12 @@ export default function LoginPage(): React.JSX.Element {
                             className="inline-flex items-center gap-2 text-2xl font-bold text-foreground transition-colors hover:text-primary"
                         >
                             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-                                <Building2 className="h-6 w-6 text-primary-foreground"/>
+                                <Store className="h-6 w-6 text-primary-foreground"/>
                             </div>
-                            <span><span style={{color: "#cb0032"}}>CodeNormal</span> <span style={{color: "#00cba9"}}>Dorm</span></span>
+                            <span>{PRODUCT.name}</span>
                         </Link>
                         <p className="mt-3 text-muted-foreground">
-                            เข้าสู่ระบบเพื่อจัดการหอพักของคุณ
+                            เข้าสู่ระบบเพื่อจัดการร้านของคุณ
                         </p>
                     </div>
 
@@ -198,17 +199,20 @@ export default function LoginPage(): React.JSX.Element {
                                 </div>
                             )}
                         </CardContent>
-                        <CardFooter className="flex flex-col gap-4 border-t pt-6">
-                            <p className="text-center text-sm text-muted-foreground">
-                                ยังไม่มีบัญชี?{" "}
-                                <Link
-                                    href="/signup"
-                                    className="font-medium text-primary hover:text-primary/80 transition-colors focus:outline-none focus:underline"
-                                >
-                                    สร้างบัญชี
-                                </Link>
-                            </p>
-                        </CardFooter>
+                        {/* B1 — ร้านเดียวปิดการสมัคร พนักงานเข้าทางคำเชิญ (PRODUCT.signupEnabled) */}
+                        {PRODUCT.signupEnabled && (
+                            <CardFooter className="flex flex-col gap-4 border-t pt-6">
+                                <p className="text-center text-sm text-muted-foreground">
+                                    ยังไม่มีบัญชี?{" "}
+                                    <Link
+                                        href="/signup"
+                                        className="font-medium text-primary hover:text-primary/80 transition-colors focus:outline-none focus:underline"
+                                    >
+                                        สร้างบัญชี
+                                    </Link>
+                                </p>
+                            </CardFooter>
+                        )}
                     </Card>
 
                     {/* Footer text */}

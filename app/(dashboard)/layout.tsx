@@ -48,7 +48,7 @@ export default async function DashboardLayout({children}: { children: React.Reac
                     เกิดข้อผิดพลาดในการโหลดข้อมูล
                 </h1>
                 <p className="mt-3 max-w-md text-muted-foreground">
-                    ไม่สามารถโหลดข้อมูลโปรไฟล์หรือหอพักได้ กรุณาลองใหม่อีกครั้ง
+                    ไม่สามารถโหลดข้อมูลโปรไฟล์หรือร้านได้ กรุณาลองใหม่อีกครั้ง
                     หากยังพบปัญหากรุณาแจ้งผู้ดูแลระบบ{traceId ? ` พร้อมรหัส: ${traceId}` : ""}
                 </p>
                 <Button asChild className="mt-8">

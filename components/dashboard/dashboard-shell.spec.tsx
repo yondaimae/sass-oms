@@ -7,10 +7,16 @@ import {DashboardShell} from './dashboard-shell';
 vi.mock('next/navigation', () => ({
     usePathname: () => '/rooms',
 }));
+// B1 — แถบแจ้งเตือนแผนแสดงเมื่อ PRODUCT.showPlanUi เท่านั้น · test เดิมของแถบรันโดยเปิด flag (โค้ด platform คงไว้)
+const product = vi.hoisted(() => ({PRODUCT: {name: 'Bakery', signupEnabled: false, showPlanUi: true, showWorkspaceSwitcher: false, showHelp: false}}));
+vi.mock('@/server/share/config/product', () => product);
 vi.mock('@/components/dashboard/sidebar', () => ({Sidebar: () => <div data-testid="sidebar"/>}));
 vi.mock('@/components/dashboard/top-bar', () => ({TopBar: () => <div data-testid="top-bar"/>}));
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    product.PRODUCT.showPlanUi = true;
+});
 
 const renderShell = (tenantNotice: any, permissions: string[] = []) =>
     render(
@@ -40,5 +46,12 @@ describe('DashboardShell tenant notice', () => {
         cleanup();
         renderShell({type: 'EXPIRED'}, ['view_room']);
         expect(screen.queryByRole('link', {name: /ต่ออายุแผน/})).not.toBeInTheDocument();
+    });
+
+    it('Rule C (B1): ไม่แสดงแถบแจ้งเตือนแผน เมื่อ showPlanUi = false', () => {
+        product.PRODUCT.showPlanUi = false;
+        renderShell({type: 'EXPIRED'}, ['purchase_plan']);
+        expect(screen.queryByTestId('tenant-notice')).not.toBeInTheDocument();
+        expect(screen.getByTestId('child')).toBeInTheDocument();
     });
 });

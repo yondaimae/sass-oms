@@ -105,7 +105,7 @@ export default function WorkSpaceProfileForm({onSuccess, defaultValues: initialV
                         {previewUrl || currentLogoUrl ? (
                             <img
                                 src={previewUrl ?? currentLogoUrl ?? undefined}
-                                alt="โลโก้หอพัก"
+                                alt="โลโก้ร้าน"
                                 className="h-full w-full object-cover"
                             />
                         ) : (
@@ -113,7 +113,7 @@ export default function WorkSpaceProfileForm({onSuccess, defaultValues: initialV
                         )}
                     </div>
                     <div className="text-center sm:text-left">
-                        <p className="font-medium text-foreground">โลโก้หอพัก</p>
+                        <p className="font-medium text-foreground">โลโก้ร้าน</p>
                         <p className="text-sm text-muted-foreground">PNG, JPG ขนาดไม่เกิน 2MB</p>
                         <div className="mt-2 flex items-center justify-center gap-2 sm:justify-start">
                             <label className="cursor-pointer">
@@ -139,9 +139,9 @@ export default function WorkSpaceProfileForm({onSuccess, defaultValues: initialV
                     name="name"
                     render={({field}) => (
                         <FormItem>
-                            <FormLabel>ชื่อหอพัก</FormLabel>
+                            <FormLabel>ชื่อร้าน</FormLabel>
                             <FormControl>
-                                <Input placeholder="เช่น หอพักสบายดี" disabled={isLoading} {...field}/>
+                                <Input placeholder="เช่น ขนมบ้านใจฟู" disabled={isLoading} {...field}/>
                             </FormControl>
                             <FormMessage/>
                         </FormItem>
@@ -155,7 +155,7 @@ export default function WorkSpaceProfileForm({onSuccess, defaultValues: initialV
                         <FormItem>
                             <FormLabel>คำอธิบาย (ไม่บังคับ)</FormLabel>
                             <FormControl>
-                                <Textarea placeholder="รายละเอียดสั้นๆ ของหอพักนี้" disabled={isLoading} {...field}
+                                <Textarea placeholder="รายละเอียดสั้นๆ ของร้านนี้" disabled={isLoading} {...field}
                                           value={field.value ?? ""}/>
                             </FormControl>
                             <FormMessage/>
@@ -170,7 +170,7 @@ export default function WorkSpaceProfileForm({onSuccess, defaultValues: initialV
                         <FormItem>
                             <FormLabel>ที่อยู่</FormLabel>
                             <FormControl>
-                                <Textarea placeholder="ที่อยู่หอพัก" disabled={isLoading} {...field}
+                                <Textarea placeholder="ที่อยู่ร้าน" disabled={isLoading} {...field}
                                           value={field.value ?? ""}/>
                             </FormControl>
                             <FormMessage/>

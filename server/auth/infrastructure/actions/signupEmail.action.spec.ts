@@ -6,6 +6,9 @@ vi.mock('@/server/share/libs/requestMeta', () => ({
     getRequestMeta: vi.fn().mockResolvedValue({ip: '1.1.1.1', userAgent: 'ua'}),
 }));
 vi.mock('@/server/share/libs/supabase/server', () => ({getSupabaseServer: vi.fn().mockResolvedValue({})}));
+// B1 — Bakery ปิด signup (PRODUCT.signupEnabled = false) · test เดิมของ flow สมัครรันโดยเปิด flag (โค้ด platform คงไว้)
+const product = vi.hoisted(() => ({PRODUCT: {name: 'Bakery', signupEnabled: true, showPlanUi: false, showWorkspaceSwitcher: false, showHelp: false}}));
+vi.mock('@/server/share/config/product', () => product);
 
 const calls: string[] = [];
 const setAuditContext = vi.fn(() => calls.push('setAuditContext'));
@@ -22,6 +25,7 @@ vi.mock('@/server/auth/di/auth.container', () => ({
     authContainer: vi.fn(() => ({signupEmailUseCase: {handle: signupHandle}})),
 }));
 
+import {authContainer} from '@/server/auth/di/auth.container';
 import {signupEmailAction} from './signupEmail.action';
 
 const COMMAND = {email: 'a@x.com', password: 'Password123!', confirmPassword: 'Password123!', firstName: 'A', lastName: 'B'};
@@ -32,6 +36,18 @@ describe('signupEmailAction', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         calls.length = 0;
+        product.PRODUCT.signupEnabled = true;
+    });
+
+    // B1 Rule B — กันยิง action ตรงตอนปิดการสมัคร (หน้า /signup เป็น 404 แล้ว)
+    it('Rule B (B1): signupEmailAction ปฏิเสธ และไม่สร้าง user/tenant เมื่อ signupEnabled = false', async () => {
+        product.PRODUCT.signupEnabled = false;
+
+        const res = await signupEmailAction(COMMAND as never);
+
+        expect(res).toMatchObject({success: false, code: 'error.auth.signUpDisabled', statusCode: 403});
+        expect(authContainer).not.toHaveBeenCalled();
+        expect(signupHandle).not.toHaveBeenCalled();
     });
 
     it('Rule D: puts ip and user agent into the audit context before provisioning', async () => {

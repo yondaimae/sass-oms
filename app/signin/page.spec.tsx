@@ -10,6 +10,9 @@ vi.mock('@/server/auth/infrastructure/actions/signInEmail.action', () => ({signI
 vi.mock('@/server/auth/infrastructure/actions/verificationEmailResend.action', () => ({verificationEmailResendAction: vi.fn()}));
 const push = vi.fn();
 vi.mock('next/navigation', () => ({useRouter: () => ({push})}));
+// B1 Rule B — ลิงก์สมัครขึ้นกับ PRODUCT.signupEnabled
+const product = vi.hoisted(() => ({PRODUCT: {name: 'Bakery', signupEnabled: false, showPlanUi: false, showWorkspaceSwitcher: false, showHelp: false}}));
+vi.mock('@/server/share/config/product', () => product);
 vi.mock('sonner', () => ({toast: Object.assign(vi.fn(), {success: vi.fn(), error: vi.fn()})}));
 
 const signIn = (container: HTMLElement) => {
@@ -19,7 +22,27 @@ const signIn = (container: HTMLElement) => {
 };
 
 describe('LoginPage', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        product.PRODUCT.signupEnabled = false;
+    });
+
+    it('Rule B (B1): หน้าล็อกอินไม่มีลิงก์สมัคร เมื่อ signupEnabled = false', () => {
+        render(<LoginPage/>);
+        expect(screen.queryByRole('link', {name: /สร้างบัญชี/})).not.toBeInTheDocument();
+        expect(document.querySelector('a[href="/signup"]')).toBeNull();
+    });
+
+    it('แสดงลิงก์สมัครเมื่อเปิด signup (โค้ด platform คงไว้)', () => {
+        product.PRODUCT.signupEnabled = true;
+        render(<LoginPage/>);
+        expect(screen.getByRole('link', {name: /สร้างบัญชี/})).toHaveAttribute('href', '/signup');
+    });
+
+    it('Rule E (B1): หน้าล็อกอินแสดงชื่อแอป Bakery', () => {
+        render(<LoginPage/>);
+        expect(screen.getAllByText(/Bakery/).length).toBeGreaterThan(0);
+    });
 
     it('Rule A: offers to resend the confirmation email when the account is not confirmed yet', async () => {
         vi.mocked(signInEmailAction).mockResolvedValueOnce({

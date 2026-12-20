@@ -1,6 +1,8 @@
 import Link from "next/link"
-import {Building2, ChevronLeft, ShieldAlert} from "lucide-react"
+import {ChevronLeft, ShieldAlert, Store} from "lucide-react"
 import {Button} from "@/components/ui/button"
+import {PRODUCT} from "@/server/share/config/product"
+import {SETTINGS_PROFILE} from "@/components/settings/settingsHome"
 
 export default function AccessDeniedPage() {
     return (
@@ -14,19 +16,20 @@ export default function AccessDeniedPage() {
                 คุณไม่มีสิทธิ์เข้าถึงหน้านี้
             </h1>
             <p className="mt-3 text-muted-foreground">
-                กรุณาติดต่อเจ้าของหอพักหรือผู้ดูแลระบบเพื่อขอสิทธิ์การเข้าใช้งาน
+                กรุณาติดต่อเจ้าของร้านเพื่อขอสิทธิ์การเข้าใช้งาน
             </p>
 
             <Button asChild className="mt-8 bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]">
-                <Link href="/">
+                {/* B1 — เดิมไป "/" ซึ่งพา OPERATOR ของร้านที่ข้อมูลยังไม่ครบวนกลับมาที่นี่ — หน้าโปรไฟล์เปิดได้ทุก role */}
+                <Link href={SETTINGS_PROFILE}>
                     <ChevronLeft className="h-4 w-4"/>
-                    กลับหน้าแรก
+                    ไปหน้าโปรไฟล์
                 </Link>
             </Button>
 
             <div className="mt-10 flex items-center gap-2 text-xs text-muted-foreground/60">
-                <Building2 className="h-3.5 w-3.5"/>
-                <span style={{color: "#cb0032"}}>CodeNormal</span>&nbsp;<span style={{color: "#00cba9"}}>Dorm</span>
+                <Store className="h-3.5 w-3.5"/>
+                <span>{PRODUCT.name}</span>
             </div>
         </div>
     )

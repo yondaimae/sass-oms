@@ -24,9 +24,9 @@ export default function WorkSpaceInformationPage() {
     return (
         <>
                     <div className="mb-6">
-                        <h1 className="text-2xl font-bold text-foreground md:text-3xl">ข้อมูลหอพัก</h1>
+                        <h1 className="text-2xl font-bold text-foreground md:text-3xl">ข้อมูลร้าน</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            จัดการชื่อ โลโก้ ที่อยู่ และช่องทางติดต่อของหอพัก
+                            จัดการชื่อ โลโก้ ที่อยู่ และช่องทางติดต่อของร้าน
                         </p>
                     </div>
 

@@ -10,6 +10,7 @@ import {TenantNotice} from "@/components/tenant/tenant-notice"
 import type {TenantNotice as TenantNoticeData} from "@/server/tenant/domain/services/tenantStatusEvaluation.service"
 import {IResponseOnboardingChecklistStatus} from "@/server/billing/applications/dto/onboardingChecklist.dto"
 import type {MenuTreeNode} from "@/server/tenant/domain/services/menuAccess.service"
+import {PRODUCT} from "@/server/share/config/product"
 
 interface DashboardShellProps {
     children: React.ReactNode
@@ -61,11 +62,14 @@ export function DashboardShell({children, profile, workSpace, checklist, menuIte
                         </TopBar>
                     </div>
 
-                    <TenantNotice
-                        notice={tenantNotice}
-                        canPurchasePlan={permissions.includes("purchase_plan")}
-                        className="px-4 pt-4 md:px-6 lg:px-8"
-                    />
+                    {/* B1 — แถบแจ้งเตือนแผนเป็นของ platform: ซ่อนจากร้านด้วย PRODUCT (component คงไว้) */}
+                    {PRODUCT.showPlanUi && (
+                        <TenantNotice
+                            notice={tenantNotice}
+                            canPurchasePlan={permissions.includes("purchase_plan")}
+                            className="px-4 pt-4 md:px-6 lg:px-8"
+                        />
+                    )}
 
                     <main className="p-4 md:p-6 lg:p-8 print:p-0">
                         {children}

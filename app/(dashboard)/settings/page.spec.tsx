@@ -79,4 +79,13 @@ describe('SettingsPage', () => {
         await SettingsPage();
         expect(redirect).toHaveBeenCalledWith('/settings/profile');
     });
+
+    // B1 Rule D — /settings ข้ามหน้าบังคับที่ role เปิดไม่ได้ (เดิม OPERATOR ถูกพาไป /settings/information → access-denied)
+    it('Rule D (B1): /settings ไม่ส่ง OPERATOR ไปหน้าบังคับที่ไม่มีสิทธิ์เปิด', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['change_profile']);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledTimes(1);
+        expect(redirect).toHaveBeenCalledWith('/settings/profile');
+    });
 });

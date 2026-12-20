@@ -4,6 +4,7 @@ export const authError = {
     emailNotFound: 'ไม่พบอีเมลนี้ในระบบ',
     signupEmail: 'ไม่สามารถสร้างบัญชีผู้ใช้ด้วยอีเมลนี้ได้',
     signUpEmailAlreadyExists: 'อีเมลนี้มีอยู่แล้ว',
+    signUpDisabled: 'ปิดการสมัครบัญชีใหม่ — ขอคำเชิญจากเจ้าของร้าน',
     signUpTenantProvision: 'เกิดปัญหาในการเตรียมข้อมูล Tenant สำหรับบัญชีใหม่',
     signUpWorkSpaceProvision: 'เกิดปัญหาในการเตรียม Workspace สำหรับบัญชีใหม่',
     signUpProfileProvision: 'เกิดปัญหาในการสร้างโปรไฟล์สำหรับบัญชีใหม่',
@@ -20,6 +21,6 @@ export const authError = {
     verifyEmailInvalid: 'ลิงก์ยืนยันอีเมลไม่ถูกต้องหรือหมดอายุแล้ว กรุณาขออีเมลยืนยันใหม่',
     trialAlreadyUsed: 'อีเมลนี้เคยใช้สิทธิ์ทดลองใช้ฟรีแล้ว กรุณาเข้าสู่ระบบด้วยบัญชีเดิมและเลือกซื้อแผน',
     notSignedIn: 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง',
-    memberShipNotFound: 'คุณไม่ได้เป็นสมาชิกของหอพักนี้',
-    noWorkspaceMembership: 'บัญชีนี้ไม่ได้เป็นสมาชิกของหอพักใดแล้ว กรุณาติดต่อเจ้าของหอพัก',
+    memberShipNotFound: 'คุณไม่ได้เป็นสมาชิกของร้านนี้',
+    noWorkspaceMembership: 'บัญชีนี้ไม่ได้เป็นสมาชิกของร้านใดแล้ว กรุณาติดต่อเจ้าของร้าน',
 }
