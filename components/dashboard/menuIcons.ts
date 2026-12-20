@@ -4,6 +4,7 @@ import {
     Building2,
     CalendarDays,
     ClipboardList,
+    Cookie,
     CreditCard,
     DollarSign,
     DoorOpen,
@@ -39,6 +40,7 @@ const menuIconMap: Record<string, LucideIcon> = {
     'user-cog': UserCog,
     'building-2': Building2,
     store: Store, // S2b — เมนู "ข้อมูลร้าน"
+    cookie: Cookie, // B2 — เมนู "สินค้าและตัวเลือก"
 };
 
 export function resolveMenuIcon(icon: string | null): LucideIcon {

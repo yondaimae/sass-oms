@@ -26,6 +26,7 @@ import {permissionListAction} from '@/server/users/infrastructure/actions/permis
 
 const completeChecklist = {
     hasWorkSpaceProfile: true,
+    hasProduct: true,
     hasPaymentMethod: true,
     hasActivePaymentMethod: true,
 };
@@ -79,6 +80,21 @@ describe('ProtectedLayout', () => {
     it('Rule D (B1): อ่าน permission พัง → หน้าโปรไฟล์ (เปิดได้ทุก role)', async () => {
         vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
         vi.mocked(permissionListAction).mockResolvedValueOnce({success: false, code: 'SERVER_ERROR', statusCode: 500, message: 'boom'});
+
+        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/profile');
+    });
+
+    // B2 — มีหน้าบังคับมากกว่า 1 แล้ว: OWNER ไปหน้าบังคับแรกที่ยังไม่ครบ (docs/crumb/B1-RESULT.md ส่งต่อ B2/B3)
+    it('Rule E (B2): OWNER ที่กรอกข้อมูลร้านแล้วแต่ยังไม่มีแป้งที่เปิดอยู่ ไปหน้าสินค้าและตัวเลือก', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasProduct: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['view_setting', 'view_product']);
+
+        await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/products');
+    });
+
+    it('Rule E (B2): OPERATOR ในร้านที่ยังไม่มีแป้ง ไปหน้าโปรไฟล์ ไม่ใช่หน้าสินค้า (access-denied)', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasProduct: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['change_profile']);
 
         await expect(ProtectedLayout({children: null})).rejects.toThrow('NEXT_REDIRECT:/settings/profile');
     });

@@ -8,3 +8,28 @@ export const SETTINGS_PROFILE = "/settings/profile"
 export function settingsHomeFor(permissions: readonly string[]): string {
     return permissions.includes("view_setting") ? SETTINGS_INFORMATION : SETTINGS_PROFILE
 }
+
+// B2 — หน้าบังคับของการตั้งค่าครั้งแรก เรียงตามลำดับที่ต้องทำ — รายการเดียวที่ /settings · (protected)/layout · ForcedSetupChecklist ใช้ร่วมกัน
+// permission = สิทธิ์ view_* ที่หน้านั้นเรียก useRequirePermission (ข้ามหน้าที่ role เปิดไม่ได้ ไม่งั้นเด้ง access-denied วน)
+// B3 จะเพิ่มแพ็กต่อท้าย · docs/feature/bakery/B2-products-attributes.md
+export const SETTINGS_PRODUCTS = "/settings/products"
+
+export interface RequiredSettingsPage {
+    key: "hasWorkSpaceProfile" | "hasProduct"
+    href: string
+    permission: string
+    label: string
+}
+
+export const REQUIRED_SETTINGS_PAGES: readonly RequiredSettingsPage[] = [
+    {key: "hasWorkSpaceProfile", href: SETTINGS_INFORMATION, permission: "view_setting", label: "ข้อมูลร้าน"},
+    {key: "hasProduct", href: SETTINGS_PRODUCTS, permission: "view_product", label: "สินค้าและตัวเลือก"},
+]
+
+// หน้าบังคับแรกที่ยังไม่ครบและ role เปิดได้ — null = ครบแล้ว หรือไม่มีหน้าที่ role นี้ทำได้ (ผู้เรียกใช้ settingsHomeFor ต่อ)
+export function nextRequiredSettingsHref(
+    checklist: Record<RequiredSettingsPage["key"], boolean>,
+    permissions: readonly string[],
+): string | null {
+    return REQUIRED_SETTINGS_PAGES.find((page) => !checklist[page.key] && permissions.includes(page.permission))?.href ?? null
+}

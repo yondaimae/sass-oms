@@ -4,9 +4,9 @@ import {platformAdminStatusAction} from "@/server/platformAdmin/infrastructure/a
 import {isResponseError} from "@/server/share/libs/isResponseErrorGuard";
 import {isOnboardingComplete} from "@/server/billing/applications/dto/onboardingChecklist.dto";
 import {permissionListAction} from "@/server/users/infrastructure/actions/permissionList.action";
-import {settingsHomeFor} from "@/components/settings/settingsHome";
+import {nextRequiredSettingsHref, settingsHomeFor} from "@/components/settings/settingsHome";
 
-// บล็อกทุก route นอก /settings จนกว่าจะตั้งค่าที่จำเป็นครบ (S2a: ตอนนี้มีแค่ข้อมูลร้าน — B2/B3 เพิ่มสินค้า/แพ็ก) — fail-open ถ้า checklist action error เพื่อไม่ให้ network/DB พังชั่วคราวล็อก
+// บล็อกทุก route นอก /settings จนกว่าจะตั้งค่าที่จำเป็นครบ (ข้อมูลร้าน · สินค้าและตัวเลือก (B2) — B3 เพิ่มแพ็ก) — fail-open ถ้า checklist action error เพื่อไม่ให้ network/DB พังชั่วคราวล็อก
 // ผู้ใช้ทั้งระบบ (ดู docs/feature/settings/force-setting-first-time.md)
 //
 // platform admin ไม่ควรเห็น route ใดๆ ใน (protected) เลย (ไม่ใช่แค่หน้าแรก) — เช็คก่อนอ่าน checklist เสมอ (ไม่ใช่แค่ตอน
@@ -24,8 +24,10 @@ export default async function ProtectedLayout({children}: { children: React.Reac
     if (!isResponseError(checklist) && !isOnboardingComplete(checklist)) {
         // B1 — ไปหน้าที่ role เปิดได้จริง (เดิม /settings → /settings/information → OPERATOR ถูกส่งไป access-denied แล้ววนกลับ "/")
         // permission อ่านสดจาก DB เฉพาะตอน checklist ยังไม่ครบ (ห้าม cache — ตัดสินการนำทาง) · อ่านพัง = [] → หน้าโปรไฟล์
-        const permissions = await permissionListAction();
-        redirect(settingsHomeFor(isResponseError(permissions) ? [] : permissions));
+        // B2 — มีหน้าบังคับมากกว่า 1: ไปหน้าบังคับแรกที่ยังไม่ครบที่ role เปิดได้ · ไม่มี = หน้าที่ role เปิดได้ (settingsHomeFor)
+        const permissionResult = await permissionListAction();
+        const permissions = isResponseError(permissionResult) ? [] : permissionResult;
+        redirect(nextRequiredSettingsHref(checklist, permissions) ?? settingsHomeFor(permissions));
     }
     return <>{children}</>;
 }

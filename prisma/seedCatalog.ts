@@ -45,11 +45,13 @@ const crud = (x: string, featureKey: string, noun: string): Prisma.PermissionCre
 
 // feature ที่มีเมนูของร้าน — OWNER ได้ view/add/change/delete ครบทุกตัว · OPERATOR ยังไม่ได้ (เจ้าของเปิดเองด้วยการเพิ่มแถว
 // RolePermission อย่างเดียว ไม่ต้องแก้โค้ด)
-export const SHOP_FEATURE_KEYS = ['setting_management', 'user_management'];
+// B2 — product_management (SUPER_ADMIN ได้ด้วยตามกติกาเดิมของรายการนี้)
+export const SHOP_FEATURE_KEYS = ['setting_management', 'user_management', 'product_management'];
 
 export const PERMISSIONS: Prisma.PermissionCreateManyInput[] = [
     ...crud('setting', 'setting_management', 'shop settings (shop information, payment methods)'),
     ...crud('user', 'user_management', 'staff'),
+    ...crud('product', 'product_management', 'products and options'),
     // platform — ไม่มีแถวเมนู (หน้า /workspaces ยังอยู่ ซ่อนจากร้านแบบร้านเดียว)
     ...crud('workspace', 'workspace_management', 'workspaces'),
     {
@@ -106,4 +108,6 @@ export const SETTING_MENU: Prisma.MenuCreateManyInput = {
 
 export const settingMenuChildren = (parentId: string): Prisma.MenuCreateManyInput[] => [
     {title: 'ข้อมูลร้าน', icon: 'store', url: '/settings/information', featureKey: 'setting_management', number: 1, parentId},
+    // B2 — เห็นเมนูได้เมื่อ role มีทั้ง view_setting (parent) และ view_product
+    {title: 'สินค้าและตัวเลือก', icon: 'cookie', url: '/settings/products', featureKey: 'product_management', number: 2, parentId},
 ];

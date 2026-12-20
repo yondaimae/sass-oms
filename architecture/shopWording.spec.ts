@@ -34,6 +34,13 @@ const SHOP_DAILY_FILES = [
     'components/settings/onboarding-complete-redirect.tsx',
     'components/settings/forced-setup-checklist.tsx',
     'app/(dashboard)/(protected)/users/users-page-client.tsx',
+    // B2 — สินค้าและตัวเลือก
+    'app/(dashboard)/settings/products/page.tsx',
+    'app/(dashboard)/settings/products/products-page-client.tsx',
+    'components/catalog/product-card.tsx',
+    'components/catalog/catalog-name-dialog.tsx',
+    'messages/locales/th/content/productPage.ts',
+    'messages/locales/th/error/catalog.ts',
     // ทางออกเมื่อไม่มีสิทธิ์ / ไม่มีร้าน
     'app/access-denied/page.tsx',
     'app/no-workspace/page.tsx',

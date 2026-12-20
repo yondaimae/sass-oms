@@ -10,6 +10,7 @@ import {userInviteSchema} from '@/server/users/applications/dto/userManagement.d
 import {signUpEmailSchema} from '@/server/auth/applications/dto/signup.dto';
 import {PasswordChangeSchema} from '@/server/auth/applications/dto/passwordChange.dto';
 import {resetPasswordSchema} from '@/server/auth/applications/dto/resetPassword.dto';
+import {ProductCreateSchema, ProductMoveSchema} from '@/server/catalog/applications/dto/product.dto';
 import {RequestListSchema} from '@/server/share/zod/schema';
 import {mapErrorToResponse} from '@/server/share/libs/error-mapper';
 import {MessageKeyMap} from '@/messages';
@@ -20,30 +21,24 @@ import {z} from 'zod';
 //
 // S2a (docs/feature/bakery/S2a-remove-dorm-business-code.md) — schema ของหอ (room/slip/invoiceBatch/adjustment/utilitySetting) ถูกลบ
 // ทุก case เดิมยังอยู่: ชี้ไป schema ที่เหลือ (payment-method, tenant, storage, users, auth) ตรงไหนที่มีกติกาเดียวกัน — ส่วนที่ไม่มี schema
-// ไหนในระบบใช้ pattern นั้นแล้ว (coerce ตัวเลขจากฟอร์ม, จำนวนเงินต้องเป็นบวก, enum ที่ขาดได้ key required) ใช้ PATTERN ด้านล่างที่ลอก
-// field เดิมมาเป๊ะ เพื่อคุมพฤติกรรม zod ที่ฟีเจอร์ร้านขนม (ราคาสินค้า B2) จะใช้ — B2 ให้ย้าย case เหล่านี้ไปชี้ schema สินค้าจริงแทน
+// ไหนในระบบใช้ pattern นั้น ใช้ PATTERN ที่ลอก field เดิมมาเป๊ะ
+//
+// B2 (docs/feature/bakery/B2-products-attributes.md มติข้อ 2–3) — จำนวนเงิน/enum ย้ายไปชี้ schema สินค้าจริงแล้ว
+// (ProductCreateSchema.price · ProductCreateSchema.name · ProductMoveSchema.direction) — เหลือ PATTERN แค่เดือน/วันที่ ติด `// B4:`
+// ให้ B4 (วันส่งของออเดอร์) ย้ายไปชี้ schema ออเดอร์จริงแล้วลบ PATTERN
 const PATTERN = {
-    // = SlipCreateSchema.amount/paymentDate เดิม
-    moneyAndDate: z.object({
-        amount: z.coerce.number({error: MessageKeyMap.validate.required}).positive(),
+    // = SlipCreateSchema.paymentDate เดิม
+    date: z.object({
         paymentDate: z.coerce.date({error: MessageKeyMap.validate.required}),
-    }),
-    // = AdjustmentSchema.amount เดิม
-    positiveAmount: z.object({
-        amount: z.union([z.string(), z.number()]).pipe(z.coerce.number<string | number>().gt(0, MessageKeyMap.validate.amountIsPositive)),
     }),
     // = InvoiceBatchCreateSchema.cycleMonth/cycleYear เดิม
     monthYear: z.object({
         cycleMonth: z.coerce.number().int().min(1).max(12),
         cycleYear: z.coerce.number().int(),
     }),
-    // = UtilitySettingTypeSchema เดิม (enum ที่ขาดได้ key required แต่ค่าที่ไม่รู้จักได้ข้อความตั้งต้น)
-    requiredEnum: z.object({
-        type: z.enum(['A', 'B'], {
-            error: (issue) => issue.input === undefined ? MessageKeyMap.validate.required : undefined,
-        }),
-    }),
 };
+
+const product = (price: unknown) => ({workSpaceId: 'ws-1', name: 'แป้งกะทิ', price});
 
 type Parsable = { safeParse: (input: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } };
 
@@ -53,7 +48,6 @@ const messageAt = (schema: Parsable, input: unknown, path: string) => {
     return result.error!.issues.find((issue) => issue.path.join('.') === path)?.message;
 };
 
-const validMoney = {amount: '1500', paymentDate: '2026-10-01'};
 const strongPassword = 'Secret#123';
 
 describe('zod contract', () => {
@@ -80,38 +74,34 @@ describe('zod contract', () => {
             expect(messageAt(PaymentMethodSchema, input, path)).toBe('validate.required');
         });
 
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('reports the required key for a missing enum value (pattern)', () => {
-            expect(messageAt(PATTERN.requiredEnum, {}, 'type')).toBe(MessageKeyMap.validate.required);
+        it('reports the required key for a missing move direction', () => {
+            expect(messageAt(ProductMoveSchema, {workSpaceId: 'ws-1', id: 'p-1'}, 'direction')).toBe(MessageKeyMap.validate.required);
         });
 
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('reports the positive-amount key for a zero amount (pattern)', () => {
-            expect(messageAt(PATTERN.positiveAmount, {amount: '0'}, 'amount')).toBe(MessageKeyMap.validate.amountIsPositive);
+        it('reports the positive-amount key for a zero product price', () => {
+            expect(messageAt(ProductCreateSchema, product('0'), 'price')).toBe(MessageKeyMap.validate.amountIsPositive);
         });
     });
 
-    describe('Rule B: money and number values from forms convert to numbers (pattern)', () => {
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('coerces a decimal string amount to a number', () => {
-            expect(PATTERN.moneyAndDate.parse({...validMoney, amount: '12.5'}).amount).toBe(12.5);
-            expect(PATTERN.positiveAmount.parse({amount: '3500.75'}).amount).toBe(3500.75);
+    describe('Rule B: money and number values from forms convert to numbers', () => {
+        it('coerces a decimal string product price to a number', () => {
+            expect(ProductCreateSchema.parse(product('12.5')).price).toBe(12.5);
+            expect(ProductCreateSchema.parse(product(3500.75)).price).toBe(3500.75);
         });
 
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it.each(['abc', '0', '-5'])('rejects amount %j', (amount) => {
-            expect(PATTERN.moneyAndDate.safeParse({...validMoney, amount}).success).toBe(false);
+        it.each(['abc', '0', '-5'])('rejects product price %j', (price) => {
+            expect(ProductCreateSchema.safeParse(product(price)).success).toBe(false);
         });
 
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('coerces month numbers', () => {
+        // B4: PATTERN — ย้ายไปชี้ schema ออเดอร์ (วันส่ง) จริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
+        it('coerces month numbers (pattern)', () => {
             const parsed = PATTERN.monthYear.parse({cycleMonth: '10', cycleYear: '2026'});
             expect(parsed.cycleMonth).toBe(10);
             expect(parsed.cycleYear).toBe(2026);
         });
 
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('rejects a month outside 1-12', () => {
+        // B4: PATTERN — ย้ายไปชี้ schema ออเดอร์ (วันส่ง) จริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
+        it('rejects a month outside 1-12 (pattern)', () => {
             expect(PATTERN.monthYear.safeParse({cycleMonth: '13', cycleYear: '2026'}).success).toBe(false);
         });
     });
@@ -150,14 +140,17 @@ describe('zod contract', () => {
     // เปลี่ยนโดยตั้งใจตอนย้ายไป zod 4 — zod 3 ไม่เคยใช้ required_error กับ coerce (undefined กลายเป็น NaN/Invalid Date ก่อน จึงได้ข้อความ
     // อังกฤษตั้งต้น) และรับ Infinity จากตัวเลขที่ล้น ดู docs/fix/security/zod-4-migration.md
     describe('zod 4 behavior changes (intended)', () => {
-        // B2: PATTERN — ย้ายไปชี้ schema สินค้า/ราคาจริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('reports the required key for a missing amount and payment date (pattern)', () => {
-            expect(messageAt(PATTERN.moneyAndDate, {}, 'amount')).toBe(MessageKeyMap.validate.required);
-            expect(messageAt(PATTERN.moneyAndDate, {}, 'paymentDate')).toBe(MessageKeyMap.validate.required);
+        it('reports the required key for a missing product name', () => {
+            expect(messageAt(ProductCreateSchema, {workSpaceId: 'ws-1'}, 'name')).toBe(MessageKeyMap.validate.required);
+        });
+
+        // B4: PATTERN — ย้ายไปชี้ schema ออเดอร์ (วันส่ง) จริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
+        it('reports the required key for a missing payment date (pattern)', () => {
+            expect(messageAt(PATTERN.date, {}, 'paymentDate')).toBe(MessageKeyMap.validate.required);
         });
 
         it('rejects Infinity from an overflowing numeric string', () => {
-            expect(PATTERN.moneyAndDate.safeParse({...validMoney, amount: '1e999'}).success).toBe(false);
+            expect(ProductCreateSchema.safeParse(product('1e999')).success).toBe(false);
             expect(RequestListPaymentMethodSchema.safeParse({skip: 0, take: Infinity, filter: {workSpaceId: 'ws-1'}}).success).toBe(false);
         });
 
@@ -165,7 +158,8 @@ describe('zod contract', () => {
             expect(messageAt(PaymentMethodSchema, {type: 'GAS', label: 'x'}, 'type')).not.toBe(MessageKeyMap.validate.required);
             expect(messageAt(userInviteSchema, {email: 'a@b.co', firstName: 'A', lastName: 'B', roleId: 'SUPER_ADMIN'}, 'roleId'))
                 .not.toBe(MessageKeyMap.validate.required);
-            expect(messageAt(PATTERN.requiredEnum, {type: 'GAS'}, 'type')).not.toBe(MessageKeyMap.validate.required);
+            expect(messageAt(ProductMoveSchema, {workSpaceId: 'ws-1', id: 'p-1', direction: 'SIDEWAYS'}, 'direction'))
+                .not.toBe(MessageKeyMap.validate.required);
         });
     });
 

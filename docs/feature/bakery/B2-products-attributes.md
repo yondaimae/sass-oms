@@ -1,6 +1,6 @@
 # B2 · สินค้า (แป้ง) + ตัวเลือก (ไส้) — หน้าตั้งค่า
 
-> **สถานะ: ดราฟต์แผนเท่านั้น — ยังไม่มีโค้ดถูกแก้** · เจ้าของ OK ให้ทำต่อ 20 ธ.ค. 2569 12:24 · เจ้าของแผน: Crumb · คนลงมือ: Claude Code · branch `feature/bakery-b2`
+> **สถานะ: ✅ Implemented 20 ธ.ค. 2569 — ยังไม่ commit · ยังไม่ migrate (เจ้าของรันเอง ดู `docs/crumb/B2-RESULT.md` "งานของเจ้าของ")** · มติหลังตรวจโค้ดท้ายไฟล์ · เจ้าของแผน: Crumb · คนลงมือ: Claude Code · branch `feature/bakery-b2`
 > ที่มา: P05 ข้อ 7 "โครงตาราง (เจ้าของ OK 19 ธ.ค. 11:13)" · ต่อจาก B1 (`dfd1303`) + D1 · อ่าน "📦 ส่งต่อ B2" ใน `S2a-…md` และ "📦 ส่งต่อ B2/B3" ใน `docs/crumb/B1-RESULT.md`
 > ลำดับ: … B1 ✅ → D1 → **B2 (ชิ้นนี้)** → B3 แพ็ก/สูตร → B4 กรอกออเดอร์ → B5 ทำ → B6 แพ็ก
 
@@ -53,9 +53,35 @@
 
 ## Verification
 1. Claude Code: lint · tsc · `pnpm test` · build · `prisma validate`
-2. เจ้าของ: `make migrate` → `make prisma-generate` → `pnpm exec tsx prisma/seed-bakery-b2-products-menu.ts`
+2. เจ้าของ: `make migrate` → `make prisma-generate` → `pnpm exec tsx prisma/seed-bakery-b2-products-menu.ts` — **ต้องรัน seed ก่อนเปิดแอป**
+   (review M2: migrate แล้วยังไม่ seed = OWNER ไม่มี `view_product` แต่ checklist บังคับ `hasProduct` → ติดหน้าตั้งค่า เข้าหน้าสินค้าไม่ได้)
 3. Manual: ล็อกอิน → ถูกพาไปหน้าสินค้า (ยังไม่มีแป้ง) → เพิ่ม กะทิ (5 ไส้) + ชาไทย (2 ไส้) → เข้าหน้าอื่นได้ · ลองชื่อซ้ำ · ปิด/เปิด · เลื่อนลำดับ · ลบไส้ · ใช้บนมือถือ
 4. เขียนผลลง `docs/crumb/B2-RESULT.md` (รูปแบบเดียวกับ B1-RESULT) · ไม่ commit
 
 ## ส่งต่อ ก่อนขึ้นเว็บ
 - คืน release gate R1 ข้าม replica ("ยังไม่ครบ → ครบ") ด้วยขั้น `hasProduct` (incident 2026-11-19)
+
+## มติหลัง architect ตรวจโค้ด (เจ้าของ 20 ธ.ค. 2569)
+architect พบจุดที่ต้องหยุด 4 ข้อ + คำถาม 3 ข้อ → เจ้าของตัดสิน:
+1. **`prisma generate`** — Claude Code รันเองได้ในชิ้นนี้ (อนุญาต: validate · format · generate · migrate diff) · ยังห้ามคำสั่งที่แตะ DB
+2. **ราคา (optional)** — `ProductSchema.price` รับ `null` หรือ > 0 ทศนิยมไม่เกิน 2 ตำแหน่ง · ยังไม่มี UI · case ของ `zodContract.spec.ts` เรื่องจำนวนเงิน 4 case (บวกเท่านั้น · แปลงทศนิยม · `abc/0/-5` · Infinity) ชี้ schema นี้
+3. **case เดือน/วันที่ใน `zodContract.spec.ts`** — เก็บ `PATTERN` เฉพาะเดือน/วันที่ ติด `// B4:` (วันส่งของ B4) · case enum ที่ขาด → `ProductMoveSchema.direction`
+4. **ตั้งค่าครบระหว่างอยู่หน้า `/settings/*`** — แสดงข้อความ "ตั้งค่าร้านครบแล้ว" แล้ว**อยู่หน้าเดิม** (เพิ่มแป้งแรกแล้วต้องเพิ่มไส้ต่อ) · นอก `/settings` พาไปหน้าตั้งค่าตามเดิม
+5. **migration** — `architecture/baselineMigration.spec.ts` ตอนนี้บังคับโฟลเดอร์เดียว → เปลี่ยนกติกาเป็น "baseline คือโฟลเดอร์แรก · migration ถัดไปมีได้ · SQL เขียนมือของแต่ละชุดลงรายการแบบเดียวกัน (`LATER_SQL` ใน `architecture/baselineMigration.ts`)" + กันไม่ให้ migration ถัดไป `DROP INDEX` ที่ลงรายการไว้ · ไม่ลบ test
+   - สร้างไฟล์ด้วย `prisma migrate diff --from-schema <snapshot ของ HEAD> --to-schema prisma/schema` (ไม่แตะ DB — `--from-migrations` ต้องใช้ shadow DB)
+6. **phase seed** — ทำตาม "Dynamic Menu" ข้อ 8 (idempotent · เจ้าของรัน `pnpm exec tsx prisma/seed-bakery-b2-products-menu.ts`) **และ**สัญญาสคริปต์ข้อมูลของ CLAUDE.md §1 (`--dry-run`/`--expect-none` · `scripts/data-ops/registry.ts` · target ใน `Makefile`) — แยก planner (pure) + spec แบบ `paidPlanSeed`
+7. ช่องว่างอื่นที่ architect เสนอ (ทำได้เลย ไม่ขัด CLAUDE.md/แผน — บันทึกใน `docs/crumb/B2-RESULT.md`):
+   - unique ไม่สนตัวพิมพ์ = partial unique index บน `lower("name")` (SQL เขียนมือ) · ไม่มี `@@unique` ใน Prisma (ไม่งั้นชื่อที่ลบแล้วใช้ใหม่ไม่ได้) · orchestrator เช็คก่อนด้วย `mode: 'insensitive'` · repository แปลง P2002 เป็น error ชื่อซ้ำ
+   - รายการหน้าบังคับย้ายจาก `app/(dashboard)/settings/page.tsx` ไป `components/settings/settingsHome.ts` (ใช้ร่วม `/settings` · `(protected)/layout.tsx` · `ForcedSetupChecklist`) · `(protected)/layout.tsx` พา OWNER ไปหน้าบังคับแรกที่ยังไม่ครบ
+   - หน้าอยู่ที่ `app/(dashboard)/settings/products/` (ไม่อยู่ใต้ `(protected)` — กัน redirect วนตอน onboarding)
+   - SUPER_ADMIN ได้สิทธิ์สินค้าด้วย ตามกติกาเดิมของ `SHOP_FEATURE_KEYS`
+   - ข้อจำกัด: ถ้าเปิด `view_product` ให้ OPERATOR โดยไม่มี `view_setting` เมนูย่อยจะไม่ขึ้น (parent ถูกซ่อน — `menuAccess.service.ts`) แต่หน้ายังเข้าได้ทาง URL
+   - ปิดแป้งตัวสุดท้าย = กลับเข้าโหมดตั้งค่า (ตรงตามกติกา)
+   - `prisma/seed-e2e-workspace.ts` เพิ่มแป้งที่เปิดอยู่ 1 อย่าง (กัน e2e global-setup ติด onboarding) · แก้ค่าที่คาดใน int spec เดิม `seededMenu`/`seededRolePermission` (ไม่รัน)
+   - ตัวพิมพ์เล็ก/ใหญ่ซ้ำ ตรวจได้ด้วยมือเท่านั้น (ห้าม int test ช่วงนี้)
+
+### Wiring/plumbing tests (เพิ่ม)
+- `readUseCaseLogging` เพิ่ม read use case ใหม่ · action ของ catalog ใช้ `workSpaceId` จาก context (`billingWorkspaceSource`) · `onboardingChecklist.container` ต่อ `productPublicService` ไม่ผ่าน cache
+- `settingsHome.spec.ts` ลำดับ ข้อมูลร้าน → สินค้า · ข้ามหน้าที่ role ไม่มีสิทธิ์ · `(protected)/layout` / `settings/page` / `forced-setup-checklist` / `onboarding-complete-redirect`
+- repository: ทุก query scope ด้วย `workSpaceId` (recordingPrisma) · ลบแป้ง = `updateMany` ทั้งแป้งและไส้ในธุรกรรมเดียว
+- `baselineMigration.spec.ts` (ข้อ 5) · `prisma/bakeryB2ProductsMenuSeed.spec.ts` (ข้อ 6)

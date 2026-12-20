@@ -9,10 +9,13 @@ vi.mock('@/server/logger/infrastructure/winston/winston.logger', () => ({Winston
 
 const paymentMethodCount = vi.fn();
 const hasCompletedProfile = vi.fn();
+const hasActiveProduct = vi.fn();
 vi.mock('@/server/billing/infrastructure/prisma/paymentMethod.prisma.repository', () => ({
     PaymentMethodPrismaRepository: class {countEverByWorkSpaceId = paymentMethodCount; countActiveByWorkSpaceId = paymentMethodCount},
 }));
 vi.mock('@/server/tenant/di/workSpacePublic.container', () => ({workSpacePublicService: () => ({hasCompletedProfile})}));
+// B2 — catalog อ่านผ่าน Public Service เท่านั้น (ไม่ import repository ของ catalog ตรง)
+vi.mock('@/server/catalog/di/productPublic.container', () => ({productPublicService: () => ({hasActiveProduct})}));
 
 import {onboardingChecklistContainer} from './onboardingChecklist.container';
 
@@ -21,6 +24,16 @@ describe('onboardingChecklistContainer', () => {
         unstableCache.mockClear();
         paymentMethodCount.mockReset().mockResolvedValue(0);
         hasCompletedProfile.mockReset();
+        hasActiveProduct.mockReset().mockResolvedValue(true);
+    });
+
+    it('Rule E: the checklist reflects a product added since the previous read (no cache across replicas)', async () => {
+        hasCompletedProfile.mockResolvedValue(true);
+        hasActiveProduct.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+        const {onboardingChecklistReadUseCase} = onboardingChecklistContainer();
+
+        expect(await onboardingChecklistReadUseCase.handle('ws-1')).toMatchObject({hasProduct: false});
+        expect(await onboardingChecklistReadUseCase.handle('ws-1')).toMatchObject({hasProduct: true});
     });
 
     it('Rule A: the checklist reflects a shop profile saved since the previous read', async () => {
@@ -42,13 +55,15 @@ describe('onboardingChecklistContainer', () => {
         expect(unstableCache).not.toHaveBeenCalled();
     });
 
-    it('wires only the bakery repositories (payment method, payment setup, workspace profile) — no dorm repo', async () => {
+    it('wires only the bakery repositories (payment method, workspace profile, catalog product) — no dorm repo', async () => {
         hasCompletedProfile.mockResolvedValue(true);
 
         const result = await onboardingChecklistContainer().onboardingChecklistReadUseCase.handle('ws-1');
 
+        expect(hasActiveProduct).toHaveBeenCalledWith('ws-1');
         expect(result).toEqual({
             hasWorkSpaceProfile: true,
+            hasProduct: true,
             hasPaymentMethod: false,
             hasActivePaymentMethod: false,
         });

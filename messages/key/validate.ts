@@ -44,6 +44,10 @@ export const validateKey = {
     invalidHttpsUrl: 'validate.invalidHttpsUrl',
     invalidThaiQr: 'validate.invalidThaiQr',
     qrNotFound: 'validate.qrNotFound',
+    // B2 — ชื่อแป้ง/ไส้ · ราคาสินค้า
+    nameMaxLength: 'validate.nameMaxLength',
+    priceMaxTwoDecimals: 'validate.priceMaxTwoDecimals',
+    priceTooHigh: 'validate.priceTooHigh',
 } as const;
 // สำหรับ TypeCheck ของ validateKey ทั้งหมด
 export type ValidateKey =

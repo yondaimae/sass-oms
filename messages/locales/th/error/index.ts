@@ -18,6 +18,7 @@ import {billingError} from "./billing";
 import {meterError} from "./meter";
 import {storageError} from "./storage";
 import {emailError} from "./email";
+import {catalogError} from "./catalog";
 
 export const error = {
     common: commonError,
@@ -40,4 +41,5 @@ export const error = {
     meter: meterError,
     storage: storageError,
     email: emailError,
+    catalog: catalogError,
 };

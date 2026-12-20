@@ -41,6 +41,9 @@ const READS: [string, () => Promise<Record<string, unknown>>, string][] = [
     ['MembershipFindFirstUseCase', () => import('@/server/users/applications/membership-find-first/membershipFindFirst.usecase'), ''],
     ['RolePermissionCheckUseCase', () => import('@/server/users/applications/role-permission-check/rolePermissionCheck.usecase'), ''],
     ['PermissionFindFeatureKeyUseCase', () => import('@/server/users/applications/permission-find-feature-key/permissionFindFeatureKey.usecase'), ''],
+    // B2 — สินค้าและตัวเลือก (docs/feature/bakery/B2-products-attributes.md)
+    ['ProductListUseCase', () => import('@/server/catalog/applications/product-list/productList.usecase'), ''],
+    ['ProductHasActiveCheckUseCase', () => import('@/server/catalog/applications/product-has-active-check/productHasActiveCheck.usecase'), ''],
 ];
 
 // D1 — read ที่สร้าง signed URL ให้เปิดไฟล์ (สลิป/รูป) ต้องมีร่องรอยใน AuditLog ว่าใครเปิดอะไรเมื่อไร

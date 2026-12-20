@@ -11,6 +11,7 @@ export const ErrorDomain = {
     PLATFORM_ADMIN: 'platformAdmin',
     NOTIFICATION: 'notification',
     LOGGER: 'logger',
+    CATALOG: 'catalog',
 } as const;
 
 export type ErrorDomainType = typeof ErrorDomain[keyof typeof ErrorDomain];

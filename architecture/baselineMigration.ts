@@ -56,6 +56,25 @@ export const APPENDED_SQL: HandWrittenSql[] = [
     },
 ];
 
+// B2 — migration ถัดจาก baseline (docs/feature/bakery/B2-products-attributes.md มติข้อ 5): SQL เขียนมือของแต่ละชุดอยู่ท้ายไฟล์
+// ใต้หัว HAND_WRITTEN_SECTION และลงรายการที่นี่ — key = ชื่อโฟลเดอร์ที่ตัด timestamp ออก
+export const HAND_WRITTEN_SECTION = '===== SQL เขียนมือ';
+
+export const LATER_SQL: Record<string, HandWrittenSql[]> = {
+    '_bakery_b2_catalog': [
+        {
+            from: '20261220130000_bakery_b2_catalog',
+            what: 'partial unique index — ชื่อแป้งห้ามซ้ำในร้าน (ไม่สนตัวพิมพ์ · ที่ถูกลบไม่นับ)',
+            sql: `CREATE UNIQUE INDEX "Product_workSpaceId_lower_name_active_key" ON "catalog"."Product" ("workSpaceId", lower("name")) WHERE "deletedAt" IS NULL;`,
+        },
+        {
+            from: '20261220130000_bakery_b2_catalog',
+            what: 'partial unique index — ชื่อไส้ห้ามซ้ำในกลุ่มเดียวกันของแป้งเดียวกัน (ไม่สนตัวพิมพ์ · ที่ถูกลบไม่นับ)',
+            sql: `CREATE UNIQUE INDEX "ProductAttribute_productId_groupName_lower_name_active_key" ON "catalog"."ProductAttribute" ("productId", "groupName", lower("name")) WHERE "deletedAt" IS NULL;`,
+        },
+    ],
+};
+
 // ของหอที่ต้องไม่ถูกย้ายมา
 export const DORM_SQL_MARKERS = ['"rooms".', '"meter".', 'room_name_partial_unique', 'BillingCycle', 'UtilitySetting', 'PaymentSetupSetting'];
 
@@ -76,4 +95,16 @@ export function readBaseline(folder: string): string {
 export function missingSql(baseline: string, items: HandWrittenSql[]): string[] {
     const normalized = normalizeSql(baseline);
     return items.filter((item) => !normalized.includes(normalizeSql(item.sql))).map((item) => `${item.from}: ${item.what}`);
+}
+
+// ชื่อ index ที่ SQL เขียนมือสร้าง — Prisma ไม่รู้จัก index พวกนี้ (partial/expression) จึงอาจ generate DROP INDEX ใน migration ถัดไป
+export function listedIndexNames(items: HandWrittenSql[]): string[] {
+    return items.flatMap((item) => {
+        const match = /CREATE\s+(?:UNIQUE\s+)?INDEX\s+"([^"]+)"/i.exec(item.sql);
+        return match ? [match[1]] : [];
+    });
+}
+
+export function droppedIndexes(sql: string, names: string[]): string[] {
+    return names.filter((name) => new RegExp(`DROP\\s+INDEX\\s+(?:IF\\s+EXISTS\\s+)?(?:"[^"]+"\\.)?"${name}"`, 'i').test(sql));
 }
