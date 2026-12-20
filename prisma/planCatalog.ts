@@ -1,24 +1,21 @@
-// แหล่งเดียวของ Feature + แผนที่ซื้อได้ (ราคา/โควตา) — ใช้ทั้ง prisma/seed.ts (DB ใหม่) และ
-// prisma/seed-tenant-plans-phase1.ts (DB ที่ seed ไปแล้ว) กันตัวเลขกระจายหลายที่ — ดู
+// แหล่งเดียวของ Feature + แผนที่ซื้อได้ (ราคา/โควตา) — ใช้ทั้ง prisma/seedCatalog.ts (DB ใหม่) และ
+// prisma/seed-paid-plans.ts (DB ที่ seed ไปแล้ว) กันตัวเลขกระจายหลายที่ — ดู
 // docs/feature/launch/phase1-sales-launch.md § 4 (APP-03)
-// FreeTrial ไม่อยู่ที่นี่ (ไม่ใช่แผนที่ซื้อได้) ยังอยู่ใน seed.ts — Reference อยู่ท้ายไฟล์ (BR-80)
+// FreeTrial ไม่อยู่ที่นี่ (ไม่ใช่แผนที่ซื้อได้) อยู่ใน seedCatalog.ts — Reference อยู่ท้ายไฟล์ (BR-80)
 import type {Prisma} from "@/server/share/libs/prisma";
 
+// S2b — ตัด feature ของหอ (dashboard/room/meter/billing) ออก (docs/feature/bakery/S2b-schema-baseline-seed.md)
+// feature ใหม่ของร้าน (สินค้า/ออเดอร์ …) เพิ่มทีละชิ้นพร้อมชุดสิทธิ์ครบตาม CLAUDE.md "Dynamic Menu" ข้อ 1–8
 export const FEATURES: Prisma.FeatureCreateManyInput[] = [
-    {key: 'dashboard_management', name: 'Dashboard Management', description: 'Can manage dashboard'},
     {key: 'user_management', name: 'User Management', description: 'Can manage user'},
     {key: 'setting_management', name: 'Setting Management', description: 'Can manage setting'},
-    {key: 'room_management', name: 'Room Management', description: 'Can manage rooms'},
-    {key: 'meter_management', name: 'Meter Management', description: 'Can manage meter records'},
-    {key: 'billing_management', name: 'Billing Management', description: 'Can manage billing cycles and invoices'},
     {key: 'workspace_management', name: 'Workspace Management', description: 'Can manage workspaces'},
 ];
 
 interface PaidPlan {
     id: string;
     name: string;
-    // บาท ต่อ billingPeriodDays — ปรับ 6 พ.ย. 2569 (charm pricing) แถวเดิมใน DB อัปเดตด้วย prisma/update-plan-prices-2026-11.ts
-    // ดู docs/feature/tenant/plan-price-charm-2026-11.md
+    // บาท ต่อ billingPeriodDays — ปรับ 6 พ.ย. 2569 (charm pricing) ดู docs/feature/tenant/plan-price-charm-2026-11.md
     price: number;
     billingPeriodDays: number;
     workspaces: number;
@@ -26,7 +23,6 @@ interface PaidPlan {
 }
 
 // เรียงตามราคา — S2a ตัดโควตาห้อง (room_management) ออก (docs/feature/bakery/S2a-remove-dorm-business-code.md)
-// แถว feature room_management ใน FEATURES ยังคงไว้เพราะ prisma/seed.ts (ห้ามแตะใน S2a) สร้าง permission ที่อ้าง feature นี้ — ลบใน S2b
 export const PAID_PLANS: PaidPlan[] = [
     {id: 'Basic', name: 'Basic', price: 99, billingPeriodDays: 30, workspaces: 1, users: 3},
     {id: 'Starter', name: 'Starter', price: 199, billingPeriodDays: 30, workspaces: 1, users: 3},

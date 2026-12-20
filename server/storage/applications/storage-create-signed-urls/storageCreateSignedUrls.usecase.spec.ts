@@ -10,7 +10,7 @@ const mockLogger = {
     debug: vi.fn(),
 } as unknown as WinstonLogger;
 
-const command = {paths: ['slips/a.png', 'slips/b.png'], bucket: 'slips', expiresIn: 3600};
+const command = {paths: ['slips/a.png', 'slips/b.png'], bucket: 'platFormSlip', expiresIn: 3600};
 
 describe('StorageCreateSignedUrlsUseCase', () => {
     let useCase: StorageCreateSignedUrlsUseCase;

@@ -36,10 +36,10 @@ describe('StoragePublicService', () => {
         const results = [{path: 'slips/a.png', signedUrl: 'https://signed.example/a'}];
         mockCreateSignedUrlsUseCase.handle.mockResolvedValueOnce(results);
 
-        const result = await service.createSignedUrls(['slips/a.png'], 'slips', 3600);
+        const result = await service.createSignedUrls(['slips/a.png'], 'platFormSlip', 3600);
 
         expect(mockCreateSignedUrlsUseCase.handle).toHaveBeenCalledWith(
-            {paths: ['slips/a.png'], bucket: 'slips', expiresIn: 3600},
+            {paths: ['slips/a.png'], bucket: 'platFormSlip', expiresIn: 3600},
             'trace-4',
             {ip: '127.0.0.1', userAgent: 'billing-service'},
         );
@@ -50,10 +50,10 @@ describe('StoragePublicService', () => {
         vi.mocked(getAuditContext).mockReturnValueOnce({traceId: 'trace-1', audit: {ip: '127.0.0.1', userAgent: 'billing-service'}});
         mockCreateSignedUrlUseCase.handle.mockResolvedValueOnce('https://signed.example/x');
 
-        await service.createSignedUrl('slips/a.png', 'slips', 3600);
+        await service.createSignedUrl('slips/a.png', 'platFormSlip', 3600);
 
         expect(mockCreateSignedUrlUseCase.handle).toHaveBeenCalledWith(
-            {path: 'slips/a.png', bucket: 'slips', expiresIn: 3600},
+            {path: 'slips/a.png', bucket: 'platFormSlip', expiresIn: 3600},
             'trace-1',
             {ip: '127.0.0.1', userAgent: 'billing-service'},
         );
@@ -63,10 +63,10 @@ describe('StoragePublicService', () => {
         vi.mocked(getAuditContext).mockReturnValueOnce({traceId: 'trace-2', audit: {ip: '127.0.0.1', userAgent: 'billing-service'}});
         mockDeleteUseCase.handle.mockResolvedValueOnce(undefined);
 
-        await service.delete('slips/a.png', 'slips');
+        await service.delete('slips/a.png', 'platFormSlip');
 
         expect(mockDeleteUseCase.handle).toHaveBeenCalledWith(
-            {path: 'slips/a.png', bucket: 'slips', workSpaceId: undefined, actorId: undefined},
+            {path: 'slips/a.png', bucket: 'platFormSlip', workSpaceId: undefined, actorId: undefined},
             'trace-2',
             {ip: '127.0.0.1', userAgent: 'billing-service'},
         );

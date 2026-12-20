@@ -1,7 +1,12 @@
-// ชื่อ workspace เฉพาะของ billing E2E — ใช้ร่วมกันโดย prisma/seed-e2e-workspace.ts (สร้าง) และ e2e/support/billingWorkspaceGuard.ts (guard ก่อน reset)
-// อยู่ใน prisma/ ไม่ใช่ e2e/ เพราะ .dockerignore ตัด e2e/ ออกจาก image แต่ tsconfig type-check ทุกไฟล์ .ts ตอน `next build` —
-// seed ที่ import จาก e2e/ ทำให้ build image ล้ม ดู docs/fix/e2e/b7-billing-e2e.md
-export const E2E_BILLING_WORKSPACE_NAME = 'E2E Billing';
+// ค่าที่ prisma/seed-e2e-workspace.ts กับ spec ใน e2e/ ใช้ร่วมกัน — อยู่ใน prisma/ ไม่ใช่ e2e/ เพราะ .dockerignore ตัด e2e/ ออกจาก image
+// แต่ tsconfig type-check ทุกไฟล์ .ts ตอน `next build` — seed ที่ import จาก e2e/ ทำให้ build image ล้ม ดู docs/fix/e2e/b7-billing-e2e.md
+
+// ชื่อร้านหลักของบัญชี E2E (แทน placeholder "Default" — ทำให้ checklist ข้อมูลร้านครบ)
+export const E2E_MAIN_WORKSPACE_NAME = 'E2E Shop';
+
+// ร้านที่ 2 ของบัญชี E2E ใน tenant เดียวกัน — ใช้สลับร้านใน e2e/workspace/multiTabGuard.e2e-spec.ts
+// S2b — แทน workspace "E2E Billing" ของหอ (docs/feature/bakery/S2b-schema-baseline-seed.md)
+export const E2E_SECOND_WORKSPACE_NAME = 'E2E Second Shop';
 
 // ช่องทางชำระเงินของ workspace E2E — seed ใส่ตรงเข้า DB ข้ามฟอร์ม จึงต้องผ่านกติกาเดียวกับแอป (e2e/support/e2eSeedData.spec.ts)
 // โอนผ่านธนาคารต้องมี qrPayload เป็น Thai QR — ดู docs/fix/logger/digest-noise-not-signed-in-and-e2e-payment.md,
@@ -10,7 +15,7 @@ export const E2E_PAYMENT_METHOD = {
     type: 'BANK_TRANSFER' as const,
     label: 'E2E โอนเงิน',
     bankName: 'E2E Bank',
-    accountName: 'E2E Dorm',
+    accountName: 'E2E Shop',
     accountNumber: '0000000000',
     qrPayload: '00020101021129370016A000000677010111011300668123456785802TH530376463045D82',
 };

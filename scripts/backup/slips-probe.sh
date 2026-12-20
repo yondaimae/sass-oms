@@ -3,7 +3,7 @@
 #
 #   SLIPS_READ_TOKEN=… SLIPS_ANON_KEY=… SLIPS_S3_REGION=… scripts/backup/slips-probe.sh
 #
-# ต้องผ่านทุกข้อ: list slips/platFormSlip ได้ · bucket อื่น (avatars, workspace) อ่านไม่ได้หรือเห็น 0 ไฟล์ · อัปโหลดเข้า slips/platFormSlip ไม่ได้
+# ต้องผ่านทุกข้อ: list platFormSlip ได้ · bucket อื่น (avatars, workspace, slips เดิมของหอ) อ่านไม่ได้หรือเห็น 0 ไฟล์ · อัปโหลดเข้า platFormSlip ไม่ได้
 # อัปโหลดทดลองใช้ key ใหม่ใต้ backup-probe/ เท่านั้น (ไม่ทับไฟล์จริง) — ถ้าอัปโหลดได้ = FAIL และพยายามลบไฟล์ทดลองทิ้ง
 # ไม่ทดลองลบไฟล์จริง: สิทธิ์ลบ/แก้ตัดที่ grant (role มีแค่ SELECT) — ตรวจด้วย SQL ท้าย create-slip-reader.sql
 # docs/feature/ops/slip-files-backup.md
@@ -25,7 +25,7 @@ for bucket in "${SLIP_BUCKETS[@]}"; do
   fi
 done
 
-for bucket in avatars workspace; do
+for bucket in avatars workspace slips; do
   if out=$(aws_s3 s3api list-objects-v2 --bucket "$bucket" --max-items 5 --output json --query 'length(Contents || `[]`)' 2>/dev/null); then
     if [ "$out" = 0 ]; then pass "$bucket shows no objects"; else fail "$bucket is readable ($out objects visible)"; fi
   else
@@ -55,4 +55,4 @@ if [ "$FAILS" -gt 0 ]; then
   echo "==> $FAILS check(s) failed — do NOT store this token; fix create-slip-reader.sql / the token and re-run"
   exit 1
 fi
-echo "==> all checks passed — token reads slips + platFormSlip only"
+echo "==> all checks passed — token reads platFormSlip only"

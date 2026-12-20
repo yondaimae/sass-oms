@@ -210,9 +210,9 @@ function report(args: string[]): number {
     return worst(checks) === "fail" ? 1 : 0;
 }
 
-// ตัวอย่างสำหรับ SHOW_PII — workspace + ห้องแรก (ที่ยังไม่ลบ) + สมาชิก 1 คน ต่อ workspace (ห้องไม่เก็บชื่อผู้เช่า — ชื่อคนที่เข้ารหัสอยู่ที่ Profile)
+// ตัวอย่างสำหรับ SHOW_PII — workspace + สมาชิก 1 คน ต่อ workspace (ชื่อคนที่เข้ารหัสอยู่ที่ Profile)
+// S2b — ตัดคอลัมน์ห้อง (rooms."Room") ออก: schema rooms ของหอไม่มีในฐาน Bakery แล้ว (docs/feature/bakery/S2b-schema-baseline-seed.md)
 const PII_SAMPLE_SQL = `select distinct on (w.id) w.name as workspace,
-  (select r.name from rooms."Room" r where r."workSpaceId" = w.id and r."deletedAt" is null order by r.name limit 1) as room,
   p."firstName" as "firstName", p."lastName" as "lastName", p.phone as phone
 from tenant."WorkSpaces" w
 join users."Membership" m on m."workspaceId" = w.id and m."deletedAt" is null

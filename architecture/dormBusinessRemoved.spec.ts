@@ -1,6 +1,13 @@
 import {describe, it, expect} from 'vitest';
 import {
+    BILLING_ALLOWED_ENUMS,
+    BILLING_ALLOWED_MODELS,
+    REMOVED_POSTGRES_SCHEMAS,
     REMOVED_ROUTE_DIRS,
+    REMOVED_SCHEMA_FILES,
+    datasourceSchemas,
+    declaredBlocks,
+    readRepoFile,
     REMOVED_SOURCE_DIRS,
     existsInRepo,
     findDormDomainReferences,
@@ -33,5 +40,37 @@ describe('dorm business removed (Rule E)', () => {
         const files = sourceFiles();
         expect(files.length).toBeGreaterThan(0);
         expect(files.flatMap(({file, content}) => findDormDomainReferences(file, content))).toEqual([]);
+    });
+});
+
+// S2b — docs/feature/bakery/S2b-schema-baseline-seed.md (Rule D)
+describe('schema helpers (Rule D self-check)', () => {
+    it('reads the Postgres schemas listed in the datasource block', () => {
+        expect(datasourceSchemas('datasource db {\n  provider = "postgresql"\n  schemas  = ["public", "rooms"]\n}'))
+            .toEqual(['public', 'rooms']);
+    });
+
+    it('lists declared models and enums by name', () => {
+        const schema = 'model A {\n  id String @id\n}\nenum B {\n  X\n}\nmodel C {\n  id String @id\n}';
+        expect(declaredBlocks(schema, 'model')).toEqual(['A', 'C']);
+        expect(declaredBlocks(schema, 'enum')).toEqual(['B']);
+    });
+});
+
+describe('dorm schema removed (Rule D)', () => {
+    it.each(REMOVED_SCHEMA_FILES)('Rule D: ไม่มีไฟล์ schema ของหอ %s', (file) => {
+        expect(existsInRepo(file)).toBe(false);
+    });
+
+    it('Rule D: datasource ไม่มี Postgres schema rooms/meter แล้ว', () => {
+        const schemas = datasourceSchemas(readRepoFile('prisma/schema/base.prisma'));
+        expect(schemas.length).toBeGreaterThan(0);
+        expect(schemas.filter((name) => REMOVED_POSTGRES_SCHEMAS.includes(name))).toEqual([]);
+    });
+
+    it('Rule D: billing.prisma เหลือแค่ PaymentMethod (+ enum PaymentMethodType) — ไม่มีบิลค่าเช่า/ค่าน้ำไฟ/ข้ามขั้นช่องทางชำระ', () => {
+        const billing = readRepoFile('prisma/schema/billing.prisma');
+        expect(declaredBlocks(billing, 'model')).toEqual(BILLING_ALLOWED_MODELS);
+        expect(declaredBlocks(billing, 'enum')).toEqual(BILLING_ALLOWED_ENUMS);
     });
 });

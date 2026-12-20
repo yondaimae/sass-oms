@@ -25,12 +25,16 @@ UI ใช้ Tailwind CSS v4 + shadcn/ui (Radix UI), ฟอร์มใช้ re
   (ล็อกอิน · ตั้งค่าร้าน · สินค้า/แพ็ก/สูตร · ออเดอร์ · แท็บทำ · แท็บแพ็ก) — ส่วน platform ที่ซ่อนจากผู้ใช้/ยังไม่ใช้ (แผนราคา · ซื้อแผน · platform admin ·
   ช่องทางชำระ/QR · notification · tour) **ไม่เขียนเทสต์ใหม่** แต่เทสต์เดิมของส่วนนั้นต้องผ่านเหมือนเดิม (ห้ามลบ/skip เพื่อให้ผ่าน) ·
   ถ้าเทสต์ที่มีอยู่ผ่านทุกครั้งโดยไม่ได้ตรวจอะไรจริง ให้ลบดีกว่าปล่อยไว้ · quality gates ข้อ 4 (lint · tsc · test · build · e2e เมื่อแตะ flow ที่ร้านใช้) ยังบังคับ
+- **เทสต์ระดับ int/e2e/backup ช่วงใช้ภายใน (เจ้าของตั้ง 20 ธ.ค. 2569 — ทับ Quality Gates ข้อ 4, 4b, 6, 7 จนกว่าจะเปิดให้ลูกค้าใช้/ขึ้นเว็บ):**
+  - `pnpm lint` · `tsc --noEmit` · `pnpm test` · `pnpm build` — **บังคับเหมือนเดิมทุกชิ้น**
+  - `pnpm test:int` — เขียน/รันเฉพาะ repository ที่**คำนวณยอดจากออเดอร์** (รวมจำนวนลูกต่อแป้ง/ไส้ แบ่งตามวันส่ง · รายการแพ็กต่อออเดอร์) — ส่วนอื่นไม่ต้องรัน
+  - `pnpm test:e2e` — **เฉพาะ flow คำนวณออเดอร์:** กรอกออเดอร์ → แท็บ "ทำ" ยอดถูก → แก้วันส่ง/จำนวน → แท็บ "ทำ" และ "แพ็ก" เปลี่ยนตาม → กด "เสร็จแล้ว" → หายจากทั้งสองแท็บ · เลยกำหนดขึ้นแถบแดง
+  - `pnpm test:backup` · `make e2e-prodlike` — **พักไว้** จนกว่าจะขึ้นเว็บจริง
+  - ชิ้นที่ไม่แตะการคำนวณออเดอร์: ตรวจด้วยมือ (manual) ตามหัวข้อ Verification ของแผนแทน
 - **role ของร้าน (เจ้าของตั้ง 19 ธ.ค. 2569 — ทับ default ของ RolePermission ใน "Dynamic Menu" ข้อ 4):** 2 ระดับ `OWNER` (เจ้าของร้าน) / `OPERATOR` (officer) ·
   ทุกเมนู/feature ใหม่ต้องทำชุดสิทธิ์ครบตาม "Dynamic Menu" ข้อ 1–8 เสมอ · **`OWNER` ได้ทุก permission ของร้าน · `OPERATOR` ยังไม่ได้ permission ของร้าน**
   (เจ้าของจะเปิดเองด้วยการเพิ่มแถว `RolePermission` — โครงต้องรองรับโดยไม่แก้โค้ด) · ไม่ต้องถามเรื่อง role matrix ซ้ำในแต่ละชิ้น
 - **git:** ทุกชิ้นงานเริ่มด้วย branch ใหม่ `feature/bakery-<ชิ้น>` ที่ agent สร้างให้เอง (ดูข้อยกเว้นใน "6. Multi-Agent Workflow" → กติการ่วม) · commit ยังเป็นของเจ้าของ
-- **ตัวอย่างในไฟล์นี้** (`server/rooms`, `server/billing`, `server/meter` และ doc ใต้ `docs/`) มาจาก Dorm — ใช้ดูเป็น pattern ได้จนกว่าจะลบ domain หอ
-  แล้วจะเปลี่ยนตัวอย่างให้ชี้ domain ที่ยังอยู่ · **กติกาทุกข้อในไฟล์นี้ใช้เหมือนเดิม**
 
 > กติกาของ Next.js 16 สำหรับ agent อยู่ใน `AGENTS.md` (Next เขียน/อัปเดตเองตอน `next dev` — commit ไว้ ห้ามแก้มือ) — นำเข้าที่นี่:
 > @AGENTS.md
@@ -57,7 +61,7 @@ UI ใช้ Tailwind CSS v4 + shadcn/ui (Radix UI), ฟอร์มใช้ re
 - `make migrate-dev name=<ชื่อ>` — สร้างและรัน migration ใหม่ (dev)
 - `make migrate` — `prisma migrate deploy`
 - `make migrate-reset` — reset database (ระมัดระวัง: ทำลายข้อมูล)
-- `make backup [ENV=<dev|staging|prod>] [YES=1]` / `make backfill-pii ENV=<env> [APPLY=1]` / `make update-plan-prices ENV=<env> [APPLY=1]` / `make seed-paid-plans ENV=<env> [APPLY=1]` — สคริปต์ข้อมูล
+- `make backup [ENV=<dev|staging|prod>] [YES=1]` / `make backfill-pii ENV=<env> [APPLY=1]` / `make seed-paid-plans ENV=<env> [APPLY=1]` — สคริปต์ข้อมูล
   กับ environment ที่เลือก (โหลดแค่ `.env.<env>`, dry-run เป็นค่าเริ่มต้น, prod + `APPLY=1` ต้องมี backup ≤ 60 นาทีและพิมพ์ `prod`) — user รันเอง;
   `make restore-test` (ถามทีละข้อ; automation: `FILE= KEY_FILE= PII=0|1 KEEP=0|1 YES=1 [VERSION=]`) ทดลอง restore backup ที่เข้ารหัสเข้า container
   ทิ้งได้ในเครื่อง (guard ห้ามชี้ host ใน `.env*`, migration เทียบกับเวอร์ชันที่ backup บันทึกไว้) / `make remove-restore-test` ลบ DB ที่เก็บไว้ดู
@@ -69,8 +73,8 @@ UI ใช้ Tailwind CSS v4 + shadcn/ui (Radix UI), ฟอร์มใช้ re
   Supabase
 
 > **Prisma schema อยู่ที่ `prisma/schema/*.prisma`** (multi-file schema แบบ native ของ Prisma 7 — ชี้
-> `schema` ใน `prisma.config.ts` ไปที่โฟลเดอร์แทนไฟล์เดียว) แยกไฟล์ตาม domain (`base`, `users`, `logger`,
-> `tenant`, `rooms`, `billing`, `meter`) ไม่ต้องมี merge script ใดๆ — `prisma validate` /
+> `schema` ใน `prisma.config.ts` ไปที่โฟลเดอร์แทนไฟล์เดียว) แยกไฟล์ตาม domain (`base`, `auth`, `users`, `logger`,
+> `tenant`, `billing`, `platformAdmin`, `storage`) ไม่ต้องมี merge script ใดๆ — `prisma validate` /
 > `format` / `generate` / `migrate` จะรวมทุกไฟล์เป็น schema เดียวเองอัตโนมัติ — `WorkSpaces` อยู่ใน `tenant.prisma`
 > (Postgres schema `tenant`) และโค้ดอยู่ใน `server/tenant/` ตั้งแต่ phase 0 ของ
 > `docs/fix/architecture/schema-boundary-separation.md` — **การย้าย model ข้าม schema ห้ามใช้ migration ที่ Prisma
@@ -80,7 +84,7 @@ UI ใช้ Tailwind CSS v4 + shadcn/ui (Radix UI), ฟอร์มใช้ re
 ## 2. Code Style & Patterns
 
 โปรเจกต์นี้แยกโค้ด backend เป็น module ตาม domain ภายใต้ `server/<domain>/` โดยทุก module ใช้โครงสร้างเดียวกัน
-(ดูตัวอย่างจาก `server/rooms`, `server/auth`, `server/billing`) **ให้ทำตามโครงสร้างนี้เป๊ะๆเมื่อสร้างฟีเจอร์ใหม่**
+(ดูตัวอย่างจาก `server/billing` (ช่องทางชำระเงิน), `server/users`, `server/auth`) **ให้ทำตามโครงสร้างนี้เป๊ะๆเมื่อสร้างฟีเจอร์ใหม่**
 
 ### โครงสร้างไฟล์ของแต่ละ Domain Module
 
@@ -93,7 +97,7 @@ server/<domain>/
 │   └── errors/<domain>.error.ts            # DomainError subclasses
 ├── applications/
 │   ├── dto/<name>.dto.ts                   # zod schema + infer type
-│   └── <use-case-name>/                    # เช่น room-create, room-list
+│   └── <use-case-name>/                    # เช่น payment-method-create, payment-method-list
 │       ├── <name>.orchestrator.ts          # business logic
 │       └── <name>.usecase.ts               # wrap orchestrator + audit log
 └── infrastructure/
@@ -103,31 +107,32 @@ server/<domain>/
 
 ### Naming Convention
 
-- ไฟล์: `camelCase.layer.ts` เช่น `roomCreate.usecase.ts`, `roomCreate.orchestrator.ts`, `room.entity.ts`,
-  `room.repository.ts`, `room.prisma.repository.ts`, `roomCreate.action.ts`
-- โฟลเดอร์ use-case ย่อย: `kebab-case` เช่น `room-create`, `room-list`, `room-update`, `room-delete`
-- Class: `PascalCase` ลงท้ายด้วยบทบาท เช่น `RoomCreateOrchestrator`, `RoomCreateUseCase`, `RoomEntity`,
-  `RoomPrismaRepository`
-- Type/DTO จาก zod: ใช้ `z.infer` ตั้งชื่อ `<Name>Command` เช่น `RoomCommand`, `SignInEmailCommand`
+- ไฟล์: `camelCase.layer.ts` เช่น `paymentMethodCreate.usecase.ts`, `paymentMethodCreate.orchestrator.ts`, `paymentMethod.entity.ts`,
+  `paymentMethod.repository.ts`, `paymentMethod.prisma.repository.ts`, `paymentMethodCreate.action.ts`
+- โฟลเดอร์ use-case ย่อย: `kebab-case` เช่น `payment-method-create`, `payment-method-list`, `payment-method-update`, `payment-method-delete`
+- Class: `PascalCase` ลงท้ายด้วยบทบาท เช่น `PaymentMethodCreateOrchestrator`, `PaymentMethodCreateUseCase`, `PaymentMethodEntity`,
+  `PaymentMethodPrismaRepository`
+- Type/DTO จาก zod: ใช้ `z.infer` ตั้งชื่อ `<Name>Command` เช่น `PaymentMethodCommand`, `SignInEmailCommand`
 
 ### Domain Entity
 
 - เป็น class ที่มี `private constructor(props)`, getter สำหรับแต่ละ field, `static create(props)`, และ `toJSON()`
 
 ```ts
-export class RoomEntity {
-    constructor(private props: RoomProps) {
+// server/billing/domain/entities/paymentMethod.entity.ts (ย่อ)
+export class PaymentMethodEntity {
+    constructor(private props: PaymentMethodProps) {
     }
 
     get id() {
         return this.props.id;
     }
 
-    public static create(props: Omit<RoomProps, 'createdAt' | 'updatedAt'>): RoomEntity {
-        return new RoomEntity({...props});
+    public static create(props: PaymentMethodProps): PaymentMethodEntity {
+        return new PaymentMethodEntity({...props});
     }
 
-    public toJSON(): RoomProps {
+    public toJSON(): PaymentMethodProps {
         return {...this.props};
     }
 }
@@ -144,6 +149,9 @@ export class RoomEntity {
   เช่น rate limit ใช้ `hashAttemptKey` แทน) และ seed/script ที่เขียนตรงเข้า DB ต้องเข้ารหัสเอง ดู `docs/fix/security/encrypt-remaining-pii-f5.md`
 
 #### Generation/Aggregation Repository (multi-table `$transaction`)
+
+> ตัวอย่างในหัวข้อนี้, "Batch Writes" และ "Domain Service" (`BillingCyclePrismaRepository`, `BillingCalculationService`, meter ฯลฯ) มาจาก Dorm —
+> โค้ดถูกลบแล้วใน S2a (`docs/feature/bakery/S2a-remove-dorm-business-code.md`) เก็บไว้เป็นประวัติ/หลักฐานของกติกาเท่านั้น — กติกายังใช้เหมือนเดิม
 
 - สำหรับ use-case ที่ต้อง "generate"/aggregate ข้อมูลข้าม Prisma model หลายตัวในขั้นตอนเดียว (เช่น
   `BillingCyclePrismaRepository` ที่อ่าน `Room`, `CommonExpense`, `MeterReading`, `RoomSubscription`, `Adjustment`
@@ -175,7 +183,7 @@ export class RoomEntity {
       คงไว้ (เช่น "แถวนี้ถูกแทนที่ไปแล้วหรือยัง") ให้แปลงเป็น query แบบ batched (`findMany` ด้วย `where.id.in`)
       1 ครั้งแทนการเช็คทีละแถว ไม่ใช่ตัดทิ้งเฉยๆ
 - **ถ้า loop bound เป็นค่าคงที่เล็กๆ ตายตัว** (เช่น enum ที่มีแค่ 2-3 ค่า) **ไม่ต้องแก้** — ต้นทุนของการวนลูปแบบนี้
-  ต่ำมากจนไม่คุ้มกับความซับซ้อนที่เพิ่มขึ้น (ดูตัวอย่างที่ตรวจแล้วว่าไม่มีปัญหา:
+  ต่ำมากจนไม่คุ้มกับความซับซ้อนที่เพิ่มขึ้น (ดูตัวอย่างที่ตรวจแล้วว่าไม่มีปัญหา — Dorm, ลบแล้ว:
   `server/meter/applications/meter-record-create/meterRecordCreate.orchestrator.ts` ที่ loop ตาม
   `UtilityType` ซึ่งมีแค่ `ELECTRIC`/`WATER`)
 - ทุกครั้งที่แก้ตาม pattern นี้ ต้องผ่าน workflow "Trace root cause → เขียนแผน → รอ approve → TDD" เต็มรูปแบบด้านล่าง
@@ -197,21 +205,22 @@ export class RoomEntity {
 ### Orchestrator (Business Logic)
 
 - รับ repository ผ่าน constructor
-- ตรวจ business rule (เช่น เช็คชื่อซ้ำ) แล้ว `throw` ด้วย `DomainError` subclass ที่เกี่ยวข้อง (เช่น
-  `RoomNameExistError`, `RoomSaveError`)
-- เรียก repository, สร้าง entity ด้วย `Entity.create()`, return ค่าที่จำเป็น (เช่น `room.id`)
+- ตรวจ business rule (เช่น เช็คเพดานจำนวนช่องทางชำระต่อ workspace) แล้ว `throw` ด้วย `DomainError` subclass ที่เกี่ยวข้อง (เช่น
+  `PaymentMethodLimitExceededError`, `PaymentMethodSaveError` ใน `server/billing/applications/payment-method-create/paymentMethodCreate.orchestrator.ts`)
+- เรียก repository, สร้าง entity ด้วย `Entity.create()`, return ค่าที่จำเป็น (เช่น entity ที่บันทึกแล้ว หรือ `id`)
 
 ### Domain Error
 
-- ทุก error class extends `DomainError`, ระบุ `readonly code` (string key สำหรับ i18n เช่น `'error.room.nameExist'`) และ
+- ทุก error class extends `DomainError`, ระบุ `readonly code` (string key สำหรับ i18n เช่น `'error.billing.paymentMethodLimitExceeded'`) และ
   `statusCode` (HTTP status)
 
 ```ts
-export class RoomNameExistError extends DomainError {
-    readonly code = 'error.room.nameExist';
+// server/billing/domain/errors/billing.error.ts
+export class PaymentMethodLimitExceededError extends DomainError {
+    readonly code = 'error.billing.paymentMethodLimitExceeded';
 
     constructor() {
-        super('error.room.nameExist', 400);
+        super('error.billing.paymentMethodLimitExceeded', 400);
     }
 }
 ```
@@ -235,7 +244,7 @@ export class RoomNameExistError extends DomainError {
   ตอนที่ต้องเรียก Supabase client ตรงๆ เช่น `authContainer(supabaseServer)` หรือ `supabaseServer.auth.getUser()`)
 - **`tenantId`** (tenant ของ workspace ที่ active, resolve ตอน authorize ผ่าน `WorkSpacePublicService` และ cache ต่อ
   workspace) — action ที่ business logic ต้องใช้ให้**ใส่ลง command ตรงๆ** แบบเดียวกับ `workSpaceId` (เช่น
-  `roomSchema.parseAsync({...command, workSpaceId, tenantId})`) — **orchestrator ห้ามอ่านข้อมูลธุรกิจจาก AsyncLocalStorage**
+  `userInviteSchema.parseAsync({...command, workSpaceId, tenantId})` ใน `server/users/infrastructure/actions/userInvite.action.ts`) — **orchestrator ห้ามอ่านข้อมูลธุรกิจจาก AsyncLocalStorage**
   (ALS ใช้กับ plumbing อย่าง audit/trace เท่านั้น) และ context **ไม่ถือ permission ทั้งชุดหรือ plan limit** (permission เช็ค
   ตอน authorize, limit ประเมินโดย tenant) ดู `docs/fix/architecture/phase2-tenant-context-rooms-users.md`
 - ลำดับขั้นตอนภายใน:
@@ -245,15 +254,17 @@ export class RoomNameExistError extends DomainError {
     4. ถ้าเป็น mutation (`create`/`update`/`delete`) ให้ `revalidatePath(...)` หลังสำเร็จ
 
 ```ts
+// server/billing/infrastructure/actions/paymentMethodCreate.action.ts
 'use server'
-export const roomCreateAction = async (command: RoomCommand) => {
+export const paymentMethodCreateAction = async (command: PaymentMethodCommand) => {
     return withTrace(
         async (traceId) => {
-            const {ip, userAgent, workSpaceId} = await getAuthorizedActionContext(traceId);
-            const newCommand = await roomSchema.parseAsync({...command, workSpaceId});
-            const {roomCreateUseCase} = roomContainer()
-            await roomCreateUseCase.handle(newCommand, traceId, {ip, userAgent});
-            revalidatePath("/rooms")
+            const {ip, userAgent, workSpaceId, actorId} = await getAuthorizedActionContext(traceId, 'add_setting');
+            const newCommand = await PaymentMethodSchema.parseAsync({...command, workSpaceId});
+            const {paymentMethodCreateUseCase} = paymentMethodContainer();
+            const result = await paymentMethodCreateUseCase.handle(newCommand, traceId, {ip, userAgent, actorId});
+            revalidatePath("/settings/payment-methods");
+            return result;
         },
         (error, traceId) => mapErrorToResponse(error, traceId)
     );
@@ -309,16 +320,18 @@ export const passwordChangeAction = async (command: PasswordChangeCommand) => {
    `PrismaRepository` ตรงๆ อยู่ในหัวข้อ "Public Service Layer (Local vs Remote)" ถัดไป)
 
 ```ts
-// server/meter/domain/contracts/billingConfig.repository.ts  ← contract ของ meter domain
-export interface IBillingConfigRepository {
-    findByWorkSpaceId(workSpaceId: string): Promise<{ cutOffDay: number }>;
+// server/billing/domain/contracts/workSpace.repository.ts  ← contract ของ billing domain
+export interface IWorkSpaceRepository {
+    hasCompletedProfile(workSpaceId: string): Promise<boolean>;
 }
 
-// server/meter/di/meterRecord.container.ts  ← inject Public Service จาก billing domain
-import {billingConfigPublicService} from "@/server/billing/di/billingConfigPublic.container";
+// server/billing/di/onboardingChecklist.container.ts  ← inject Public Service จาก tenant domain
+import {workSpacePublicService} from "@/server/tenant/di/workSpacePublic.container";
 
-const billingPublicService = billingConfigPublicService(); // implements IBillingConfigRepository (ของ meter)
-const orchestrator = new MeterRecordCreateOrchestrator(meterRecordRepo, billingPublicService);
+const orchestrator = new OnboardingChecklistReadOrchestrator(
+    new PaymentMethodPrismaRepository(prisma),
+    workSpacePublicService(), // implements IWorkSpaceRepository (ของ billing)
+);
 ```
 
 ข้อดี: domain ผู้เรียกไม่ผูกติดกับ implementation ของ domain อื่น — เปลี่ยน implementation ได้โดยไม่แก้ business logic
@@ -329,7 +342,7 @@ const orchestrator = new MeterRecordCreateOrchestrator(meterRecordRepo, billingP
 > เฉพาะกรณีต่อไปนี้เท่านั้น:
 > - **ทุกไฟล์** → `server/<d>/domain/events/**` (ดู Domain Events ด้านล่าง)
 > - **`di/*.container.ts`** → `server/<d>/di/*Public.container.ts` (**Public Service factory** เช่น
->   `billingConfigPublicService` ด้านบน) หรือ `server/<d>/di/*Handlers.container.ts` (**factory ของ event handler**
+>   `workSpacePublicService` ด้านบน) หรือ `server/<d>/di/*Handlers.container.ts` (**factory ของ event handler**
 >   ที่ domain เจ้าของ event ผูกเข้า event bus — ดู Domain Events) — **อย่างอื่นของ domain อื่นทั้งหมด error** ไม่ว่าจะ
 >   เป็น repository (อยู่โฟลเดอร์ไหนก็ตาม), use case, service class หรือ container ทั่วไป — **ไม่มีข้อยกเว้น** (legacy
 >   allowlist เดิมถูกลบหมดแล้วหลัง C2 — `docs/fix/architecture/auth-cross-domain-public-services.md`)
@@ -370,7 +383,7 @@ server/<owning-domain>/
 ```
 
 **กฎสำคัญ: ทุก method บน Public Service ต้องผ่าน UseCase เสมอ ไม่ใช่เรียก repository ตรงๆ แบบ pass-through**
-— แม้แต่ method ที่เป็น pure read (เช่น `findOccupiedByIds`) ก็ต้องมี Orchestrator/UseCase ของตัวเอง (สั้นๆ 2-3
+— แม้แต่ method ที่เป็น pure read (เช่น `hasCompletedProfile`) ก็ต้องมี Orchestrator/UseCase ของตัวเอง (สั้นๆ 2-3
 บรรทัดก็ได้ ไม่ต้องมี business rule — สร้างด้วย `pnpm gen:usecase`) เพื่อให้ทุก call ข้าม domain ผ่าน logging layer
 เดียวกัน: mutation และทุกความล้มเหลวมี record ใน `AuditLog`, read มี debug log พร้อม `traceId` (ดูกติกา log ด้านล่าง)
 
@@ -392,38 +405,39 @@ server/<owning-domain>/
 `docs/fix/architecture/phase1-boundary-rules-and-tooling.md`
 
 ```ts
-// server/rooms/infrastructure/services/roomPublic.service.ts
-import {IRoomRepository as IBillingRoomContract} from "@/server/billing/domain/contracts/room.repository";
-import {IRoomRepository as IMeterRoomContract} from "@/server/meter/domain/contracts/rooms.repository";
+// server/tenant/infrastructure/services/workSpacePublic.service.ts (ย่อ)
+import {IWorkSpaceRepository as IBillingWorkSpaceContract} from "@/server/billing/domain/contracts/workSpace.repository";
+import {IWorkSpaceRepository as IAuthWorkSpaceContract} from "@/server/auth/domain/contracts/workSpace.repository";
 import {getAuditContext} from "@/server/share/libs/withTrace";
-import {RoomFindOccupiedUseCase} from "@/server/rooms/applications/room-find-occupied/roomFindOccupied.usecase";
-import {RoomFindExistUseCase} from "@/server/rooms/applications/room-find-exist/roomFindExist.usecase";
+import {WorkSpaceProfileCompleteCheckUseCase} from "@/server/tenant/applications/workspace-profile-complete-check/workSpaceProfileCompleteCheck.usecase";
+import {WorkSpaceCreateDefaultUseCase} from "@/server/tenant/applications/workspace-create-default/workSpaceCreateDefault.usecase";
 
-export class RoomPublicService implements IBillingRoomContract, IMeterRoomContract {
+export class WorkSpacePublicService implements IBillingWorkSpaceContract, IAuthWorkSpaceContract /* , ... */ {
     constructor(
-        private readonly roomFindOccupiedUseCase: RoomFindOccupiedUseCase, // ★ inject usecase ไม่ใช่ repository
-        private readonly roomFindExistUseCase: RoomFindExistUseCase,
+        private readonly profileCompleteCheckUseCase: WorkSpaceProfileCompleteCheckUseCase, // ★ inject usecase ไม่ใช่ repository
+        private readonly createDefaultUseCase: WorkSpaceCreateDefaultUseCase,
     ) {
     }
 
-    findOccupiedByIds(ids: string[], workSpaceId: string) {
+    hasCompletedProfile(workSpaceId: string) {
         const {traceId, audit} = getAuditContext(); // ★ อ่าน traceId/audit จาก ALS แทนรับเป็นพารามิเตอร์
-        return this.roomFindOccupiedUseCase.handle({ids, workSpaceId}, traceId, audit);
+        return this.profileCompleteCheckUseCase.handle(workSpaceId, traceId, audit);
     }
 
-    findExistByIds(ids: string[], workSpaceId: string) {
+    create(props: WorkSpaceCreateDefaultCommand) {
         const {traceId, audit} = getAuditContext();
-        return this.roomFindExistUseCase.handle({ids, workSpaceId}, traceId, audit);
+        return this.createDefaultUseCase.handle(props, traceId, audit);
     }
 }
 
-// server/rooms/di/roomPublic.container.ts
-export const roomPublicService = () => {
+// server/tenant/di/workSpacePublic.container.ts (ย่อ)
+export const workSpacePublicService = (client: PrismaClient | ITransactionClient = prisma) => {
     const logger = new WinstonLogger();
-    const roomRepository = new RoomPrismaRepository(prisma); // จุดเดียวที่ยัง import Prisma repo ตรงๆ ได้
-    const findOccupiedUseCase = new RoomFindOccupiedUseCase(new RoomFindOccupiedOrchestrator(roomRepository), logger);
-    const findExistUseCase = new RoomFindExistUseCase(new RoomFindExistOrchestrator(roomRepository), logger);
-    return new RoomPublicService(findOccupiedUseCase, findExistUseCase);
+    const workSpaceRepository = new WorkSpacePrismaRepository(client); // จุดเดียวที่ยัง import Prisma repo ตรงๆ ได้
+    return new WorkSpacePublicService(
+        new WorkSpaceProfileCompleteCheckUseCase(new WorkSpaceProfileCompleteCheckOrchestrator(workSpaceRepository), logger),
+        new WorkSpaceCreateDefaultUseCase(new WorkSpaceCreateDefaultOrchestrator(workSpaceRepository), logger),
+    );
 };
 ```
 
@@ -437,8 +451,8 @@ export const roomPublicService = () => {
 อยู่แล้วก็ไม่ต้องแก้โค้ดแม้แต่บรรทัดเดียว
 
 **Mutation ที่ต้องผูกกับ transaction ของผู้เรียก** — ถ้า method เป็น mutation ที่ต้อง atomic กับ write ฝั่ง ผู้เรียก
-(เช่น `MeterReadingPublicService.reviseCorrection()` ที่ต้อง atomic กับ InvoiceItem/Invoice/BillingCycle write ของ
-billing ใน `$transaction` เดียวกัน) ให้ composition root ของ Public Service รับ
+(เช่น `WorkSpacePublicService.create()` ที่ signup ของ auth เรียกผ่าน `workSpacePublicService(tx)` ให้ atomic กับการสร้าง
+tenant/profile ใน `$transaction` เดียวกัน) ให้ composition root ของ Public Service รับ
 `client: PrismaClient | ITransactionClient = prisma` เป็นพารามิเตอร์ (default เป็น top-level `prisma` สำหรับ path
 ที่เป็น read-only) แล้วผู้เรียกที่อยู่ใน Unit of Work ของตัวเองเรียก
 `xxxPublicService(tx)` ส่ง `tx` ของตัวเองเข้ามาแทน — repository ภายในจะผูกกับ `tx` เดียวกัน แต่ audit log (ผ่าน
@@ -457,7 +471,7 @@ propagation แบบ service-to-service, contract safety net ที่หาย
 ESLint Guard ด้านบนตรวจแค่ **import** — แต่ Prisma client ตัวเดียวเปิดทุก model ให้ทุก domain จึงต้องมีกติการะดับข้อมูลแยก
 (ผู้ใช้เป็น solo developer และใช้ codebase นี้เป็น template ของ product ถัดไป — ขอบเขตต้องบังคับด้วยเครื่องมือ ไม่ใช่ความจำ):
 
-- **1 ไฟล์ใน `prisma/schema/` = 1 domain ของโค้ด** (`auth`, `billing`, `logger`, `meter`, `platformAdmin`, `rooms`, `tenant`,
+- **1 ไฟล์ใน `prisma/schema/` = 1 domain ของโค้ด** (`auth`, `billing`, `logger`, `platformAdmin`, `storage`, `tenant`,
   `users`) — ownership ยึด domain ไม่ใช่ชื่อ Postgres schema (เช่น `auth.prisma` ยังอยู่ใน Postgres schema `logger`)
 - **ห้าม** `@relation` ไปยัง model ของ domain อื่น — เก็บ FK เป็น scalar ธรรมดา + index
 - **ห้าม** `where`/`include`/`select`/`connect` ผ่าน relation ข้าม domain และห้าม `client.<model>` ของ domain อื่น
@@ -468,8 +482,8 @@ ESLint Guard ด้านบนตรวจแค่ **import** — แต่ Pr
 - **บังคับด้วย** `architecture/schemaOwnership.spec.ts` ใน `pnpm test` — fail ทันทีเมื่อมี relation/อ่าน model/join ข้าม domain
   (บอกไฟล์) — **ไม่มี baseline/ไฟล์ยกเว้นแล้ว** (ลบใน phase 6 หลังแยก schema ครบทุก domain — `docs/fix/architecture/phase6-boundary-closeout.md`)
   การข้ามทุกจุดคือ test fail ทางเดียวที่ถูกคือ Public Service ของ domain เจ้าของ
-- **FK ข้าม domain ไม่มีแล้ว** — ความถูกต้องของ id ข้าม domain เช็คที่ orchestrator ผ่าน Public Service (เช่น `assertLiveRooms()` ของ billing,
-  ห้องของมิเตอร์ใน meter) และ workspace ของทุกแถวมาจาก `getAuthorizedActionContext()` เสมอ
+- **FK ข้าม domain ไม่มีแล้ว** — ความถูกต้องของ id ข้าม domain เช็คที่ orchestrator ผ่าน Public Service (ตัวอย่างเดิมจาก Dorm ที่ลบแล้ว:
+  `assertLiveRooms()` ของ billing, ห้องของมิเตอร์ใน meter) และ workspace ของทุกแถวมาจาก `getAuthorizedActionContext()` เสมอ
 - **ย้าย model ข้าม Postgres schema ห้ามใช้ migration ที่ Prisma generate** (DROP + CREATE = ข้อมูลหาย) ต้องเขียน
   `ALTER TABLE … SET SCHEMA` เอง — ดู `docs/fix/architecture/merge-workspaces-into-tenant.md`
 - **`domain/` และ `applications/` ห้าม import จาก `next/*`** (เช่น `unstable_cache`, `revalidateTag`, `cookies`) — cache อยู่ใน
@@ -504,9 +518,9 @@ domain แบบ synchronous และต้องใช้ผลลัพธ์
 | ต้อง rollback/compensate เมื่อ step ใด step หนึ่งล้มเหลว (เช่น signup: ลบ auth user ถ้า provision tenant/workspace/profile ไม่สำเร็จ) | ฝั่งที่รับ event ล้มเหลวได้โดยไม่กระทบผู้เรียก (eventual consistency ยอมรับได้)       |
 | ต้องอยู่ใน transaction เดียวกัน                                                                                                 | เป็น side-effect ที่แยก transaction ได้ เช่น ส่งอีเมล, อัปเดตข้อมูลสรุปของอีก domain |
 
-ตัวอย่างจริงในโปรเจกต์: `server/meter` บันทึก `MeterRecordEntity` เสร็จแล้ว publish
-`MeterRecordSavedEvent` — `server/billing` subscribe event นี้เพื่ออัปเดต `InvoiceItem` ที่เคย publish ไปแล้ว
-(correction flow) โดยที่ `meter` ไม่รู้จักและไม่สนใจผลลัพธ์ของ billing เลย ตรงข้ามกับ signup
+ตัวอย่างจริงในโปรเจกต์: `server/tenant` บันทึกสลิปซื้อแผนเสร็จแล้ว publish
+`PlanPurchaseSubmittedEvent` (`TenantPlanPurchaseSlipAttachOrchestrator`) — `server/notification` subscribe event นี้เพื่อส่งอีเมลแจ้ง
+platform admin โดยที่ `tenant` ไม่รู้จักและไม่สนใจผลลัพธ์ของ notification เลย ตรงข้ามกับ signup
 (`server/auth/applications/sigup-email/signupEmail.orchestrator.ts`) ที่ต้องรอ `tenant.id` มาสร้าง workspace, รอ
 `workspace.id` มาสร้าง profile และต้อง rollback (`deleteUser`) ทันทีถ้า step ไหนพัง — กรณีนี้ต้องใช้ Cross-Domain DI
 Contract ตรงๆ ไม่ใช่ event
@@ -530,22 +544,25 @@ Contract ตรงๆ ไม่ใช่ event
    `*Public.container`/`*Handlers.container` ข้าม domain)
 
 ```ts
-// server/meter/domain/events/meterRecordSaved.event.ts
-export class MeterRecordSavedEvent extends DomainEvent {
-    readonly eventName = 'meter.record.saved';
+// server/tenant/domain/events/planPurchaseSubmitted.event.ts
+export const PLAN_PURCHASE_SUBMITTED_EVENT = 'tenant.planPurchase.submitted';
 
-    constructor(readonly workSpaceId: string, readonly items: MeterRecordSavedItem[], /* ... */) {
+export class PlanPurchaseSubmittedEvent extends DomainEvent {
+    readonly eventName = PLAN_PURCHASE_SUBMITTED_EVENT;
+
+    constructor(readonly purchaseId: string, readonly tenantId: string, /* ... */) {
         super();
     }
 }
 
-// server/billing/applications/billing-cycle-update/billingCycleUpdateOnMeterSaved.handler.ts
-export class BillingCycleUpdateOnMeterSavedHandler implements IEventHandler<MeterRecordSavedEvent> {
-    constructor(private readonly billingCycleRepository: IBillingCycleRepository) {
+// server/notification/applications/plan-purchase-submitted/planPurchaseSubmitted.handler.ts
+export class PlanPurchaseSubmittedHandler implements IEventHandler<PlanPurchaseSubmittedEvent> {
+    constructor(private readonly dispatcher: NotificationDispatcher, private readonly adminRecipients: IPlatformAdminRecipientRepository, /* ... */) {
     }
 
-    async handle(event: MeterRecordSavedEvent): Promise<void> {
-        await this.billingCycleRepository.updateBillingCycle(event.workSpaceId, /* ... */);
+    async handle(event: PlanPurchaseSubmittedEvent): Promise<void> {
+        const recipients = await this.adminRecipients.listPlatformAdminRecipients();
+        await this.dispatcher.notify({/* ... */}, recipients);
     }
 }
 
@@ -560,7 +577,7 @@ export const planPurchaseNotificationHandlers = () => {
 const eventBus = createEventBus();
 const {planPurchaseSubmittedHandler} = planPurchaseNotificationHandlers();
 eventBus.subscribe(PLAN_PURCHASE_SUBMITTED_EVENT, planPurchaseSubmittedHandler);
-const tenantPlanPurchaseOrchestrator = new TenantPlanPurchaseOrchestrator(tenantRepository, eventBus);
+const slipAttachOrchestrator = new TenantPlanPurchaseSlipAttachOrchestrator(tenantRepository, eventBus, storageRepository);
 ```
 
 ### Dynamic Menu + Role-Permission System (`Feature`/`Menu`/`Permission`)
@@ -568,22 +585,22 @@ const tenantPlanPurchaseOrchestrator = new TenantPlanPurchaseOrchestrator(tenant
 ระบบเมนู sidebar และ permission ทั้งหมดขับเคลื่อนด้วยข้อมูลใน DB ไม่ใช่ hardcode — `Feature` (ต่อ plan),
 `Permission`/`RolePermission` (ต่อ role), และ `Menu` (ต่อ sidebar item) ทำงานร่วมกันเสมอ ดู
 `docs/feature/tenant/dynamic-menu-by-feature.md` (Phase 1 พร้อม design เต็ม) และตัวอย่างการทำแต่ละ domain ถัดมาที่
-`docs/feature/rooms/`, `docs/feature/meter/`, `docs/feature/billing/`, `docs/feature/settings/`
-(`dynamic-menu-and-permission.md` ของแต่ละ domain)
+`docs/feature/settings/dynamic-menu-and-permission.md` · ชุดเมนู/สิทธิ์ของร้านปัจจุบันดู `docs/feature/bakery/S2b-schema-baseline-seed.md`
+(`docs/feature/rooms/`, `docs/feature/meter/`, `docs/feature/billing/` เป็นประวัติจาก Dorm — domain ถูกลบแล้ว)
 
 **กฎเหล็ก: สร้าง `Feature` ใหม่ทุกครั้งต้องทำครบชุดนี้เสมอ ห้ามเพิ่มแค่ `Feature` เฉยๆ** —
 มิฉะนั้นเมนู/action ของ domain นั้นจะไม่มี permission กันไว้เลย (role ไหนก็เรียกได้หมด เหมือนที่ทุก action ก่อน
 Phase 1-5 เป็นมาก่อนแก้):
 
 1. **`Feature`** (`prisma/schema/tenant.prisma` seed) — ถ้ายังไม่มี featureKey สำหรับ domain นี้ ต้องสร้างก่อน
-   (เช็คก่อนว่ามีอยู่แล้วหรือยัง — เช่น `setting_management`/`room_management` seed มาตั้งแต่ Phase 1 แล้ว บาง
+   (เช็คก่อนว่ามีอยู่แล้วหรือยัง — เช่น `setting_management`/`user_management` seed ไว้แล้วใน `prisma/seedCatalog.ts` บาง
    domain ใหม่ไม่ต้องสร้าง Feature ซ้ำ)
 2. **`PlanFeature`** — เพิ่ม featureKey เข้าทุกแผนที่ควรมี (ปกติคือครบทั้ง `FreeTrial`/`Basic`/`Starter`/
    `Reference` ถ้าเป็น core operation ไม่ใช่ tier-gated feature) — **ลืมข้อนี้ = ลูกค้าจ่ายเงินแล้วเห็นเมนูหาย**
    (เคยเป็น bug จริงตอน Phase 1 กับ `Basic`/`Starter`)
 3. **`Permission`** — ตาม convention `view_<x>`/`add_<x>`/`change_<x>`/`delete_<x>` (verb ที่ไม่ตรง CRUD เช่น
    generate/publish/markPaid/cancel ก็ map ลง 4 คำนี้แบบ pragmatic ได้ ดู
-   `docs/feature/billing/dynamic-menu-and-permission.md` เป็นตัวอย่าง) ทุกตัวต้องมี
+   `docs/feature/billing/dynamic-menu-and-permission.md` เป็นตัวอย่าง — ประวัติจาก Dorm) ทุกตัวต้องมี
    `featureKey` ชี้ไปที่ `Feature` ข้อ 1 (permission ที่ไม่ผูกกับ feature ไหนเลย เช่น `change_profile`/
    `purchase_plan` ปล่อย `featureKey: null` ได้ — ดูเหตุผลใน seed comment)
 4. **`RolePermission`** — ตัดสินใจ role matrix ก่อน (ปกติ default คือ `SUPER_ADMIN`/`OWNER`/`OPERATOR` ได้
@@ -591,25 +608,26 @@ Phase 1-5 เป็นมาก่อนแก้):
    domain นี้ต้องการ matrix ต่างจากเดิมจริงๆ) — **permission ที่เป็น tenant-scoped self-service ล้วนๆ (เช่น
    `purchase_plan`) ไม่ควรให้ `SUPER_ADMIN`** เพราะ Super-Admin เป็นบัญชี platform-level ไม่ใช่สมาชิกของ
    tenant ไหนเป็นการเฉพาะ (ดู addendum ใน `docs/feature/tenant/plan-purchase-self-service.md` ที่ตัด
-   `SUPER_ADMIN` ออกจาก `purchase_plan` พร้อม `prisma/fix-purchase-plan-owner-only.ts`)
+   `SUPER_ADMIN` ออกจาก `purchase_plan` — ปัจจุบันอยู่ใน `ROLE_PERMISSIONS` ของ `prisma/seedCatalog.ts`)
 5. **`Menu`** — เพิ่ม row (มี children ก็ต้อง insert parent ก่อนแยกต่างหากเพื่อเอา `id` มาใช้เป็น `parentId`
    ของ children เพราะ `createMany` เดียวไม่สามารถ backfill self-referencing parentId ได้ — ดู
-   `prisma/seed.ts` ส่วน `billingMenuData`/`settingMenuData` เป็นตัวอย่าง) — เพิ่ม icon mapping ใหม่ใน
+   `SETTING_MENU`/`settingMenuChildren` ใน `prisma/seedCatalog.ts` (เขียนลง DB ที่ `prisma/seed.ts`) เป็นตัวอย่าง) — เพิ่ม icon mapping ใหม่ใน
    `components/dashboard/menuIcons.ts` ถ้ายังไม่มี แล้วลบรายการ hardcode ที่ตรงกันออกจาก `staticNavigation`
    ใน `components/dashboard/sidebar.tsx`
 6. **Server actions** — ใส่ `requiredPermission` เข้า `getAuthorizedActionContext(traceId, 'permission_key')`
    ของทุก action ที่ domain นี้ใช้จริง (migrate action ที่ยังใช้ pattern เก่า `getRequestMeta`+`cookies`+
    `getSupabaseServer`+`authorizedHelper` ไปเป็น `getAuthorizedActionContext` ในตัวเดียวกันเลย) — **action ที่
    ไม่มี UI caller (dead code) ก็ต้องใส่ permission ไว้ล่วงหน้าด้วย** กันเป็นช่องโหว่ถ้าถูกเอากลับมาใช้ทีหลังโดย
-   ไม่มี guard — **action ที่ถูกเรียกจากหลายหน้าที่ permission requirement ไม่เท่ากัน (เช่น action กลางที่ทั้ง
-   Dashboard และ Meter เรียก) ห้าม gate ด้วย permission ของ domain ใดโดเมนหนึ่ง** ปล่อย `requiredPermission`
-   ว่างไว้แทน (มีตัวอย่างจริงที่ `billingCycleAction`/`billingConfigReadAction`/`billingCycleFindByPeriodAction`
-   ใน `docs/feature/billing/dynamic-menu-and-permission.md`)
+   ไม่มี guard — **action ที่ถูกเรียกจากหลายหน้าที่ permission requirement ไม่เท่ากัน (เช่น action กลางที่
+   layout ของ dashboard และหน้า settings เรียก) ห้าม gate ด้วย permission ของ domain ใดโดเมนหนึ่ง** ปล่อย `requiredPermission`
+   ว่างไว้แทน (ตัวอย่างจริง: `onboardingChecklistReadAction` ใน `server/billing/infrastructure/actions/onboardingChecklistRead.action.ts`
+   ที่ `app/(dashboard)/layout.tsx`, `app/(dashboard)/(protected)/layout.tsx` และ `app/(dashboard)/settings/layout.tsx` เรียก ·
+   ตัวอย่างเดิมจาก Dorm: `billingCycleAction` ฯลฯ ใน `docs/feature/billing/dynamic-menu-and-permission.md`)
 7. **Route guard** — เรียก `useRequirePermission('view_<x>')` (`hooks/useRequirePermission.ts`) ที่ต้นฟังก์ชัน
    ของทุกหน้าที่ต้องการ permission นี้ — ถ้าหลายหน้าอยู่ใน route group เดียวกันพอดี (sibling folder เดียวกัน)
-   ทำ shared `layout.tsx` ครอบแทนได้ (ดู `app/(dashboard)/(protected)/billing/layout.tsx`) แต่ถ้าไม่ได้อยู่ใน
+   ทำ shared `layout.tsx` ครอบแทนได้ (ตัวอย่างเดิมจาก Dorm ที่ลบแล้ว: `app/(dashboard)/(protected)/billing/layout.tsx`) แต่ถ้าไม่ได้อยู่ใน
    route group เดียวกันพอดี (เช่น settings ที่มี `/settings/plan`/`profile`/`security` ปนอยู่ใน parent เดียวกัน
-   แต่ไม่ควร gate) ให้เรียกทีละหน้าแทน
+   แต่ไม่ควร gate) ให้เรียกทีละหน้าแทน (เช่น `app/(dashboard)/settings/information/page.tsx`)
 8. **Seed script สำหรับ DB ที่ seed ไปแล้ว** — `prisma/seed.ts` เป็น fresh-seed path เท่านั้น (ใช้ `createMany`
    ไม่ใช่ `upsert` รันซ้ำกับ DB เดิมจะ error) ต้องเตรียมสคริปต์ idempotent แยกต่างหาก (pattern
    `prisma/seed-<domain>-phase<N>.ts`, ใช้ `upsert`/`findFirst`+`update` ทุกจุด) ให้ user รันเองกับ DB ที่ seed
@@ -622,8 +640,8 @@ Phase 1-5 เป็นมาก่อนแก้):
 
 **Footgun ที่เคยเจอจริง — ระวังตอนออกแบบ query หา featureKey ของ role:** เมนูจะ gate ด้วย "role มี permission
 `view_*` ของ feature นั้นจริงไหม" ไม่ใช่ "role มี permission ใดๆ ก็ได้ของ feature นั้น" — ถ้า feature มีหลาย
-permission (เช่น `room_management` มีทั้ง `view_room`/`add_room`/`change_room`/`delete_room`) แล้ว query
-เอา permission ใดๆ ในฟีเจอร์มานับ จะทำให้ลบ `view_room` ออกไปแล้วเมนูก็ยังไม่หายเพราะ `add_room` ยังอยู่ (ดู
+permission (เช่น `setting_management` มีทั้ง `view_setting`/`add_setting`/`change_setting`/`delete_setting`) แล้ว query
+เอา permission ใดๆ ในฟีเจอร์มานับ จะทำให้ลบ `view_setting` ออกไปแล้วเมนูก็ยังไม่หายเพราะ `add_setting` ยังอยู่ (ดู
 `docs/fix/users/menu-visibility-counted-non-view-permissions.md` สำหรับ root cause เต็ม)
 
 ### Zod DTO Pattern (`applications/dto/<name>.dto.ts`)
@@ -651,7 +669,7 @@ permission (เช่น `room_management` มีทั้ง `view_room`/`add_r
 > **[อัปเดต 2026-09-13]** มาตรฐานใหม่สำหรับ**หน้าที่สร้างหรือแก้ครั้งใหญ่ตั้งแต่นี้ไป** คือ SSR-first
 > (ด้านล่าง) แทน fetch-on-flag ผ่าน `useEffect` — เหตุผล: เลี่ยง loading flash ตอนเปิดหน้าครั้งแรก, เลี่ยง
 > fetch waterfall (render ก่อนแล้วค่อยยิง request), และได้ initial data มาจาก server โดยตรงโดยไม่ต้องเดินทาง
-> ผ่าน client fetch อีกชั้น หน้าที่มีอยู่แล้วที่ยังใช้ pattern เดิม (Rooms/Meter/Billing/Settings ฯลฯ)
+> ผ่าน client fetch อีกชั้น หน้าที่มีอยู่แล้วที่ยังใช้ pattern เดิม (เช่น หน้า Settings)
 > **ไม่ต้อง migrate ทันที** — ให้ migrate ทีละหน้าตอนที่ต้องแก้หน้านั้นอยู่แล้วเท่านั้น (ไม่ทำเป็น sweep แยก
 > ต่างหาก กันการเปลี่ยนแปลงที่ไม่จำเป็น) `/users` คือหน้าแรกที่ใช้ pattern นี้ ดู
 > `docs/feature/users/user-management.md` เป็นตัวอย่างอ้างอิง
@@ -748,7 +766,7 @@ export function XxxPageClient({initialData}: { initialData: XxxCommand[] }) {
 - ใช้ component จาก `@/components/ui/*` (shadcn/ui บน Radix) เช่น `Card`, `Table`, `Dialog`, `Select`, `DropdownMenu`,
   `Badge`, `Input`, `Button`
 - โครง layout หน้า dashboard: `Sidebar` + `TopBar` + `<main>` พร้อม mobile sidebar overlay (ดูตัวอย่างจาก
-  `app/rooms/page.tsx`)
+  `components/dashboard/dashboard-shell.tsx`)
 - รองรับ mobile ด้วย card view (`sm:hidden`) และ desktop ด้วย table view (`hidden sm:block`)
 
 ## 3. Testing Requirements
@@ -783,7 +801,7 @@ implementation ก่อน** — ต้องทำตามลำดับน�
    ค้างข้อมูลเก่าที่ไม่ตรงกับโค้ดแล้ว
 
 > ตัวอย่างที่ทำตาม pattern นี้ครบทุกขั้นตอน (รวมกรณีปรับดีไซน์ระหว่างทาง 2 รอบหลัง discuss กับ user):
-> `docs/fix/billing/missing-add-meter-record-edit-invoice.md`
+> `docs/fix/billing/missing-add-meter-record-edit-invoice.md` (ประวัติจาก Dorm — โค้ดของ domain นี้ถูกลบแล้ว แต่ลำดับขั้นตอนยังเป็นตัวอย่างที่ใช้ได้)
 
 > แต่ละขั้นของ workflow นี้มี subagent รับผิดชอบโดยตรง (architect → tester → coder → code-reviewer → documenter)
 > ดูหัวข้อ "6. Multi-Agent Workflow (Subagents)"
@@ -872,42 +890,45 @@ environmentMatchGlobs: [['app/**/*.spec.tsx', 'jsdom']],
 ทดสอบ business rule โดย **mock `I<Name>Repository`** ผ่าน `vi.fn()` โดยไม่ต้องแตะ Prisma/DB:
 
 ```ts
-// server/rooms/applications/room-create/roomCreate.orchestrator.spec.ts
+// server/billing/applications/payment-method-create/paymentMethodCreate.orchestrator.spec.ts (ย่อ)
 import {describe, it, expect, vi, beforeEach} from 'vitest';
-import {RoomCreateOrchestrator} from './roomCreate.orchestrator';
-import {IRoomRepository} from '@/server/rooms/domain/repositories/room.repository';
-import {RoomNameExistError} from '@/server/rooms/domain/errors/rooms.error';
-import {RoomEntity} from '@/server/rooms/domain/entities/room.entity';
+import {PaymentMethodCreateOrchestrator} from './paymentMethodCreate.orchestrator';
+import {IPaymentMethodRepository} from '@/server/billing/domain/repositories/paymentMethod.repository';
+import {PaymentMethodLimitExceededError} from '@/server/billing/domain/errors/billing.error';
+import {PaymentMethodEntity} from '@/server/billing/domain/entities/paymentMethod.entity';
 
-const makeRepo = (): IRoomRepository => ({
+const makeRepo = (): IPaymentMethodRepository => ({
     create: vi.fn(),
+    findById: vi.fn(),
     list: vi.fn(),
     update: vi.fn(),
     softDelete: vi.fn(),
-    findByName: vi.fn(),
+    countByWorkSpaceId: vi.fn(),
+    countEverByWorkSpaceId: vi.fn(),
+    countActiveByWorkSpaceId: vi.fn(),
 });
 
-describe('RoomCreateOrchestrator', () => {
-    let repo: IRoomRepository;
-    let orchestrator: RoomCreateOrchestrator;
+describe('PaymentMethodCreateOrchestrator', () => {
+    let repo: IPaymentMethodRepository;
+    let orchestrator: PaymentMethodCreateOrchestrator;
 
     beforeEach(() => {
         repo = makeRepo();
-        orchestrator = new RoomCreateOrchestrator(repo);
+        orchestrator = new PaymentMethodCreateOrchestrator(repo);
     });
 
-    it('throws RoomNameExistError when name is taken', async () => {
-        vi.mocked(repo.findByName).mockResolvedValueOnce(RoomEntity.create({ /* ... */}));
-        await expect(orchestrator.execute({name: 'A101', workSpaceId: 'ws1'}))
-            .rejects.toBeInstanceOf(RoomNameExistError);
+    it('throws PaymentMethodLimitExceededError when workspace already has 2 methods', async () => {
+        vi.mocked(repo.countByWorkSpaceId).mockResolvedValueOnce(2);
+        await expect(orchestrator.execute(baseCommand)).rejects.toBeInstanceOf(PaymentMethodLimitExceededError);
+        expect(repo.create).not.toHaveBeenCalled();
     });
 
-    it('returns new room id on success', async () => {
-        vi.mocked(repo.findByName).mockResolvedValueOnce(null);
-        const entity = RoomEntity.create({id: 'room-1', name: 'A101', workSpaceId: 'ws1'});
+    it('creates a payment method when under the limit', async () => {
+        vi.mocked(repo.countByWorkSpaceId).mockResolvedValueOnce(1);
+        const entity = PaymentMethodEntity.create({...baseCommand, id: 'pm-1'});
         vi.mocked(repo.create).mockResolvedValueOnce(entity);
-        const id = await orchestrator.execute({name: 'A101', workSpaceId: 'ws1'});
-        expect(id).toBe('room-1');
+        const result = await orchestrator.execute(baseCommand);
+        expect(result.id).toBe('pm-1');
     });
 });
 ```
@@ -919,15 +940,13 @@ describe('RoomCreateOrchestrator', () => {
 Domain Service เป็น pure function ไม่มี dependency — ทดสอบตรงได้เลย:
 
 ```ts
-// server/billing/domain/services/billingCalculation.service.spec.ts
+// server/billing/domain/services/thaiQrPayload.service.spec.ts (ย่อ)
 import {describe, it, expect} from 'vitest';
-import {BillingCalculationService} from './billingCalculation.service';
+import {isThaiQrPayload} from './thaiQrPayload.service';
 
-describe('BillingCalculationService.calculate()', () => {
-    it('calculates grand total correctly', () => {
-        const service = new BillingCalculationService();
-        const result = service.calculate(mockGenerationData);
-        expect(result.grandTotal).toBe(expectedTotal);
+describe('isThaiQrPayload', () => {
+    it('rejects a QR payload that is not a Thai QR (e.g. a URL)', () => {
+        expect(isThaiQrPayload('https://example.com/pay')).toBe(false);
     });
 });
 ```
@@ -940,17 +959,17 @@ Mock orchestrator และ logger เพื่อตรวจว่า usecase 
 
 ```ts
 import {describe, it, expect, vi} from 'vitest';
-import {RoomCreateUseCase} from './roomCreate.usecase';
+import {PaymentMethodCreateUseCase} from './paymentMethodCreate.usecase';
 import {WinstonLogger} from '@/server/logger/infrastructure/winston/winston.logger';
 
 const mockOrchestrator = {execute: vi.fn()};
 const mockLogger = {info: vi.fn(), error: vi.fn(), warn: vi.fn()} as unknown as WinstonLogger;
 
-describe('RoomCreateUseCase', () => {
+describe('PaymentMethodCreateUseCase', () => {
     it('re-throws error from orchestrator', async () => {
         mockOrchestrator.execute.mockRejectedValueOnce(new Error('db error'));
-        const useCase = new RoomCreateUseCase(mockOrchestrator as any, mockLogger);
-        await expect(useCase.handle({name: 'A101', workSpaceId: 'ws1'}))
+        const useCase = new PaymentMethodCreateUseCase(mockOrchestrator as any, mockLogger);
+        await expect(useCase.handle(baseCommand))
             .rejects.toThrow('db error');
     });
 });
@@ -1004,15 +1023,15 @@ describe.skipIf(!process.env.DATABASE_URL)('MemberShipPrismaRepository (DB)', ()
 ใช้ `@testing-library/react` + `jsdom`:
 
 ```ts
-// app/rooms/components/RoomForm.spec.tsx
+// components/<feature>/XxxForm.spec.tsx (ตัวอย่างกลาง — ของจริงดู components/settings/forced-setup-checklist.spec.tsx)
 import {describe, it, expect, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import '@testing-library/jest-dom';
-import {RoomForm} from './RoomForm';
+import {XxxForm} from './XxxForm';
 
-describe('RoomForm', () => {
+describe('XxxForm', () => {
     it('shows validation error when name is empty', async () => {
-        render(<RoomForm onSubmit = {vi.fn()}
+        render(<XxxForm onSubmit = {vi.fn()}
         />);
         fireEvent.click(screen.getByRole('button', {name: /save/i}));
         expect(await screen.findByText(/required/i)).toBeInTheDocument();
@@ -1029,9 +1048,9 @@ describe('RoomForm', () => {
 
 **ตำแหน่งไฟล์:** `e2e/<feature>/<feature>.e2e-spec.ts` — **ต้องลงท้าย `.e2e-spec.ts`** (Playwright รันเฉพาะชื่อนี้ ส่วน `e2e/**/*.spec.ts` เป็น unit
 test ของ Vitest เช่น `e2e/support/*.spec.ts` — Playwright test ที่ตั้งชื่อ `.spec.ts` จะไปพังใน `pnpm test`) — ดูตัวอย่างจริง
-`e2e/meter-record/meterRecord.e2e-spec.ts`, `e2e/billing/billing.e2e-spec.ts`
+`e2e/settings/profile.e2e-spec.ts`, `e2e/plan-purchase/planPurchase.e2e-spec.ts`
 
-- ใช้ DB dev จริง (เขียนข้อมูลจริง) — spec ที่ต้องเริ่มจากข้อมูลว่างใช้ workspace แยก + reset ของตัวเอง (pattern `e2e/support/billingWorkspace.ts`)
+- ใช้ DB dev จริง (เขียนข้อมูลจริง) — spec ที่ต้องเริ่มจากข้อมูลว่างใช้ workspace แยก + reset ของตัวเอง (pattern `e2e/support/replicasWorkspace.ts`)
 - warm `pnpm dev` ก่อนรัน `pnpm test:e2e` (DB dev ช้า — หน้าแรกที่ compile อาจเกิน timeout)
 
 ### สรุปตำแหน่งไฟล์ test

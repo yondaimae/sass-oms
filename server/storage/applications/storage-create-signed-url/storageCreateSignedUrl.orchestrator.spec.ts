@@ -23,13 +23,13 @@ describe('StorageCreateSignedUrlOrchestrator', () => {
 
     it('delegates to repository.createSignedUrl with the same arguments', async () => {
         vi.mocked(repo.createSignedUrl).mockResolvedValueOnce('https://signed.example/x');
-        await orchestrator.execute('slips/a.png', 'slips', 3600);
-        expect(repo.createSignedUrl).toHaveBeenCalledWith('slips/a.png', 'slips', 3600);
+        await orchestrator.execute('slips/a.png', 'platFormSlip', 3600);
+        expect(repo.createSignedUrl).toHaveBeenCalledWith('slips/a.png', 'platFormSlip', 3600);
     });
 
     it('returns whatever the repository returns', async () => {
         vi.mocked(repo.createSignedUrl).mockResolvedValueOnce('https://signed.example/x');
-        const result = await orchestrator.execute('slips/a.png', 'slips', 3600);
+        const result = await orchestrator.execute('slips/a.png', 'platFormSlip', 3600);
         expect(result).toBe('https://signed.example/x');
     });
 

@@ -9,7 +9,6 @@ export interface DataScript {
 
 export const DATA_SCRIPTS = {
     "backfill-pii": {file: "scripts/backfill-encrypt-remaining-pii.ts", requires: ["PROFILE_PII_ENCRYPTION_KEY"]},
-    "update-plan-prices": {file: "prisma/update-plan-prices-2026-11.ts", requires: []},
     "seed-paid-plans": {file: "prisma/seed-paid-plans.ts", requires: []},
 } satisfies Record<string, DataScript>;
 

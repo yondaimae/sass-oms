@@ -5,7 +5,7 @@ import path from 'path';
 import {fileURLToPath} from 'url';
 
 // พิสูจน์ create-slip-reader.sql กับ schema storage แบบเดียวกับ Supabase (objects/buckets เปิด RLS, Storage API ต่อเป็น authenticator
-// แล้ว `set role` ตาม role ใน JWT): slip_reader อ่านได้เฉพาะ slips + platFormSlip เขียน/ลบไม่ได้ แม้มี policy `to public` ของ bucket อื่นค้างอยู่
+// แล้ว `set role` ตาม role ใน JWT): slip_reader อ่านได้เฉพาะ platFormSlip (S2b — slips ของหอถูกถอดออก) เขียน/ลบไม่ได้ แม้มี policy `to public` ของ bucket อื่นค้างอยู่
 // ตัว Storage API จริง (S3 + session token) ตรวจบน staging ด้วย slips-probe.sh — docs/feature/ops/slip-files-backup.md
 // รัน: pnpm test:backup
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -58,23 +58,23 @@ afterAll(() => {
     spawnSync('docker', ['rm', '-f', '-v', PG]);
 });
 
-describe('create-slip-reader.sql — Rule A: read-only, slips + platFormSlip only (Docker Postgres 17)', () => {
-    it('the Storage connection can switch to slip_reader and sees only the two slip buckets', () => {
+describe('create-slip-reader.sql — Rule A: read-only, platFormSlip only (Docker Postgres 17)', () => {
+    it('the Storage connection can switch to slip_reader and sees only the plan-slip bucket (not the removed dorm slips)', () => {
         const r = asStorage(`select bucket_id || ' ' || count(*) from storage.objects group by bucket_id order by 1;`);
         expect(r.status, r.stderr).toBe(0);
-        expect(r.stdout.trim().split('\n')).toEqual(['platFormSlip 2', 'slips 3']);
+        expect(r.stdout.trim().split('\n')).toEqual(['platFormSlip 2']);
     });
 
-    it('bucket listing shows only the two slip buckets despite a "list all buckets" policy for everyone', () => {
+    it('bucket listing shows only the plan-slip bucket despite a "list all buckets" policy for everyone', () => {
         const r = asStorage(`select id from storage.buckets order by 1;`);
-        expect(r.stdout.trim().split('\n')).toEqual(['platFormSlip', 'slips']);
+        expect(r.stdout.trim().split('\n')).toEqual(['platFormSlip']);
     });
 
     it.each([
-        ['upload into slips', `insert into storage.objects(bucket_id, name) values ('slips', 'x.jpg')`],
+        ['upload into platFormSlip', `insert into storage.objects(bucket_id, name) values ('platFormSlip', 'x.jpg')`],
         ['upload into avatars (public upload policy)', `insert into storage.objects(bucket_id, name) values ('avatars', 'x.jpg')`],
-        ['overwrite a slip', `update storage.objects set name = 'x' where bucket_id = 'slips'`],
-        ['delete a slip', `delete from storage.objects where bucket_id = 'slips'`],
+        ['overwrite a slip', `update storage.objects set name = 'x' where bucket_id = 'platFormSlip'`],
+        ['delete a slip', `delete from storage.objects where bucket_id = 'platFormSlip'`],
         ['empty the table', `truncate storage.objects`],
         ['create a bucket', `insert into storage.buckets(id, name) values ('evil', 'evil')`],
         ['drop the policy', `drop policy "backup: slip_reader reads slip buckets" on storage.objects`],

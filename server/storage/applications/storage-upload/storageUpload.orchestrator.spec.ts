@@ -89,7 +89,7 @@ describe('StorageUploadOrchestrator', () => {
 
     // T6 — docs/fix/storage/storage-upload-folder-allow-list.md
     it('Rule A: rejects an upload whose folder points under another workspace prefix (payments/<other ws>) and writes nothing', async () => {
-        await expect(orchestrator.execute(makeCommand({bucket: 'slips', folder: 'payments/ws-2', workSpaceId: 'ws-1'})))
+        await expect(orchestrator.execute(makeCommand({bucket: 'platFormSlip', folder: 'plan-purchases/ws-2', workSpaceId: 'ws-1'})))
             .rejects.toBeInstanceOf(StorageAccessDeniedError);
         expect(repo.upload).not.toHaveBeenCalled();
     });
@@ -139,10 +139,10 @@ describe('StorageUploadOrchestrator', () => {
     it('Rule C: stores the file with the detected extension and content type, ignoring the client name and type', async () => {
         const file = new File([JPEG], 'invoice.html', {type: 'text/html'});
         vi.mocked(repo.upload).mockResolvedValueOnce(
-            StorageEntity.create({path: 'payments/ws-1/x.jpg', publicUrl: 'https://x/payments/ws-1/x.jpg', bucket: 'slips'}),
+            StorageEntity.create({path: 'plan-purchases/ws-1/x.jpg', publicUrl: 'https://x/plan-purchases/ws-1/x.jpg', bucket: 'platFormSlip'}),
         );
-        await orchestrator.execute(makeCommand({file, bucket: 'slips', folder: 'payments'}));
-        expect(repo.upload).toHaveBeenCalledWith(file, 'slips', 'payments', 'ws-1', {mime: 'image/jpeg', ext: 'jpg'});
+        await orchestrator.execute(makeCommand({file, bucket: 'platFormSlip', folder: 'plan-purchases'}));
+        expect(repo.upload).toHaveBeenCalledWith(file, 'platFormSlip', 'plan-purchases', 'ws-1', {mime: 'image/jpeg', ext: 'jpg'});
     });
 
     it('Rule D: does not upload a file that is not an image', async () => {

@@ -9,7 +9,7 @@ __v0_jsx-dev-runtime.ts
 # Environment variables
 .env*.local
 /.env
-# data-ops (make backup / backfill-pii / update-plan-prices) — ไฟล์ต่อ environment มีของจริง ห้าม commit เฉพาะ .example
+# data-ops (make backup / backfill-pii / seed-paid-plans) — ไฟล์ต่อ environment มีของจริง ห้าม commit เฉพาะ .example
 /.env.*
 !/.env.*.example
 # backup จาก make backup (มีข้อมูลจริง — prod เข้ารหัสด้วย age) ดู docs/deploy/production-runbook.md

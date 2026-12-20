@@ -13,9 +13,9 @@ const hop = (url: string, status: number, replica: string): DocumentHop => ({url
 
 // warm-up ของ Rule R2 (trace 2026-12-12): document สุดท้ายตกที่ web-1 ทุกครั้ง แต่ web-2 ตอบ redirect /settings
 const redirectVisit = (): VisitRecord => ({
-    hops: [hop('/meter-record', 307, 'web-1'), hop('/settings', 307, 'web-2'), hop('/settings/payment-methods', 200, 'web-1')],
+    hops: [hop('/users', 307, 'web-1'), hop('/settings', 307, 'web-2'), hop('/settings/payment-methods', 200, 'web-1')],
 });
-const plainVisit = (replica: string): VisitRecord => ({hops: [hop('/meter-record', 200, replica)]});
+const plainVisit = (replica: string): VisitRecord => ({hops: [hop('/users', 200, replica)]});
 
 describe('Rule A: a visit cannot pass or fail by round-robin luck', () => {
     it('counts every replica in a redirect chain during warm-up', () => {
@@ -68,7 +68,7 @@ describe('Rule B: the check is not weakened, and a failure says what it saw', ()
         const message = missingReplicasMessage('reloads', visits, 'final-document');
         expect(message).toContain('reloads: requests must reach both web-1 and web-2');
         expect(message).toContain('saw web-1');
-        expect(message).toContain('#1 /meter-record 307 web-1 → /settings 307 web-2 → /settings/payment-methods 200 web-1');
+        expect(message).toContain('#1 /users 307 web-1 → /settings 307 web-2 → /settings/payment-methods 200 web-1');
         expect(message).toContain('#2 ');
     });
 });

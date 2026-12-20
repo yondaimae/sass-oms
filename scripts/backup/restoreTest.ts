@@ -366,7 +366,6 @@ export function maskPhone(value: string): string {
 
 export interface PiiSampleRow {
     workspace: string | null;
-    room: string | null;
     firstName: string | null;
     lastName: string | null;
     phone: string | null;
@@ -388,7 +387,7 @@ export function piiSampleLines(rows: PiiSampleRow[], mode: PiiShowMode, isEncryp
     return rows.map((r, i) => {
         const name = [open(r.firstName), open(r.lastName)].map((o) => shown(o, maskName)).filter(Boolean).join(" ") || "(no name)";
         const phone = r.phone && isEncrypted(r.phone) ? `  phone ${shown(open(r.phone), maskPhone)}` : "";
-        return `  ${i + 1}) workspace ${r.workspace ?? "-"}  room ${r.room ?? "-"}  name ${name}${phone}`;
+        return `  ${i + 1}) workspace ${r.workspace ?? "-"}  name ${name}${phone}`;
     });
 }
 

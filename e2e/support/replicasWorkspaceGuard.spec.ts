@@ -16,7 +16,7 @@ describe('assertResettableReplicasWorkspace', () => {
     });
 
     it('refuses a workspace with any other name (including the billing E2E workspace)', () => {
-        for (const name of ['E2E Dorm', 'E2E Billing', 'e2e replicas']) {
+        for (const name of ['E2E Shop', 'E2E Second Shop', 'e2e replicas']) {
             expect(() => assertResettableReplicasWorkspace({...valid, workspace: {...workspace, name}}), name).toThrow();
         }
     });

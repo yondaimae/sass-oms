@@ -18,7 +18,7 @@ describe('storage bucket allow-list', () => {
     });
 
     it('keeps the existing buckets working', async () => {
-        for (const bucket of ['slips', 'workspace', 'avatars']) {
+        for (const bucket of ['platFormSlip', 'workspace', 'avatars']) {
             const upload = await storageUploadSchema.safeParseAsync({file: file(), bucket, folder: 'x'});
             expect(upload.success).toBe(true);
         }
@@ -27,7 +27,7 @@ describe('storage bucket allow-list', () => {
 
 describe('storage upload folder', () => {
     it('Rule E: rejects an upload without a folder instead of defaulting to an unlisted folder', async () => {
-        const upload = await storageUploadSchema.safeParseAsync({file: file(), bucket: 'slips'});
+        const upload = await storageUploadSchema.safeParseAsync({file: file(), bucket: 'platFormSlip'});
         expect(upload.success).toBe(false);
     });
 });

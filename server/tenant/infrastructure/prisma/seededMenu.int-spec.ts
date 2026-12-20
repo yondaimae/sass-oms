@@ -1,0 +1,38 @@
+import {describe, it, expect, afterAll} from 'vitest';
+import {prisma} from '@/server/share/libs/prisma';
+import {MenuPrismaRepository} from './menu.prisma.repository';
+
+// S2b Rule A/B — เมนู/feature/แผนของร้านใน DB dev "หลังรัน pnpm seed" (อ่านอย่างเดียว ไม่เขียนแถวใด)
+// ดู docs/feature/bakery/S2b-schema-baseline-seed.md — ต้องรัน runbook ข้อ 6 (ล้างฐาน → migrate → seed) ก่อน
+const PLAN_IDS = ['Basic', 'FreeTrial', 'Growth', 'Pro', 'Reference', 'Starter'];
+const DORM = ['room', 'meter', 'billing', 'dashboard'];
+
+describe.skipIf(!process.env.DATABASE_URL)('seeded menus and features (DB)', () => {
+    afterAll(() => prisma.$disconnect());
+
+    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน และ เจ้าหน้าที่', async () => {
+        const menus = await new MenuPrismaRepository(prisma).list();
+        const byId = new Map(menus.map((menu) => [menu.id, menu]));
+        expect(menus.map((menu) => ({
+            title: menu.title, url: menu.url, featureKey: menu.featureKey,
+            parentUrl: menu.parentId ? byId.get(menu.parentId)?.url ?? null : null,
+        })).sort((a, b) => a.url.localeCompare(b.url))).toEqual([
+            {title: 'ตั้งค่าร้าน', url: '/settings', featureKey: 'setting_management', parentUrl: null},
+            {title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentUrl: '/settings'},
+            {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management', parentUrl: null},
+        ]);
+    });
+
+    it('Rule A: ไม่มี feature ของห้อง มิเตอร์ บิล หรือ dashboard ในฐานหลัง seed', async () => {
+        const features = await prisma.feature.findMany({select: {key: true}});
+        expect(features.map((f) => f.key).filter((key) => DORM.some((word) => key.includes(word)))).toEqual([]);
+    });
+
+    it('Rule B: ทุกแถว Menu ชี้ featureKey ที่มี PlanFeature ครบทุกแผน', async () => {
+        const menus = await prisma.menu.findMany({where: {deletedAt: null}, select: {url: true, featureKey: true}});
+        for (const menu of menus) {
+            const rows = await prisma.planFeature.findMany({where: {featureKey: menu.featureKey!, deletedAt: null}, select: {planId: true}});
+            expect(rows.map((row) => row.planId).sort(), menu.url).toEqual(PLAN_IDS);
+        }
+    });
+});

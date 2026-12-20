@@ -12,9 +12,6 @@ const hasCompletedProfile = vi.fn();
 vi.mock('@/server/billing/infrastructure/prisma/paymentMethod.prisma.repository', () => ({
     PaymentMethodPrismaRepository: class {countEverByWorkSpaceId = paymentMethodCount; countActiveByWorkSpaceId = paymentMethodCount},
 }));
-vi.mock('@/server/billing/infrastructure/prisma/paymentSetupSetting.prisma.repository', () => ({
-    PaymentSetupSettingPrismaRepository: class {isSkipped = async () => false},
-}));
 vi.mock('@/server/tenant/di/workSpacePublic.container', () => ({workSpacePublicService: () => ({hasCompletedProfile})}));
 
 import {onboardingChecklistContainer} from './onboardingChecklist.container';
@@ -53,7 +50,6 @@ describe('onboardingChecklistContainer', () => {
         expect(result).toEqual({
             hasWorkSpaceProfile: true,
             hasPaymentMethod: false,
-            paymentSetupSkipped: false,
             hasActivePaymentMethod: false,
         });
     });

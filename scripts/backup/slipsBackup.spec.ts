@@ -6,7 +6,7 @@ import {tmpdir} from 'os';
 import path from 'path';
 import {fileURLToPath} from 'url';
 
-// docs/feature/ops/slip-files-backup.md — backup ไฟล์สลิป (slips + platFormSlip) ด้วย token อ่านอย่างเดียว:
+// docs/feature/ops/slip-files-backup.md — backup ไฟล์สลิป (platFormSlip) ด้วย token อ่านอย่างเดียว:
 // token ต้องเป็น role slip_reader (Rule E), หมดอายุต้องไม่เงียบ (Rule F), ผลของ 2 job ตัดสินแจ้งเตือนถูก (Rule G)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TOKEN = path.join(ROOT, 'scripts/backup/slips-token.sh');

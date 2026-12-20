@@ -58,7 +58,7 @@ function fixtureSql(): string {
         }),
         `create table users."Profile"(id text primary key, "firstName" text, "lastName" text, phone text, amt numeric(12,4), j jsonb, "createdAt" timestamptz default now());`,
         `insert into users."Profile"(id, "firstName", amt, j) select 'p'||g, 'name'||g, g/3.0, jsonb_build_object('g', g) from generate_series(1,40) g;`,
-        // PII: 3 คนแรกเข้ารหัส (ที่เหลือ plaintext เหมือน DB ที่ยังไม่ backfill ครบ) + workspace/สมาชิก/ห้อง สำหรับตัวอย่าง SHOW_PII
+        // PII: 3 คนแรกเข้ารหัส (ที่เหลือ plaintext เหมือน DB ที่ยังไม่ backfill ครบ) + workspace/สมาชิก สำหรับตัวอย่าง SHOW_PII (ตาราง rooms ยังอยู่ใน fixture แทน backup เก่าของ Dorm — query ตัวอย่างไม่อ่านแล้ว)
         ...PEOPLE.map((p, i) => `update users."Profile" set "firstName" = ${sqlText(encryptPII(p.first))}, "lastName" = ${sqlText(encryptPII(p.last))}, phone = ${sqlText(encryptPII(p.phone))} where id = 'p${i + 1}';`),
         `alter table tenant."WorkSpaces" add column address text, add column mobile text, add column phone text, add column "deletedAt" timestamptz;`,
         `alter table users."Membership" add column "profileId" text, add column "workspaceId" text, add column "deletedAt" timestamptz;`,
@@ -201,20 +201,20 @@ const filesUnder = (dir: string): string[] => readdirSync(dir).flatMap((name) =>
 describe('make restore-test SHOW_PII=1 (Docker fixture)', () => {
     const showPii = (env: Record<string, string>) => restore({PII: '1', SHOW_PII: '1', RESTORE_TEST_PII_ENV_DIR: piiEnvDir, ...env});
 
-    it('staging backup: prints workspace, room and the full decrypted name and phone', () => {
+    it('staging backup: prints workspace and the full decrypted name and phone (S2b — no room column)', () => {
         const {status, out} = showPii({FILE: path.join(work, 'staging')});
         expect(out).toMatch(/PASS|WARN/);
         expect(out).toContain('Decrypted samples (staging — full value');
-        expect(out).toContain('1) workspace n1  room A101  name สมชาย ใจดี  phone 0812345671');
-        expect(out).toContain('3) workspace n3  room A103  name Johnathan Smith  phone 0812345673');
+        expect(out).toContain('1) workspace n1  name สมชาย ใจดี  phone 0812345671');
+        expect(out).toContain('3) workspace n3  name Johnathan Smith  phone 0812345673');
         expect(status).toBe(0);
     });
 
     it('prod backup: masks names to first/last character and phones to the last 3 digits', () => {
         const {status, out} = showPii({});
         expect(out).toContain('Decrypted samples (prod — masked');
-        expect(out).toContain('1) workspace n1  room A101  name ส***ย ใ*ดี  phone *******671');
-        expect(out).toContain('3) workspace n3  room A103  name J*******n S***h  phone *******673');
+        expect(out).toContain('1) workspace n1  name ส***ย ใ*ดี  phone *******671');
+        expect(out).toContain('3) workspace n3  name J*******n S***h  phone *******673');
         for (const secret of SECRETS) expect(out).not.toContain(secret);
         expect(status).toBe(0);
     });

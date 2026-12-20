@@ -47,7 +47,7 @@ describe.skipIf(!process.env.DATABASE_URL)('StorageObjectPrismaRepository (DB)',
             await repo.record({path: `${bucket}/slip.png`, bucket, scopeId: 'ws-itest', actorId: 'actor-itest', sha256: SHA, size: 10, mimeType: 'image/png'});
 
             expect(await repo.findByPath(`${bucket}/slip.png`, bucket)).toMatchObject({sha256: SHA, scopeId: 'ws-itest', claimedAt: null});
-            expect(await repo.findByPath(`${bucket}/slip.png`, 'slips')).toBeNull();
+            expect(await repo.findByPath(`${bucket}/slip.png`, 'platFormSlip')).toBeNull();
         });
     });
 

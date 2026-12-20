@@ -8,7 +8,6 @@ import ForcedSetupChecklist from './forced-setup-checklist';
 const makeChecklist = (overrides: Partial<Record<string, boolean>> = {}) => ({
     hasWorkSpaceProfile: false,
     hasPaymentMethod: false,
-    paymentSetupSkipped: false,
     hasActivePaymentMethod: false,
     ...overrides,
 });

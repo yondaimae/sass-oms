@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backup ไฟล์สลิป (bucket slips + platFormSlip) ด้วย token อ่านอย่างเดียว — ใช้โดย job slips ใน .github/workflows/backup-database.yml
+# backup ไฟล์สลิป (bucket platFormSlip) ด้วย token อ่านอย่างเดียว — ใช้โดย job slips ใน .github/workflows/backup-database.yml
 #
 #   SLIPS_READ_TOKEN=… SLIPS_ANON_KEY=… SLIPS_S3_REGION=… [SOURCE_ENV=production] scripts/backup/backup-slips.sh <out-dir>
 #

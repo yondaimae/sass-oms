@@ -10,7 +10,6 @@ vi.mock('@/hooks/useRequirePermission', () => ({useRequirePermission: vi.fn()}))
 vi.mock('next/navigation', () => ({useRouter: () => ({push: vi.fn(), refresh: vi.fn()})}));
 vi.mock('@/server/billing/infrastructure/actions/paymentMethodList.action', () => ({paymentMethodListAction: vi.fn()}));
 vi.mock('@/server/billing/infrastructure/actions/paymentMethodDelete.action', () => ({paymentMethodDeleteAction: vi.fn()}));
-vi.mock('@/server/billing/infrastructure/actions/paymentSetupSkip.action', () => ({paymentSetupSkipAction: vi.fn()}));
 vi.mock('@/components/payment-method/form', () => ({default: () => null}));
 vi.mock('sonner', () => ({toast: Object.assign(vi.fn(), {success: vi.fn(), error: vi.fn()})}));
 

@@ -377,9 +377,9 @@ describe('SHOW_PII — decrypted samples for the owner to eyeball', () => {
         return v.slice(4, -1);
     };
     const rows = [
-        {workspace: 'หอสุขใจ', room: 'A101', firstName: enc('สมชาย'), lastName: enc('ใจดี'), phone: enc('081-234-5678')},
-        {workspace: 'Dorm B', room: null, firstName: 'plain', lastName: null, phone: '0899999999'},
-        {workspace: 'Dorm C', room: 'C3', firstName: enc('broken'), lastName: enc('Li'), phone: null},
+        {workspace: 'ร้านใจฟู', firstName: enc('สมชาย'), lastName: enc('ใจดี'), phone: enc('081-234-5678')},
+        {workspace: 'Shop B', firstName: 'plain', lastName: null, phone: '0899999999'},
+        {workspace: 'Shop C', firstName: enc('broken'), lastName: enc('Li'), phone: null},
     ];
 
     it('prod masks names to first and last character, e.g. ส***ย (Thai vowels stay with their consonant)', () => {
@@ -399,20 +399,20 @@ describe('SHOW_PII — decrypted samples for the owner to eyeball', () => {
 
     it('prod backups print masked values; the full value never appears', () => {
         const out = piiSampleLines(rows, piiShowMode('prod'), isEnc, dec).join('\n');
-        expect(out).toContain('workspace หอสุขใจ  room A101  name ส***ย ใ*ดี  phone *******678');
+        expect(out).toContain('workspace ร้านใจฟู  name ส***ย ใ*ดี  phone *******678');
         for (const secret of ['สมชาย', 'ใจดี', '5678', '234']) expect(out).not.toContain(secret);
     });
 
     it('staging and dev backups print the full decrypted value', () => {
         for (const env of ['staging', 'dev']) {
-            expect(piiSampleLines(rows, piiShowMode(env), isEnc, dec)[0]).toBe('  1) workspace หอสุขใจ  room A101  name สมชาย ใจดี  phone 081-234-5678');
+            expect(piiSampleLines(rows, piiShowMode(env), isEnc, dec)[0]).toBe('  1) workspace ร้านใจฟู  name สมชาย ใจดี  phone 081-234-5678');
         }
     });
 
     it('never prints a plaintext (unencrypted) name or phone, and marks values that do not decrypt', () => {
         const [, plain, broken] = piiSampleLines(rows, 'full', isEnc, dec);
-        expect(plain).toBe('  2) workspace Dorm B  room -  name (not encrypted)');
-        expect(broken).toBe('  3) workspace Dorm C  room C3  name (cannot decrypt) Li');
+        expect(plain).toBe('  2) workspace Shop B  name (not encrypted)');
+        expect(broken).toBe('  3) workspace Shop C  name (cannot decrypt) Li');
     });
 
     it('refuses when the backup environment is unknown', () => {

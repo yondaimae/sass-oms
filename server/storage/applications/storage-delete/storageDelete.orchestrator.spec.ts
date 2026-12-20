@@ -64,7 +64,7 @@ describe('StorageDeleteOrchestrator', () => {
     });
 
     it('rejects when no workSpaceId is present in context for a workspace-scoped bucket', async () => {
-        const command = {path: 'slips/ws-1/slip.png', bucket: 'slips'};
+        const command = {path: 'slips/ws-1/slip.png', bucket: 'platFormSlip'};
 
         await expect(orchestrator.execute(command)).rejects.toBeInstanceOf(StorageAccessDeniedError);
         expect(repo.delete).not.toHaveBeenCalled();
@@ -102,8 +102,8 @@ describe('StorageDeleteOrchestrator', () => {
     // domain ผู้เรียก (ผ่าน Public Service) ลบสลิปใน scope ของตัวเองได้ — ไม่มี action กลางให้ client ลบตรงแล้ว ดู
     // docs/fix/storage/storage-action-permission.md
     it('deletes an in-scope slip (domain cleanup through the Public Service)', async () => {
-        await orchestrator.execute({path: 'payments/ws-MINE/slip.png', bucket: 'slips', workSpaceId: 'ws-MINE'});
-        expect(repo.delete).toHaveBeenCalledWith('payments/ws-MINE/slip.png', 'slips');
+        await orchestrator.execute({path: 'plan-purchases/ws-MINE/slip.png', bucket: 'platFormSlip', workSpaceId: 'ws-MINE'});
+        expect(repo.delete).toHaveBeenCalledWith('plan-purchases/ws-MINE/slip.png', 'platFormSlip');
     });
 
     // A6 — ไฟล์ที่ลบแล้วไม่ค้างอยู่ในบันทึก (ไม่นับเป็นไฟล์ค้างให้ job เก็บกวาดอีก) docs/fix/security/slip-upload-abuse.md

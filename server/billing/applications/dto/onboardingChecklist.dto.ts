@@ -2,10 +2,9 @@
 // B2/B3 จะเพิ่ม hasProduct/hasPackType
 export interface IResponseOnboardingChecklistStatus {
     hasWorkSpaceProfile: boolean;
-    // ข้อมูลประกอบ ไม่ใช้ตัดสินว่าตั้งค่าครบ: เคยมีช่องทางชำระ (รวมที่ลบแล้ว) หรือข้ามไว้ (K9-1 ดู docs/keen/k9-onboarding-skip-payment-plan.md)
+    // ข้อมูลประกอบ ไม่ใช้ตัดสินว่าตั้งค่าครบ: เคยมีช่องทางชำระ (รวมที่ลบแล้ว) / มีช่องทางที่ใช้งานอยู่
+    // S2b ลบขั้น "ข้ามช่องทางชำระ" (paymentSetupSkipped) ของหอ — docs/feature/bakery/S2b-schema-baseline-seed.md
     hasPaymentMethod: boolean;
-    // ข้อมูลประกอบ: ข้ามขั้นช่องทางชำระไว้ / มีช่องทางที่ใช้งานอยู่
-    paymentSetupSkipped: boolean;
     hasActivePaymentMethod: boolean;
 }
 
