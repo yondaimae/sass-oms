@@ -5,7 +5,8 @@ import {findClientWorkspaceSources} from './billingWorkspaceSource';
 
 // phase 5a — FK/connect ไป WorkSpaces ถูกถอด การันตีว่า workspace ของแถว billing ถูกต้องจึงเหลือที่ "workSpaceId มาจาก
 // getAuthorizedActionContext() เสมอ ไม่มาจาก client" — test นี้คุมกติกานั้น ดู docs/fix/architecture/phase5a-billing-workspace-boundary.md
-const ACTIONS_DIR = 'server/billing/infrastructure/actions';
+// B2 — catalog ไม่มี FK ไป WorkSpaces เช่นกัน (docs/feature/bakery/B2-products-attributes.md) จึงใช้กติกาเดียวกัน
+const ACTION_DIRS = ['server/billing/infrastructure/actions', 'server/catalog/infrastructure/actions'];
 
 describe('findClientWorkspaceSources', () => {
     it('flags an action that does not authorize through getAuthorizedActionContext', () => {
@@ -33,12 +34,12 @@ describe('findClientWorkspaceSources', () => {
     });
 });
 
-describe('billing actions', () => {
-    it('Rule C: every billing action takes workSpaceId from the authorized context, never from the command', () => {
-        const files = fs.readdirSync(ACTIONS_DIR).filter((f) => f.endsWith('.action.ts'));
+describe('billing and catalog actions', () => {
+    it.each(ACTION_DIRS)('Rule C: every action in %s takes workSpaceId from the authorized context, never from the command', (dir) => {
+        const files = fs.readdirSync(dir).filter((f) => f.endsWith('.action.ts'));
         expect(files.length).toBeGreaterThan(0);
         const violations = files.flatMap((f) =>
-            findClientWorkspaceSources(f, fs.readFileSync(path.join(ACTIONS_DIR, f), 'utf8')));
+            findClientWorkspaceSources(f, fs.readFileSync(path.join(dir, f), 'utf8')));
         expect(violations).toEqual([]);
     });
 });

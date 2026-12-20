@@ -44,4 +44,7 @@ export const validate = {
     invalidHttpsUrl: 'ลิงก์ต้องขึ้นต้นด้วย https://',
     invalidThaiQr: 'QR นี้ไม่ใช่ QR รับเงินของธนาคาร (Thai QR)',
     qrNotFound: 'ไม่พบ QR Code ในรูป — ลองใช้รูปที่เห็น QR ชัดเจน (PNG/JPG)',
+    nameMaxLength: 'ชื่อยาวได้ไม่เกิน 100 ตัวอักษร',
+    priceMaxTwoDecimals: 'ราคาทศนิยมได้ไม่เกิน 2 ตำแหน่ง',
+    priceTooHigh: 'ราคาสูงเกินไป (ไม่เกิน 99,999,999.99 บาท)',
 };

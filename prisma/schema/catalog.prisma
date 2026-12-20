@@ -1,0 +1,44 @@
+// B2 — สินค้า (แป้ง) + ตัวเลือก (ไส้) ของร้าน — docs/feature/bakery/B2-products-attributes.md
+// B3 จะเพิ่ม pack type / preset ใน domain เดียวกัน
+// workSpaceId เป็น scalar + index เท่านั้น ไม่มี @relation ไป WorkSpaces (ไม่ join ข้าม domain) — ค่ามาจาก getAuthorizedActionContext() เสมอ
+// ชื่อห้ามซ้ำ (ไม่สนตัวพิมพ์ · เฉพาะแถวที่ไม่ถูกลบ) = partial unique index บน lower("name") ที่เขียนมือใน migration
+// 20261220130000_bakery_b2_catalog (ลงรายการใน architecture/baselineMigration.ts) — ห้ามเพิ่ม @@unique ที่นี่ (ชื่อที่ลบแล้วจะใช้ใหม่ไม่ได้)
+
+// แป้ง — ลบ = soft delete (deletedAt) · ปิด (isActive=false) = ยังอยู่แต่ไม่ให้เลือกตอนกรอกออเดอร์ใหม่
+model Product {
+  id          String   @id @default(cuid())
+  workSpaceId String
+  name        String
+  price       Decimal? @db.Decimal(10, 2) // ยังไม่ใช้ (ยังไม่มี UI)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0) // ต่อร้าน — ของใหม่ต่อท้ายเสมอ
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  attributes ProductAttribute[]
+
+  @@index([workSpaceId])
+  @@schema("catalog")
+}
+
+// ตัวเลือกของแป้ง (ไส้) — groupName เตรียมต่อเป็น variant อื่นทีหลัง · ลบแป้ง → ไส้ถูก soft delete ตาม
+model ProductAttribute {
+  id          String  @id @default(cuid())
+  workSpaceId String
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  groupName   String  @default("ไส้")
+  name        String
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0) // ต่อแป้ง — ของใหม่ต่อท้ายเสมอ
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([workSpaceId])
+  @@index([productId])
+  @@schema("catalog")
+}

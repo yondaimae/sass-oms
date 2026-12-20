@@ -43,6 +43,9 @@ export const PARTIAL_TABLES = [
 export const WIPE_TABLES = [
     // S2b — ตาราง rooms/meter/billing ของหอถูกลบ (docs/feature/bakery/S2b-schema-baseline-seed.md)
     {model: 'PaymentMethod', schema: 'billing'},
+    // B2 — สินค้า/ไส้ของร้าน (ข้อมูลลูกค้า) — ไส้อ้าง FK ไปแป้ง: TRUNCATE คำสั่งเดียวกันจึงไม่ติด FK (docs/feature/bakery/B2-products-attributes.md)
+    {model: 'ProductAttribute', schema: 'catalog'},
+    {model: 'Product', schema: 'catalog'},
     {model: 'TenantExpiryReminder', schema: 'tenant'},
     {model: 'PlanPurchaseReceipt', schema: 'tenant'},
     {model: 'TenantPlanPurchase', schema: 'tenant'},

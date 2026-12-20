@@ -10,6 +10,8 @@ export const FEATURES: Prisma.FeatureCreateManyInput[] = [
     {key: 'user_management', name: 'User Management', description: 'Can manage user'},
     {key: 'setting_management', name: 'Setting Management', description: 'Can manage setting'},
     {key: 'workspace_management', name: 'Workspace Management', description: 'Can manage workspaces'},
+    // B2 — สินค้า (แป้ง) + ตัวเลือก (ไส้) ของร้าน (docs/feature/bakery/B2-products-attributes.md)
+    {key: 'product_management', name: 'Product Management', description: 'Can manage products and options'},
 ];
 
 interface PaidPlan {

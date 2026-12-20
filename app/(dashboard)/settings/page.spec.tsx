@@ -14,9 +14,12 @@ import {redirect} from 'next/navigation';
 import {onboardingChecklistReadAction} from '@/server/billing/infrastructure/actions/onboardingChecklistRead.action';
 import {permissionListAction} from '@/server/users/infrastructure/actions/permissionList.action';
 
-// S2a — ร้านขนม: หน้าที่บังคับมีแค่ข้อมูลร้าน (docs/feature/bakery/S2a-remove-dorm-business-code.md)
+// S2a — ร้านขนม: หน้าที่บังคับคือข้อมูลร้าน (docs/feature/bakery/S2a-remove-dorm-business-code.md)
+// B2 — + สินค้าและตัวเลือก ต่อจากข้อมูลร้าน (docs/feature/bakery/B2-products-attributes.md)
+const OWNER = ['view_setting', 'view_product'];
 const completeChecklist = {
     hasWorkSpaceProfile: true,
+    hasProduct: true,
     hasPaymentMethod: false,
     hasActivePaymentMethod: false,
 };
@@ -83,6 +86,28 @@ describe('SettingsPage', () => {
     // B1 Rule D — /settings ข้ามหน้าบังคับที่ role เปิดไม่ได้ (เดิม OPERATOR ถูกพาไป /settings/information → access-denied)
     it('Rule D (B1): /settings ไม่ส่ง OPERATOR ไปหน้าบังคับที่ไม่มีสิทธิ์เปิด', async () => {
         vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['change_profile']);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledTimes(1);
+        expect(redirect).toHaveBeenCalledWith('/settings/profile');
+    });
+
+    it('Rule E (B2): ร้านที่มีข้อมูลร้านแล้วแต่ยังไม่มีแป้งที่เปิดอยู่ → /settings/products', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasProduct: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(OWNER);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledWith('/settings/products');
+    });
+
+    it('Rule E (B2): ยังไม่มีทั้งข้อมูลร้านและแป้ง → ข้อมูลร้านก่อน', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasWorkSpaceProfile: false, hasProduct: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(OWNER);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledWith('/settings/information');
+    });
+
+    it('Rule E (B2): role ที่ไม่มี view_product ไม่ถูกพาไปหน้าสินค้า', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasProduct: false});
         vi.mocked(permissionListAction).mockResolvedValueOnce(['change_profile']);
         await SettingsPage();
         expect(redirect).toHaveBeenCalledTimes(1);

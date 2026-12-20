@@ -2,6 +2,7 @@ import {WinstonLogger} from "@/server/logger/infrastructure/winston/winston.logg
 import {prisma} from "@/server/share/libs/prisma";
 import {PaymentMethodPrismaRepository} from "@/server/billing/infrastructure/prisma/paymentMethod.prisma.repository";
 import {workSpacePublicService} from "@/server/tenant/di/workSpacePublic.container";
+import {productPublicService} from "@/server/catalog/di/productPublic.container";
 import {
     OnboardingChecklistReadOrchestrator
 } from "@/server/billing/applications/onboarding-checklist-read/onboardingChecklistRead.orchestrator";
@@ -14,6 +15,7 @@ import {
 export const createOnboardingChecklistReader = () => new OnboardingChecklistReadOrchestrator(
     new PaymentMethodPrismaRepository(prisma),
     workSpacePublicService(),
+    productPublicService(), // B2 — hasProduct อ่านสดผ่าน Public Service ของ catalog
 );
 
 export const onboardingChecklistContainer = () => {

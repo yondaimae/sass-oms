@@ -16,6 +16,7 @@ import {
     E2E_LEGACY_PAYMENT_METHOD_LABEL,
     E2E_MAIN_WORKSPACE_NAME,
     E2E_PAYMENT_METHOD,
+    E2E_PRODUCT_NAME,
     E2E_REPLICAS_WORKSPACE_NAME,
     E2E_SECOND_WORKSPACE_NAME,
 } from "./e2eWorkspace.constants";
@@ -76,6 +77,18 @@ async function seedWorkspace(workspace: SeedWorkspace) {
     } else {
         console.log("workspace: unchanged");
     }
+    await seedProduct(workspace.id);
+}
+
+// B2 — checklist บังคับ "มีแป้งที่เปิดอยู่อย่างน้อย 1 อย่าง" (hasProduct) — ไม่มี = ทุกหน้านอก /settings ถูกพาไปตั้งค่า (global-setup ต้องเปิด /users ได้)
+// idempotent: มีแป้งที่เปิดอยู่แล้วไม่สร้างเพิ่ม ดู docs/feature/bakery/B2-products-attributes.md
+async function seedProduct(workSpaceId: string) {
+    if (await prisma.product.count({where: {workSpaceId, isActive: true, deletedAt: null}}) > 0) {
+        console.log("product: exists");
+        return;
+    }
+    await prisma.product.create({data: {workSpaceId, name: E2E_PRODUCT_NAME, sortOrder: 0}});
+    console.log("product: created");
 }
 
 // F5 — seed เขียนตรงเข้า DB ข้าม repository จึงต้องเข้ารหัสเองเหมือนที่ repository ทำ ดู docs/fix/security/encrypt-remaining-pii-f5.md

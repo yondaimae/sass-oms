@@ -6,6 +6,7 @@ import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {Progress} from "@/components/ui/progress";
 import {IResponseOnboardingChecklistStatus} from "@/server/billing/applications/dto/onboardingChecklist.dto";
 import {useDashboardProfile} from "@/components/dashboard/dashboard-profile-context";
+import {REQUIRED_SETTINGS_PAGES} from "@/components/settings/settingsHome";
 
 interface ForcedSetupChecklistProps {
     checklist: IResponseOnboardingChecklistStatus | null;
@@ -14,7 +15,7 @@ interface ForcedSetupChecklistProps {
 interface ChecklistItem {
     label: string;
     href: string;
-    // สิทธิ์ view_* ที่หน้านั้นเรียก useRequirePermission — ต้องตรงกับ REQUIRED_PAGE_PRIORITY ใน app/(dashboard)/settings/page.tsx
+    // สิทธิ์ view_* ที่หน้านั้นเรียก useRequirePermission — มาจาก REQUIRED_SETTINGS_PAGES (รายการเดียวกับ /settings)
     permission: string;
     done: boolean;
 }
@@ -24,11 +25,13 @@ export default function ForcedSetupChecklist({checklist}: ForcedSetupChecklistPr
     // B1 — role ที่เปิดหน้านั้นไม่ได้ (OPERATOR) ไม่เห็นลิงก์ (กดแล้วเด้ง access-denied) เห็นเป็นข้อความรอเจ้าของร้านแทน
     // permission มาจาก context ที่ layout อ่านสดจาก DB (UX เท่านั้น — หน้าเอง gate ด้วย useRequirePermission อยู่แล้ว)
     const {hasPermission} = useDashboardProfile();
-    // S2a — เหลือขั้นที่บังคับของร้านขนม (ข้อมูลร้าน) B2/B3 จะเพิ่มสินค้า/แพ็ก — ข้อความเป็นของร้านแล้วใน B1
-    // docs/feature/bakery/S2a-remove-dorm-business-code.md
-    const items: ChecklistItem[] = [
-        {label: "ข้อมูลร้าน", href: "/settings/information", permission: "view_setting", done: checklist?.hasWorkSpaceProfile ?? false},
-    ];
+    // ขั้นบังคับของร้านขนม: ข้อมูลร้าน · สินค้าและตัวเลือก (B2) — B3 จะเพิ่มแพ็ก (docs/feature/bakery/B2-products-attributes.md)
+    const items: ChecklistItem[] = REQUIRED_SETTINGS_PAGES.map((page) => ({
+        label: page.label,
+        href: page.href,
+        permission: page.permission,
+        done: checklist?.[page.key] ?? false,
+    }));
     const doneCount = items.filter((item) => item.done).length;
     const progressPercent = Math.round((doneCount / items.length) * 100);
 

@@ -11,6 +11,9 @@ export const E2E_SECOND_WORKSPACE_NAME = 'E2E Second Shop';
 // ช่องทางชำระเงินของ workspace E2E — seed ใส่ตรงเข้า DB ข้ามฟอร์ม จึงต้องผ่านกติกาเดียวกับแอป (e2e/support/e2eSeedData.spec.ts)
 // โอนผ่านธนาคารต้องมี qrPayload เป็น Thai QR — ดู docs/fix/logger/digest-noise-not-signed-in-and-e2e-payment.md,
 // docs/fix/billing/payment-method-qr-rules.md
+// B2 — แป้งที่เปิดอยู่ของ workspace ทดสอบ (ขั้นบังคับ hasProduct)
+export const E2E_PRODUCT_NAME = 'E2E แป้ง';
+
 export const E2E_PAYMENT_METHOD = {
     type: 'BANK_TRANSFER' as const,
     label: 'E2E โอนเงิน',

@@ -21,14 +21,17 @@ const featureKeyOf = (permissionKey: string) => PERMISSIONS.find((permission) =>
 const DORM_MARKERS = /room|meter|billing|dashboard/;
 
 describe('seed catalog — เมนูของร้าน (Rule A)', () => {
-    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน และ เจ้าหน้าที่', () => {
+    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก และ เจ้าหน้าที่', () => {
         expect(MENUS.map(({title, url, featureKey}) => ({title, url, featureKey}))).toEqual([
             {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management'},
         ]);
         expect({title: SETTING_MENU.title, url: SETTING_MENU.url, featureKey: SETTING_MENU.featureKey})
             .toEqual({title: 'ตั้งค่าร้าน', url: '/settings', featureKey: 'setting_management'});
         expect(settingMenuChildren('setting-parent').map(({title, url, featureKey, parentId}) => ({title, url, featureKey, parentId})))
-            .toEqual([{title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentId: 'setting-parent'}]);
+            .toEqual([
+                {title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentId: 'setting-parent'},
+                {title: 'สินค้าและตัวเลือก', url: '/settings/products', featureKey: 'product_management', parentId: 'setting-parent'},
+            ]);
     });
 
     it('Rule A: ไม่มีแถวเมนูของหน้าที่ซ่อนจากร้าน (พื้นที่ทำงาน · ช่องทางชำระ · แดชบอร์ด)', () => {
@@ -48,7 +51,7 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
 });
 
 describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR (Rule B)', () => {
-    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user) หลัง seed', () => {
+    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user, product) หลัง seed', () => {
         const owner = permissionsOf(EnumRole.OWNER);
         for (const featureKey of SHOP_FEATURE_KEYS) {
             const keys = PERMISSIONS.filter((permission) => permission.featureKey === featureKey).map((permission) => permission.key);
@@ -56,7 +59,7 @@ describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR
             expect(keys.sort(), featureKey).toEqual([`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
             expect(owner, featureKey).toEqual(expect.arrayContaining(keys));
         }
-        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['setting_management', 'user_management']);
+        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['product_management', 'setting_management', 'user_management']);
     });
 
     it('Rule B: OWNER ยังได้สิทธิ์ของ platform ตามเดิม (ซื้อแผน · พื้นที่ทำงาน · โปรไฟล์)', () => {
@@ -103,5 +106,30 @@ describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR
         const featureKeys = new Set(FEATURES.map((feature) => feature.key));
         expect(ROLE_PERMISSIONS.filter((row) => !permissionKeys.has(row.permissionKey))).toEqual([]);
         expect(PERMISSIONS.filter((permission) => permission.featureKey && !featureKeys.has(permission.featureKey))).toEqual([]);
+    });
+});
+
+// B2 — สินค้าและตัวเลือก (docs/feature/bakery/B2-products-attributes.md Rule F)
+describe('seed catalog — สินค้าและตัวเลือก (Rule F)', () => {
+    it('seed: product_management มี PlanFeature ครบทุกแผน · OWNER ได้ 4 สิทธิ์ · OPERATOR ไม่ได้', () => {
+        expect(FEATURES.map((feature) => feature.key)).toContain('product_management');
+        const planIds = planRows().map((plan) => plan.id).sort();
+        expect(planFeatureRows().filter((row) => row.featureKey === 'product_management').map((row) => row.planId).sort()).toEqual(planIds);
+
+        const productKeys = ['add_product', 'change_product', 'delete_product', 'view_product'];
+        expect(PERMISSIONS.filter((permission) => permission.featureKey === 'product_management').map((permission) => permission.key).sort())
+            .toEqual(productKeys);
+        expect(permissionsOf(EnumRole.OWNER).filter((key) => productKeys.includes(key))).toEqual(productKeys);
+        expect(permissionsOf(EnumRole.OPERATOR).filter((key) => productKeys.includes(key))).toEqual([]);
+        expect(permissionsOf(EnumRole.USER)).toEqual([]);
+    });
+
+    it('เมนูสินค้าและตัวเลือก อยู่ใต้ ตั้งค่าร้าน', () => {
+        const children = settingMenuChildren('setting-parent');
+        const product = children.find((menu) => menu.url === '/settings/products');
+        expect(product).toMatchObject({title: 'สินค้าและตัวเลือก', featureKey: 'product_management', parentId: 'setting-parent', icon: 'cookie'});
+        const information = children.find((menu) => menu.url === '/settings/information')!;
+        expect(product!.number).toBeGreaterThan(information.number);
+        expect(MENUS.map((menu) => menu.url)).not.toContain('/settings/products');
     });
 });

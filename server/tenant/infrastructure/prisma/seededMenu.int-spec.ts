@@ -10,7 +10,8 @@ const DORM = ['room', 'meter', 'billing', 'dashboard'];
 describe.skipIf(!process.env.DATABASE_URL)('seeded menus and features (DB)', () => {
     afterAll(() => prisma.$disconnect());
 
-    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน และ เจ้าหน้าที่', async () => {
+    // B2 — + ตั้งค่าร้าน › สินค้าและตัวเลือก (หลัง seed ใหม่ หรือรัน phase seed seed-bakery-b2-products-menu)
+    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก และ เจ้าหน้าที่', async () => {
         const menus = await new MenuPrismaRepository(prisma).list();
         const byId = new Map(menus.map((menu) => [menu.id, menu]));
         expect(menus.map((menu) => ({
@@ -19,6 +20,7 @@ describe.skipIf(!process.env.DATABASE_URL)('seeded menus and features (DB)', () 
         })).sort((a, b) => a.url.localeCompare(b.url))).toEqual([
             {title: 'ตั้งค่าร้าน', url: '/settings', featureKey: 'setting_management', parentUrl: null},
             {title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentUrl: '/settings'},
+            {title: 'สินค้าและตัวเลือก', url: '/settings/products', featureKey: 'product_management', parentUrl: '/settings'},
             {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management', parentUrl: null},
         ]);
     });

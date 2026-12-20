@@ -15,6 +15,7 @@ const EMPTY_RESULT: Record<string, unknown> = {
     count: 0,
     aggregate: {_sum: {}, _count: 0},
     groupBy: [],
+    updateMany: {count: 0},
 };
 
 export function makeRecordingPrisma() {

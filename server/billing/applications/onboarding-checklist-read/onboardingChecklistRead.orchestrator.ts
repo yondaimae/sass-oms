@@ -1,5 +1,6 @@
 import {IPaymentMethodRepository} from "@/server/billing/domain/repositories/paymentMethod.repository";
 import {IWorkSpaceRepository} from "@/server/billing/domain/contracts/workSpace.repository";
+import {IProductRepository} from "@/server/billing/domain/contracts/product.repository";
 import {IResponseOnboardingChecklistStatus} from "@/server/billing/applications/dto/onboardingChecklist.dto";
 
 // อ่านสดเสมอ ไม่มี cache — ดู docs/fix/cache/onboarding-checklist-stale-across-replicas.md
@@ -8,18 +9,22 @@ export class OnboardingChecklistReadOrchestrator {
     constructor(
         private readonly paymentMethodRepository: IPaymentMethodRepository,
         private readonly workSpaceRepository: IWorkSpaceRepository,
+        // B2 — ProductPublicService ของ catalog (docs/feature/bakery/B2-products-attributes.md)
+        private readonly productRepository: IProductRepository,
     ) {
     }
 
     async execute(workSpaceId: string): Promise<IResponseOnboardingChecklistStatus> {
-        const [everPaymentMethodCount, activePaymentMethodCount, hasWorkSpaceProfile] = await Promise.all([
+        const [everPaymentMethodCount, activePaymentMethodCount, hasWorkSpaceProfile, hasProduct] = await Promise.all([
             this.paymentMethodRepository.countEverByWorkSpaceId(workSpaceId),
             this.paymentMethodRepository.countActiveByWorkSpaceId(workSpaceId),
             this.workSpaceRepository.hasCompletedProfile(workSpaceId),
+            this.productRepository.hasActiveProduct(workSpaceId),
         ]);
 
         return {
             hasWorkSpaceProfile,
+            hasProduct,
             // เคยใส่ช่องทาง (ลบทีหลังไม่ล็อกกลับ) — ข้อมูลประกอบ ไม่บังคับ
             hasPaymentMethod: everPaymentMethodCount > 0,
             hasActivePaymentMethod: activePaymentMethodCount > 0,
