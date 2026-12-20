@@ -13,6 +13,9 @@ export const E2E_SECOND_WORKSPACE_NAME = 'E2E Second Shop';
 // docs/fix/billing/payment-method-qr-rules.md
 // B2 — แป้งที่เปิดอยู่ของ workspace ทดสอบ (ขั้นบังคับ hasProduct)
 export const E2E_PRODUCT_NAME = 'E2E แป้ง';
+// B3 — แพ็กที่เปิดอยู่ของ workspace ทดสอบ (ขั้นบังคับ hasPackType)
+export const E2E_PACK_TYPE_NAME = 'E2E ถุง';
+export const E2E_PACK_TYPE_BALL_COUNT = 10;
 
 export const E2E_PAYMENT_METHOD = {
     type: 'BANK_TRANSFER' as const,

@@ -11,7 +11,9 @@ import {
     FileBarChart2,
     Gauge,
     LayoutDashboard,
+    ListChecks,
     LucideIcon,
+    Package,
     QrCode,
     Receipt,
     Settings,
@@ -41,6 +43,8 @@ const menuIconMap: Record<string, LucideIcon> = {
     'building-2': Building2,
     store: Store, // S2b — เมนู "ข้อมูลร้าน"
     cookie: Cookie, // B2 — เมนู "สินค้าและตัวเลือก"
+    package: Package, // B3 — เมนู "แพ็ก"
+    'list-checks': ListChecks, // B3 — เมนู "สูตร"
 };
 
 export function resolveMenuIcon(icon: string | null): LucideIcon {

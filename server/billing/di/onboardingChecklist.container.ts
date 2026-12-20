@@ -3,6 +3,7 @@ import {prisma} from "@/server/share/libs/prisma";
 import {PaymentMethodPrismaRepository} from "@/server/billing/infrastructure/prisma/paymentMethod.prisma.repository";
 import {workSpacePublicService} from "@/server/tenant/di/workSpacePublic.container";
 import {productPublicService} from "@/server/catalog/di/productPublic.container";
+import {packTypePublicService} from "@/server/catalog/di/packTypePublic.container";
 import {
     OnboardingChecklistReadOrchestrator
 } from "@/server/billing/applications/onboarding-checklist-read/onboardingChecklistRead.orchestrator";
@@ -16,6 +17,7 @@ export const createOnboardingChecklistReader = () => new OnboardingChecklistRead
     new PaymentMethodPrismaRepository(prisma),
     workSpacePublicService(),
     productPublicService(), // B2 — hasProduct อ่านสดผ่าน Public Service ของ catalog
+    packTypePublicService(), // B3 — hasPackType อ่านสดผ่าน Public Service ของ catalog
 );
 
 export const onboardingChecklistContainer = () => {

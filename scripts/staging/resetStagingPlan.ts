@@ -44,6 +44,10 @@ export const WIPE_TABLES = [
     // S2b — ตาราง rooms/meter/billing ของหอถูกลบ (docs/feature/bakery/S2b-schema-baseline-seed.md)
     {model: 'PaymentMethod', schema: 'billing'},
     // B2 — สินค้า/ไส้ของร้าน (ข้อมูลลูกค้า) — ไส้อ้าง FK ไปแป้ง: TRUNCATE คำสั่งเดียวกันจึงไม่ติด FK (docs/feature/bakery/B2-products-attributes.md)
+    // B3 — แพ็ก/สูตร/รายการในสูตรของร้าน — อ้าง FK ไปแป้ง/ไส้/แพ็ก: อยู่ใน TRUNCATE คำสั่งเดียวกัน (docs/feature/bakery/B3-pack-types-presets.md)
+    {model: 'PresetItem', schema: 'catalog'},
+    {model: 'Preset', schema: 'catalog'},
+    {model: 'PackType', schema: 'catalog'},
     {model: 'ProductAttribute', schema: 'catalog'},
     {model: 'Product', schema: 'catalog'},
     {model: 'TenantExpiryReminder', schema: 'tenant'},

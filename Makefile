@@ -114,6 +114,10 @@ activate-bakery-shop:
 seed-bakery-b2-products-menu:
 	@$(DATA_OPS) run seed-bakery-b2-products-menu --env "$(ENV)" $(DATA_OPS_APPLY)
 
+# B3 — เพิ่มชุดเมนู/สิทธิ์ "แพ็ก" + "สูตร" ให้ฐานที่ seed แล้ว (idempotent) — docs/feature/bakery/B3-pack-types-presets.md
+seed-bakery-b3-packs-presets-menu:
+	@$(DATA_OPS) run seed-bakery-b3-packs-presets-menu --env "$(ENV)" $(DATA_OPS_APPLY)
+
 # ทดลอง restore backup ที่เข้ารหัสเข้า Postgres ทิ้งได้ในเครื่อง แล้วตรวจจำนวนแถว/checksum/migration/ตารางหลัก — ดู docs/ops/backup-restore.md
 #   make restore-test                                                          ถามทีละข้อ
 #   make restore-test FILE=<dir|.tar.age> KEY_FILE=<key> PII=0|1 KEEP=0|1 YES=1 [VERSION=v<x.y.z>] [SHOW_PII=0|1]   ไม่ถาม
@@ -127,4 +131,4 @@ remove-restore-test:
 	$(call check_vars,remove-restore-test,)
 	@scripts/backup/remove-restore-test.sh
 
-.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop seed-bakery-b2-products-menu
+.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop seed-bakery-b2-products-menu seed-bakery-b3-packs-presets-menu

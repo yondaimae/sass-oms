@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {MessageKeyMap} from '@/messages';
-import {ProductAttributeCreateSchema, ProductCreateSchema, ProductUpdateSchema} from './product.dto';
+import {ProductAttributeCreateSchema, ProductAttributeUpdateSchema, ProductCreateSchema, ProductUpdateSchema} from './product.dto';
 
 // B2 Rule A — ชื่อ (กติกา 1) · มติข้อ 2 — ราคา optional
 const messageAt = (result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }, path: string) =>
@@ -20,8 +20,12 @@ describe('product DTO', () => {
         expect(ProductAttributeCreateSchema.parse({workSpaceId: 'ws-1', productId: 'p-1', name: ' ดาร์กช็อก '}).name).toBe('ดาร์กช็อก');
     });
 
-    it('ไส้ไม่ระบุกลุ่ม = กลุ่ม "ไส้"', () => {
-        expect(ProductAttributeCreateSchema.parse({workSpaceId: 'ws-1', productId: 'p-1', name: 'ลูกเกด'}).groupName).toBe('ไส้');
+    // B3 Rule G — groupName ไม่อยู่ใน DTO แล้ว (server ใส่ "ไส้" เอง) · client ส่งมาก็ถูกตัดทิ้ง
+    it('Rule G: สร้าง/แก้ไส้ client ส่ง groupName มาก็ไม่ใช้', () => {
+        const created = ProductAttributeCreateSchema.parse({workSpaceId: 'ws-1', productId: 'p-1', name: 'ลูกเกด', groupName: 'ขนาด'});
+        expect(created).toEqual({workSpaceId: 'ws-1', productId: 'p-1', name: 'ลูกเกด'});
+        const updated = ProductAttributeUpdateSchema.parse({workSpaceId: 'ws-1', id: 'a-1', name: 'ลูกเกด', groupName: 'ขนาด'});
+        expect(updated).toEqual({workSpaceId: 'ws-1', id: 'a-1', name: 'ลูกเกด'});
     });
 
     it('ราคา: ไม่ส่ง/null/"" = ไม่มีราคา · มากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง', () => {

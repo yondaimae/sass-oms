@@ -1,13 +1,12 @@
 import {z} from "zod";
 import {MessageKeyMap} from "@/messages";
-import {DEFAULT_ATTRIBUTE_GROUP} from "@/server/catalog/domain/entities/productAttribute.entity";
 
 // B2 — สินค้า (แป้ง) + ตัวเลือก (ไส้) — docs/feature/bakery/B2-products-attributes.md
 // workSpaceId มาจาก getAuthorizedActionContext() เสมอ (action ใส่หลัง spread) — client ส่งมาไม่ได้
 export const CATALOG_NAME_MAX = 100;
 
 // กติกา 1: ตัดช่องว่างหน้าหลัง · ห้ามว่าง (มีแต่ช่องว่าง = ว่าง) · ไม่ใส่เลย = key required (zod 4)
-const NameSchema = z.string({error: MessageKeyMap.validate.required})
+export const CatalogNameSchema = z.string({error: MessageKeyMap.validate.required})
     .trim()
     .min(1, MessageKeyMap.validate.required)
     .max(CATALOG_NAME_MAX, MessageKeyMap.validate.nameMaxLength);
@@ -31,15 +30,15 @@ export const MoveDirectionSchema = z.enum(['UP', 'DOWN'], {
 });
 
 // ฟอร์มชื่อในหน้า /settings/products (เพิ่ม/แก้ชื่อแป้งและไส้) — กติกาชื่อเดียวกับ server
-export const CatalogNameFormSchema = z.object({name: NameSchema});
+export const CatalogNameFormSchema = z.object({name: CatalogNameSchema});
 export type CatalogNameForm = z.infer<typeof CatalogNameFormSchema>;
 
-const WorkSpaceIdSchema = z.string().min(1);
-const IdSchema = z.string().min(1, MessageKeyMap.validate.required);
+export const WorkSpaceIdSchema = z.string().min(1);
+export const IdSchema = z.string().min(1, MessageKeyMap.validate.required);
 
 export const ProductCreateSchema = z.object({
     workSpaceId: WorkSpaceIdSchema,
-    name: NameSchema,
+    name: CatalogNameSchema,
     price: PriceSchema,
 });
 export type ProductCreateCommand = z.infer<typeof ProductCreateSchema>;
@@ -47,7 +46,7 @@ export type ProductCreateCommand = z.infer<typeof ProductCreateSchema>;
 export const ProductUpdateSchema = z.object({
     workSpaceId: WorkSpaceIdSchema,
     id: IdSchema,
-    name: NameSchema.optional(),
+    name: CatalogNameSchema.optional(),
     price: PriceSchema,
     isActive: z.boolean().optional(),
 });
@@ -63,15 +62,15 @@ export type ProductMoveCommand = z.infer<typeof ProductMoveSchema>;
 export const ProductAttributeCreateSchema = z.object({
     workSpaceId: WorkSpaceIdSchema,
     productId: IdSchema,
-    groupName: z.string().trim().min(1).max(CATALOG_NAME_MAX).default(DEFAULT_ATTRIBUTE_GROUP),
-    name: NameSchema,
+    // B3 Rule G (ส่งต่อ B2) — ไม่รับ groupName จาก client: orchestrator ใส่ "ไส้" เอง (zod ตัด key ที่ไม่รู้จักทิ้ง) · ต่อเป็น variant ทีหลังค่อยเปิด
+    name: CatalogNameSchema,
 });
 export type ProductAttributeCreateCommand = z.infer<typeof ProductAttributeCreateSchema>;
 
 export const ProductAttributeUpdateSchema = z.object({
     workSpaceId: WorkSpaceIdSchema,
     id: IdSchema,
-    name: NameSchema.optional(),
+    name: CatalogNameSchema.optional(),
     isActive: z.boolean().optional(),
 });
 export type ProductAttributeUpdateCommand = z.infer<typeof ProductAttributeUpdateSchema>;

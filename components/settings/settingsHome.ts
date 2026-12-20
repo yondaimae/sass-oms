@@ -11,11 +11,12 @@ export function settingsHomeFor(permissions: readonly string[]): string {
 
 // B2 — หน้าบังคับของการตั้งค่าครั้งแรก เรียงตามลำดับที่ต้องทำ — รายการเดียวที่ /settings · (protected)/layout · ForcedSetupChecklist ใช้ร่วมกัน
 // permission = สิทธิ์ view_* ที่หน้านั้นเรียก useRequirePermission (ข้ามหน้าที่ role เปิดไม่ได้ ไม่งั้นเด้ง access-denied วน)
-// B3 จะเพิ่มแพ็กต่อท้าย · docs/feature/bakery/B2-products-attributes.md
+// B3 — + แพ็ก (สูตรไม่บังคับ) · docs/feature/bakery/B2-products-attributes.md · B3-pack-types-presets.md
 export const SETTINGS_PRODUCTS = "/settings/products"
+export const SETTINGS_PACK_TYPES = "/settings/pack-types"
 
 export interface RequiredSettingsPage {
-    key: "hasWorkSpaceProfile" | "hasProduct"
+    key: "hasWorkSpaceProfile" | "hasProduct" | "hasPackType"
     href: string
     permission: string
     label: string
@@ -24,6 +25,7 @@ export interface RequiredSettingsPage {
 export const REQUIRED_SETTINGS_PAGES: readonly RequiredSettingsPage[] = [
     {key: "hasWorkSpaceProfile", href: SETTINGS_INFORMATION, permission: "view_setting", label: "ข้อมูลร้าน"},
     {key: "hasProduct", href: SETTINGS_PRODUCTS, permission: "view_product", label: "สินค้าและตัวเลือก"},
+    {key: "hasPackType", href: SETTINGS_PACK_TYPES, permission: "view_pack_type", label: "แพ็ก"},
 ]
 
 // หน้าบังคับแรกที่ยังไม่ครบและ role เปิดได้ — null = ครบแล้ว หรือไม่มีหน้าที่ role นี้ทำได้ (ผู้เรียกใช้ settingsHomeFor ต่อ)

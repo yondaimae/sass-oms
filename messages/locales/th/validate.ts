@@ -47,4 +47,8 @@ export const validate = {
     nameMaxLength: 'ชื่อยาวได้ไม่เกิน 100 ตัวอักษร',
     priceMaxTwoDecimals: 'ราคาทศนิยมได้ไม่เกิน 2 ตำแหน่ง',
     priceTooHigh: 'ราคาสูงเกินไป (ไม่เกิน 99,999,999.99 บาท)',
+    ballCountMin: 'อย่างน้อย 1 ลูก',
+    ballCountMax: 'ไม่เกิน 1,000 ลูก',
+    ballCountInteger: 'ใส่จำนวนลูกเป็นจำนวนเต็ม',
+    presetItemsRequired: 'เพิ่มแป้งอย่างน้อย 1 แถว',
 };

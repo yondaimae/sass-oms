@@ -13,6 +13,9 @@ import {ProductAttributeNameExistError, ProductNameExistError} from "@/server/ca
 const ORDER_BY = [{sortOrder: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}] satisfies Prisma.ProductOrderByWithRelationInput[];
 const ATTRIBUTE_ORDER_BY = [{sortOrder: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}] satisfies Prisma.ProductAttributeOrderByWithRelationInput[];
 const LIVE_ATTRIBUTES = {where: {deletedAt: null}, orderBy: ATTRIBUTE_ORDER_BY} satisfies Prisma.Product$attributesArgs;
+// B3 (ส่งต่อ B2 L1) — ไส้ที่อ่าน/แก้ตรงต้องอยู่ใต้แป้งที่ยังไม่ถูกลบด้วย: เพิ่มไส้แข่งกับลบแป้ง (2 แท็บ) อาจทิ้งไส้ที่ไม่ถูกลบไว้ใต้แป้งที่ลบแล้ว
+// — ไส้แบบนั้นต้องไม่ถูกนับว่ามีอยู่ (list/findById ซ้อนไส้ใต้แป้งที่ไม่ถูกลบอยู่แล้ว)
+const LIVE_ATTRIBUTE = {deletedAt: null, product: {deletedAt: null}} satisfies Prisma.ProductAttributeWhereInput;
 
 const isUniqueViolation = (error: unknown) =>
     error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
@@ -97,13 +100,13 @@ export class ProductPrismaRepository implements IProductRepository {
     }
 
     async findAttributeById(id: string, workSpaceId: string): Promise<ProductAttributeEntity | null> {
-        const row = await this.client.productAttribute.findFirst({where: {id, workSpaceId, deletedAt: null}});
+        const row = await this.client.productAttribute.findFirst({where: {id, workSpaceId, ...LIVE_ATTRIBUTE}});
         return row ? this.toAttributeDomain(row) : null;
     }
 
     async listAttributes(productId: string, workSpaceId: string): Promise<ProductAttributeEntity[]> {
         const rows = await this.client.productAttribute.findMany({
-            where: {productId, workSpaceId, deletedAt: null},
+            where: {productId, workSpaceId, ...LIVE_ATTRIBUTE},
             orderBy: ATTRIBUTE_ORDER_BY,
         });
         return rows.map((row) => this.toAttributeDomain(row));
@@ -141,7 +144,7 @@ export class ProductPrismaRepository implements IProductRepository {
 
     async updateAttribute(id: string, workSpaceId: string, data: { name?: string; isActive?: boolean }): Promise<ProductAttributeEntity | null> {
         try {
-            const result = await this.client.productAttribute.updateMany({where: {id, workSpaceId, deletedAt: null}, data});
+            const result = await this.client.productAttribute.updateMany({where: {id, workSpaceId, ...LIVE_ATTRIBUTE}, data});
             if (result.count === 0) return null;
         } catch (error) {
             if (isUniqueViolation(error)) throw new ProductAttributeNameExistError();
@@ -152,7 +155,7 @@ export class ProductPrismaRepository implements IProductRepository {
 
     async softDeleteAttribute(id: string, workSpaceId: string): Promise<boolean> {
         const result = await this.client.productAttribute.updateMany({
-            where: {id, workSpaceId, deletedAt: null},
+            where: {id, workSpaceId, ...LIVE_ATTRIBUTE},
             data: {deletedAt: new Date()},
         });
         return result.count > 0;

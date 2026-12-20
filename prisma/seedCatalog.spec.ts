@@ -21,7 +21,7 @@ const featureKeyOf = (permissionKey: string) => PERMISSIONS.find((permission) =>
 const DORM_MARKERS = /room|meter|billing|dashboard/;
 
 describe('seed catalog — เมนูของร้าน (Rule A)', () => {
-    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก และ เจ้าหน้าที่', () => {
+    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก · แพ็ก · สูตร และ เจ้าหน้าที่', () => {
         expect(MENUS.map(({title, url, featureKey}) => ({title, url, featureKey}))).toEqual([
             {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management'},
         ]);
@@ -31,6 +31,8 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
             .toEqual([
                 {title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentId: 'setting-parent'},
                 {title: 'สินค้าและตัวเลือก', url: '/settings/products', featureKey: 'product_management', parentId: 'setting-parent'},
+                {title: 'แพ็ก', url: '/settings/pack-types', featureKey: 'pack_type_management', parentId: 'setting-parent'},
+                {title: 'สูตร', url: '/settings/presets', featureKey: 'preset_management', parentId: 'setting-parent'},
             ]);
     });
 
@@ -51,7 +53,7 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
 });
 
 describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR (Rule B)', () => {
-    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user, product) หลัง seed', () => {
+    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user, product, pack_type, preset) หลัง seed', () => {
         const owner = permissionsOf(EnumRole.OWNER);
         for (const featureKey of SHOP_FEATURE_KEYS) {
             const keys = PERMISSIONS.filter((permission) => permission.featureKey === featureKey).map((permission) => permission.key);
@@ -59,7 +61,7 @@ describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR
             expect(keys.sort(), featureKey).toEqual([`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
             expect(owner, featureKey).toEqual(expect.arrayContaining(keys));
         }
-        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['product_management', 'setting_management', 'user_management']);
+        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['pack_type_management', 'preset_management', 'product_management', 'setting_management', 'user_management']);
     });
 
     it('Rule B: OWNER ยังได้สิทธิ์ของ platform ตามเดิม (ซื้อแผน · พื้นที่ทำงาน · โปรไฟล์)', () => {
@@ -131,5 +133,35 @@ describe('seed catalog — สินค้าและตัวเลือก (
         const information = children.find((menu) => menu.url === '/settings/information')!;
         expect(product!.number).toBeGreaterThan(information.number);
         expect(MENUS.map((menu) => menu.url)).not.toContain('/settings/products');
+    });
+});
+
+// B3 — แพ็ก + สูตร (docs/feature/bakery/B3-pack-types-presets.md Rule F) — 1 เมนู = 1 feature
+describe('seed catalog — แพ็ก + สูตร (Rule F)', () => {
+    it('seed: 2 feature ใหม่มี PlanFeature ทุกแผน · OWNER ได้ 8 สิทธิ์ · OPERATOR ไม่ได้', () => {
+        const planIds = planRows().map((plan) => plan.id).sort();
+        const expected: Record<string, string[]> = {
+            pack_type_management: ['add_pack_type', 'change_pack_type', 'delete_pack_type', 'view_pack_type'],
+            preset_management: ['add_preset', 'change_preset', 'delete_preset', 'view_preset'],
+        };
+        const all = Object.values(expected).flat().sort();
+        for (const [featureKey, keys] of Object.entries(expected)) {
+            expect(FEATURES.map((feature) => feature.key)).toContain(featureKey);
+            expect(planFeatureRows().filter((row) => row.featureKey === featureKey).map((row) => row.planId).sort(), featureKey).toEqual(planIds);
+            expect(PERMISSIONS.filter((permission) => permission.featureKey === featureKey).map((permission) => permission.key).sort()).toEqual(keys);
+        }
+        expect(permissionsOf(EnumRole.OWNER).filter((key) => all.includes(key))).toEqual(all);
+        expect(permissionsOf(EnumRole.OPERATOR).filter((key) => all.includes(key))).toEqual([]);
+        expect(permissionsOf(EnumRole.USER)).toEqual([]);
+    });
+
+    it('เมนูแพ็กและสูตรอยู่ใต้ตั้งค่าร้านตามลำดับ (ข้อมูลร้าน → สินค้าและตัวเลือก → แพ็ก → สูตร)', () => {
+        const children = settingMenuChildren('setting-parent');
+        const ordered = [...children].sort((a, b) => a.number - b.number).map((menu) => menu.url);
+        expect(ordered).toEqual(['/settings/information', '/settings/products', '/settings/pack-types', '/settings/presets']);
+        expect(children.find((menu) => menu.url === '/settings/pack-types')).toMatchObject({title: 'แพ็ก', icon: 'package', parentId: 'setting-parent'});
+        expect(children.find((menu) => menu.url === '/settings/presets')).toMatchObject({title: 'สูตร', icon: 'list-checks', parentId: 'setting-parent'});
+        expect(MENUS.map((menu) => menu.url)).not.toContain('/settings/pack-types');
+        expect(MENUS.map((menu) => menu.url)).not.toContain('/settings/presets');
     });
 });

@@ -6,6 +6,7 @@ import {IResponseOnboardingChecklistStatus, isOnboardingComplete} from './onboar
 const complete: IResponseOnboardingChecklistStatus = {
     hasWorkSpaceProfile: true,
     hasProduct: true,
+    hasPackType: true,
     hasPaymentMethod: true,
     hasActivePaymentMethod: true,
 };
@@ -23,13 +24,23 @@ describe('isOnboardingComplete', () => {
         expect(isOnboardingComplete({...complete, hasProduct: false})).toBe(false);
     });
 
+    // B3 Rule F — docs/feature/bakery/B3-pack-types-presets.md
+    it('Rule F: ไม่มีแพ็กที่เปิดอยู่ = ตั้งค่ายังไม่ครบ', () => {
+        expect(isOnboardingComplete({...complete, hasPackType: false})).toBe(false);
+    });
+
+    it('Rule F: ไม่มีสูตรก็ครบได้ (สูตรไม่อยู่ใน checklist)', () => {
+        expect(Object.keys(complete).some((key) => /preset/i.test(key))).toBe(false);
+        expect(isOnboardingComplete(complete)).toBe(true);
+    });
+
     it('Rule A: ไม่มีช่องทางชำระก็ถือว่าครบ — ช่องทางชำระเป็นข้อมูลประกอบ ไม่บังคับ', () => {
         expect(isOnboardingComplete({...complete, hasPaymentMethod: false, hasActivePaymentMethod: false})).toBe(true);
     });
 
     it('Rule A: ไม่มีขั้นของหอ (ห้อง/ค่าน้ำไฟ/ค่าส่วนกลาง/รอบบิล) เหลือใน checklist', () => {
         expect(Object.keys(complete).sort()).toEqual(
-            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasProduct', 'hasWorkSpaceProfile'],
+            ['hasActivePaymentMethod', 'hasPackType', 'hasPaymentMethod', 'hasProduct', 'hasWorkSpaceProfile'],
         );
     });
 });

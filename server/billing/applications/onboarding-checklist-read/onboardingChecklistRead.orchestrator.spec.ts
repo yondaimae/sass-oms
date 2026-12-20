@@ -3,6 +3,7 @@ import {OnboardingChecklistReadOrchestrator} from './onboardingChecklistRead.orc
 import {IPaymentMethodRepository} from '@/server/billing/domain/repositories/paymentMethod.repository';
 import {IWorkSpaceRepository} from '@/server/billing/domain/contracts/workSpace.repository';
 import {IProductRepository} from '@/server/billing/domain/contracts/product.repository';
+import {IPackTypeRepository} from '@/server/billing/domain/contracts/packType.repository';
 import {isOnboardingComplete} from '@/server/billing/applications/dto/onboardingChecklist.dto';
 
 // S2a — checklist ของร้านขนม: บังคับแค่ข้อมูลร้าน ช่องทางชำระเป็นข้อมูลประกอบ (docs/feature/bakery/S2a-remove-dorm-business-code.md)
@@ -21,15 +22,17 @@ describe('OnboardingChecklistReadOrchestrator', () => {
     let paymentMethodRepo: IPaymentMethodRepository;
     let workSpaceRepo: IWorkSpaceRepository;
     let productRepo: IProductRepository;
+    let packTypeRepo: IPackTypeRepository;
     let orchestrator: OnboardingChecklistReadOrchestrator;
 
     beforeEach(() => {
         paymentMethodRepo = makePaymentMethodRepo();
         workSpaceRepo = {hasCompletedProfile: vi.fn().mockResolvedValue(true)};
         productRepo = {hasActiveProduct: vi.fn().mockResolvedValue(true)};
+        packTypeRepo = {hasActivePackType: vi.fn().mockResolvedValue(true)};
         vi.mocked(paymentMethodRepo.countEverByWorkSpaceId).mockResolvedValue(0);
         vi.mocked(paymentMethodRepo.countActiveByWorkSpaceId).mockResolvedValue(0);
-        orchestrator = new OnboardingChecklistReadOrchestrator(paymentMethodRepo, workSpaceRepo, productRepo);
+        orchestrator = new OnboardingChecklistReadOrchestrator(paymentMethodRepo, workSpaceRepo, productRepo, packTypeRepo);
     });
 
     it('Rule A: ร้านที่กรอกข้อมูลร้านและมีแป้งที่เปิดอยู่ ถือว่าตั้งค่าครบ แม้ไม่มีห้อง ค่าน้ำไฟ ค่าส่วนกลาง หรือรอบบิล', async () => {
@@ -38,12 +41,22 @@ describe('OnboardingChecklistReadOrchestrator', () => {
         expect(result).toEqual({
             hasWorkSpaceProfile: true,
             hasProduct: true,
+            hasPackType: true,
             hasPaymentMethod: false,
             hasActivePaymentMethod: false,
         });
         expect(isOnboardingComplete(result)).toBe(true);
         expect(workSpaceRepo.hasCompletedProfile).toHaveBeenCalledWith('ws-1');
         expect(productRepo.hasActiveProduct).toHaveBeenCalledWith('ws-1');
+        expect(packTypeRepo.hasActivePackType).toHaveBeenCalledWith('ws-1');
+    });
+
+    // B3 — docs/feature/bakery/B3-pack-types-presets.md Rule F
+    it('Rule F: ไม่มีแพ็กที่เปิดอยู่ = ตั้งค่ายังไม่ครบ', async () => {
+        vi.mocked(packTypeRepo.hasActivePackType).mockResolvedValueOnce(false);
+        const result = await orchestrator.execute('ws-1');
+        expect(result.hasPackType).toBe(false);
+        expect(isOnboardingComplete(result)).toBe(false);
     });
 
     // B2 — docs/feature/bakery/B2-products-attributes.md Rule E
@@ -94,7 +107,7 @@ describe('OnboardingChecklistReadOrchestrator', () => {
         const result = await orchestrator.execute('ws-1');
 
         expect(Object.keys(result).sort()).toEqual(
-            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasProduct', 'hasWorkSpaceProfile'],
+            ['hasActivePaymentMethod', 'hasPackType', 'hasPaymentMethod', 'hasProduct', 'hasWorkSpaceProfile'],
         );
     });
 });

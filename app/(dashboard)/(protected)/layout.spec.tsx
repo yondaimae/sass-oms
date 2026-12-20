@@ -27,6 +27,7 @@ import {permissionListAction} from '@/server/users/infrastructure/actions/permis
 const completeChecklist = {
     hasWorkSpaceProfile: true,
     hasProduct: true,
+    hasPackType: true,
     hasPaymentMethod: true,
     hasActivePaymentMethod: true,
 };

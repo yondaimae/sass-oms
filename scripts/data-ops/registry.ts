@@ -12,6 +12,7 @@ export const DATA_SCRIPTS = {
     "backfill-pii": {file: "scripts/backfill-encrypt-remaining-pii.ts", requires: ["PROFILE_PII_ENCRYPTION_KEY"]},
     "seed-paid-plans": {file: "prisma/seed-paid-plans.ts", requires: []},
     "seed-bakery-b2-products-menu": {file: "prisma/seed-bakery-b2-products-menu.ts", requires: []},
+    "seed-bakery-b3-packs-presets-menu": {file: "prisma/seed-bakery-b3-packs-presets-menu.ts", requires: []},
 } satisfies Record<string, DataScript>;
 
 export type DataScriptName = keyof typeof DATA_SCRIPTS;

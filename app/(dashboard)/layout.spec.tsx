@@ -60,7 +60,7 @@ const workSpace = {
     address: null, mobile: null, phone: null, setupCompletedAt: null,
 };
 const completeChecklist = {
-    hasWorkSpaceProfile: true, hasProduct: true, hasPaymentMethod: true,
+    hasWorkSpaceProfile: true, hasProduct: true, hasPackType: true, hasPaymentMethod: true,
     hasActivePaymentMethod: true,
 };
 

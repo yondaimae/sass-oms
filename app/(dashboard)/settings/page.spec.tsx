@@ -16,10 +16,11 @@ import {permissionListAction} from '@/server/users/infrastructure/actions/permis
 
 // S2a — ร้านขนม: หน้าที่บังคับคือข้อมูลร้าน (docs/feature/bakery/S2a-remove-dorm-business-code.md)
 // B2 — + สินค้าและตัวเลือก ต่อจากข้อมูลร้าน (docs/feature/bakery/B2-products-attributes.md)
-const OWNER = ['view_setting', 'view_product'];
+const OWNER = ['view_setting', 'view_product', 'view_pack_type'];
 const completeChecklist = {
     hasWorkSpaceProfile: true,
     hasProduct: true,
+    hasPackType: true,
     hasPaymentMethod: false,
     hasActivePaymentMethod: false,
 };
@@ -97,6 +98,13 @@ describe('SettingsPage', () => {
         vi.mocked(permissionListAction).mockResolvedValueOnce(OWNER);
         await SettingsPage();
         expect(redirect).toHaveBeenCalledWith('/settings/products');
+    });
+
+    it('Rule F (B3): มีข้อมูลร้านและแป้งแล้วแต่ยังไม่มีแพ็กที่เปิดอยู่ → /settings/pack-types', async () => {
+        vi.mocked(onboardingChecklistReadAction).mockResolvedValueOnce({...completeChecklist, hasPackType: false});
+        vi.mocked(permissionListAction).mockResolvedValueOnce(OWNER);
+        await SettingsPage();
+        expect(redirect).toHaveBeenCalledWith('/settings/pack-types');
     });
 
     it('Rule E (B2): ยังไม่มีทั้งข้อมูลร้านและแป้ง → ข้อมูลร้านก่อน', async () => {

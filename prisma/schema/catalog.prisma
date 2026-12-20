@@ -1,5 +1,5 @@
 // B2 — สินค้า (แป้ง) + ตัวเลือก (ไส้) ของร้าน — docs/feature/bakery/B2-products-attributes.md
-// B3 จะเพิ่ม pack type / preset ใน domain เดียวกัน
+// B3 — แพ็ก (PackType) + สูตร (Preset/PresetItem) ใน domain เดียวกัน — docs/feature/bakery/B3-pack-types-presets.md
 // workSpaceId เป็น scalar + index เท่านั้น ไม่มี @relation ไป WorkSpaces (ไม่ join ข้าม domain) — ค่ามาจาก getAuthorizedActionContext() เสมอ
 // ชื่อห้ามซ้ำ (ไม่สนตัวพิมพ์ · เฉพาะแถวที่ไม่ถูกลบ) = partial unique index บน lower("name") ที่เขียนมือใน migration
 // 20261220130000_bakery_b2_catalog (ลงรายการใน architecture/baselineMigration.ts) — ห้ามเพิ่ม @@unique ที่นี่ (ชื่อที่ลบแล้วจะใช้ใหม่ไม่ได้)
@@ -17,7 +17,8 @@ model Product {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  attributes ProductAttribute[]
+  attributes  ProductAttribute[]
+  presetItems PresetItem[]
 
   @@index([workSpaceId])
   @@schema("catalog")
@@ -38,7 +39,75 @@ model ProductAttribute {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
+  presetItems PresetItem[]
+
   @@index([workSpaceId])
   @@index([productId])
+  @@schema("catalog")
+}
+
+// B3 — แพ็ก (ถุง 10 ลูก · กล่อง 20 ลูก) — ลบ = soft delete · ชื่อห้ามซ้ำในร้าน = partial unique index เขียนมือ (20261220150000_bakery_b3_packs_presets)
+// เปลี่ยน ballCount/ปิด/ลบ ได้เสมอ แม้สูตรใช้อยู่ — สูตรนั้นขึ้น "ต้องแก้" (คำนวณตอนอ่าน ไม่เก็บในฐาน)
+model PackType {
+  id          String   @id @default(cuid())
+  workSpaceId String
+  name        String
+  ballCount   Int // กี่ลูกต่อแพ็ก ≥ 1 (ตรวจที่ DTO)
+  price       Decimal? @db.Decimal(10, 2) // ยังไม่ใช้ (ยังไม่มี UI) — กติกาเดียวกับราคาแป้ง
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  presets Preset[]
+
+  @@index([workSpaceId])
+  @@schema("catalog")
+}
+
+// B3 — สูตร = แพ็กหนึ่งใบใส่แป้ง/ไส้อะไรกี่ลูก (B4 เลือกแล้วเติมรายการให้) — ลบ = soft delete · ชื่อห้ามซ้ำในร้าน (partial unique index เขียนมือ)
+model Preset {
+  id          String   @id @default(cuid())
+  workSpaceId String
+  name        String
+  packTypeId  String
+  packType    PackType @relation(fields: [packTypeId], references: [id], onDelete: Restrict)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  items PresetItem[]
+
+  @@index([workSpaceId])
+  @@index([packTypeId])
+  @@schema("catalog")
+}
+
+// B3 — รายการในสูตร: แป้ง + ไส้ (ว่าง = แป้งที่ไม่มีไส้) + จำนวนลูก ≥ 1 — ไม่มี soft delete: แก้สูตร = ลบรายการเดิมแล้วเขียนชุดใหม่ใน transaction เดียว
+// คู่ (แป้ง, ไส้) ซ้ำในสูตรเดียวไม่ได้ = unique index บน COALESCE("productAttributeId", '') เขียนมือ (Prisma แสดง expression ไม่ได้)
+model PresetItem {
+  id                 String            @id @default(cuid())
+  workSpaceId        String
+  presetId           String
+  preset             Preset            @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  productId          String
+  product            Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productAttributeId String?
+  productAttribute   ProductAttribute? @relation(fields: [productAttributeId], references: [id], onDelete: Restrict)
+  ballCount          Int
+  sortOrder          Int               @default(0) // ลำดับแถวตามที่กรอก
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workSpaceId])
+  @@index([presetId])
+  @@index([productId])
+  @@index([productAttributeId])
   @@schema("catalog")
 }

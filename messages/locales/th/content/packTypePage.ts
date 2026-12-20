@@ -1,0 +1,22 @@
+// B3 — หน้า /settings/pack-types (แพ็ก) — คำของร้านที่ใช้ทุกวัน (architecture/shopWording.spec.ts)
+export const contentPackTypePage = {
+    packTypePageTitle: 'แพ็ก',
+    packTypePageDescription: 'ถุง/กล่องที่ร้านใช้ และใส่ได้กี่ลูก ใช้ตอนตั้งสูตรและกรอกออเดอร์',
+    packTypePageAdd: 'เพิ่มแพ็ก',
+    packTypePageAddTitle: 'เพิ่มแพ็ก',
+    packTypePageEditTitle: 'แก้แพ็ก',
+    packTypePageName: 'ชื่อแพ็ก',
+    packTypePageNamePlaceholder: 'เช่น ถุง',
+    packTypePageBallCount: 'ใส่ได้กี่ลูก',
+    packTypePageBallCountPlaceholder: 'เช่น 10',
+    packTypePageBallUnit: 'ลูก',
+    packTypePageEmptyTitle: 'ยังไม่มีแพ็ก',
+    packTypePageEmptyMessage: 'เพิ่มแพ็กอย่างน้อย 1 แบบเพื่อเริ่มกรอกออเดอร์',
+    packTypePageActive: 'เปิดใช้',
+    packTypePageInactive: 'ปิดไว้',
+    packTypePageEdit: 'แก้',
+    packTypePageDeleteTitle: 'ลบแพ็กนี้?',
+    packTypePageDeleteMessage: 'สูตรที่ใช้แพ็กนี้จะขึ้น "ต้องแก้" จนกว่าจะเลือกแพ็กใหม่',
+    packTypePageChangeHint: 'เปลี่ยนจำนวนลูกหรือปิดแพ็ก สูตรที่ใช้แพ็กนี้อาจขึ้น "ต้องแก้"',
+    packTypePageLoadError: 'โหลดรายการแพ็กไม่สำเร็จ ลองใหม่อีกครั้ง',
+};

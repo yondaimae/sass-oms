@@ -48,6 +48,11 @@ export const validateKey = {
     nameMaxLength: 'validate.nameMaxLength',
     priceMaxTwoDecimals: 'validate.priceMaxTwoDecimals',
     priceTooHigh: 'validate.priceTooHigh',
+    // B3 — จำนวนลูก (ขนาดแพ็ก · ลูกต่อแถวในสูตร)
+    ballCountMin: 'validate.ballCountMin',
+    ballCountMax: 'validate.ballCountMax',
+    ballCountInteger: 'validate.ballCountInteger',
+    presetItemsRequired: 'validate.presetItemsRequired',
 } as const;
 // สำหรับ TypeCheck ของ validateKey ทั้งหมด
 export type ValidateKey =

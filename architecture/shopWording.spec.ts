@@ -41,6 +41,17 @@ const SHOP_DAILY_FILES = [
     'components/catalog/catalog-name-dialog.tsx',
     'messages/locales/th/content/productPage.ts',
     'messages/locales/th/error/catalog.ts',
+    // B3 — แพ็ก + สูตร
+    'app/(dashboard)/settings/pack-types/page.tsx',
+    'app/(dashboard)/settings/pack-types/pack-types-page-client.tsx',
+    'app/(dashboard)/settings/presets/page.tsx',
+    'app/(dashboard)/settings/presets/presets-page-client.tsx',
+    'components/catalog/pack-type-dialog.tsx',
+    'components/catalog/preset-card.tsx',
+    'components/catalog/preset-editor-dialog.tsx',
+    'components/catalog/preset-problems.ts',
+    'messages/locales/th/content/packTypePage.ts',
+    'messages/locales/th/content/presetPage.ts',
     // ทางออกเมื่อไม่มีสิทธิ์ / ไม่มีร้าน
     'app/access-denied/page.tsx',
     'app/no-workspace/page.tsx',

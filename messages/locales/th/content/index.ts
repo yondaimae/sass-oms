@@ -8,6 +8,8 @@ import {contentOrder} from "./order";
 import {contentReceipt} from "./receipt";
 import {contentPaymentMethodPage} from "./paymentMethodPage";
 import {contentProductPage} from "./productPage";
+import {contentPackTypePage} from "./packTypePage";
+import {contentPresetPage} from "./presetPage";
 
 export const content = {
     common: contentCommon,
@@ -19,5 +21,7 @@ export const content = {
     order: contentOrder,
     receipt: contentReceipt,
     paymentMethodPage: contentPaymentMethodPage,
-    productPage: contentProductPage
+    productPage: contentProductPage,
+    packTypePage: contentPackTypePage,
+    presetPage: contentPresetPage
 }

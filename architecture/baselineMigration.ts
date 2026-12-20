@@ -73,6 +73,24 @@ export const LATER_SQL: Record<string, HandWrittenSql[]> = {
             sql: `CREATE UNIQUE INDEX "ProductAttribute_productId_groupName_lower_name_active_key" ON "catalog"."ProductAttribute" ("productId", "groupName", lower("name")) WHERE "deletedAt" IS NULL;`,
         },
     ],
+    // B3 — แพ็ก + สูตร (docs/feature/bakery/B3-pack-types-presets.md)
+    '_bakery_b3_packs_presets': [
+        {
+            from: '20261220150000_bakery_b3_packs_presets',
+            what: 'partial unique index — ชื่อแพ็กห้ามซ้ำในร้าน (ไม่สนตัวพิมพ์ · ที่ถูกลบไม่นับ)',
+            sql: `CREATE UNIQUE INDEX "PackType_workSpaceId_lower_name_active_key" ON "catalog"."PackType" ("workSpaceId", lower("name")) WHERE "deletedAt" IS NULL;`,
+        },
+        {
+            from: '20261220150000_bakery_b3_packs_presets',
+            what: 'partial unique index — ชื่อสูตรห้ามซ้ำในร้าน (ไม่สนตัวพิมพ์ · ที่ถูกลบไม่นับ)',
+            sql: `CREATE UNIQUE INDEX "Preset_workSpaceId_lower_name_active_key" ON "catalog"."Preset" ("workSpaceId", lower("name")) WHERE "deletedAt" IS NULL;`,
+        },
+        {
+            from: '20261220150000_bakery_b3_packs_presets',
+            what: 'unique index — คู่ (แป้ง, ไส้) ซ้ำในสูตรเดียวไม่ได้ (ไส้ว่างนับเป็นค่าเดียวกัน)',
+            sql: `CREATE UNIQUE INDEX "PresetItem_presetId_productId_attribute_key" ON "catalog"."PresetItem" ("presetId", "productId", COALESCE("productAttributeId", ''));`,
+        },
+    ],
 };
 
 // ของหอที่ต้องไม่ถูกย้ายมา
