@@ -16,7 +16,7 @@ import {
     E2E_LEGACY_PAYMENT_METHOD_LABEL,
     E2E_MAIN_WORKSPACE_NAME,
     E2E_PAYMENT_METHOD,
-    E2E_PRODUCT_NAME,
+    E2E_PACK_TYPE_BALL_COUNT, E2E_PACK_TYPE_NAME, E2E_PRODUCT_NAME,
     E2E_REPLICAS_WORKSPACE_NAME,
     E2E_SECOND_WORKSPACE_NAME,
 } from "./e2eWorkspace.constants";
@@ -78,6 +78,7 @@ async function seedWorkspace(workspace: SeedWorkspace) {
         console.log("workspace: unchanged");
     }
     await seedProduct(workspace.id);
+    await seedPackType(workspace.id);
 }
 
 // B2 — checklist บังคับ "มีแป้งที่เปิดอยู่อย่างน้อย 1 อย่าง" (hasProduct) — ไม่มี = ทุกหน้านอก /settings ถูกพาไปตั้งค่า (global-setup ต้องเปิด /users ได้)
@@ -89,6 +90,17 @@ async function seedProduct(workSpaceId: string) {
     }
     await prisma.product.create({data: {workSpaceId, name: E2E_PRODUCT_NAME, sortOrder: 0}});
     console.log("product: created");
+}
+
+// B3 — checklist บังคับ "มีแพ็กที่เปิดอยู่อย่างน้อย 1 แบบ" (hasPackType) — เหตุผลเดียวกับ seedProduct · idempotent
+// ดู docs/feature/bakery/B3-pack-types-presets.md
+async function seedPackType(workSpaceId: string) {
+    if (await prisma.packType.count({where: {workSpaceId, isActive: true, deletedAt: null}}) > 0) {
+        console.log("packType: exists");
+        return;
+    }
+    await prisma.packType.create({data: {workSpaceId, name: E2E_PACK_TYPE_NAME, ballCount: E2E_PACK_TYPE_BALL_COUNT, sortOrder: 0}});
+    console.log("packType: created");
 }
 
 // F5 — seed เขียนตรงเข้า DB ข้าม repository จึงต้องเข้ารหัสเองเหมือนที่ repository ทำ ดู docs/fix/security/encrypt-remaining-pii-f5.md

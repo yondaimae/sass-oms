@@ -4,7 +4,7 @@ import {IProductRepository} from '@/server/catalog/domain/repositories/product.r
 import {ProductAttributeNameExistError, ProductNotFoundError} from '@/server/catalog/domain/errors/catalog.error';
 import {makeProductRepo, product} from '@/server/catalog/testing/productRepository.mock';
 
-const command = {workSpaceId: 'ws-1', productId: 'p-1', groupName: 'ไส้', name: 'ดาร์กช็อก'};
+const command = {workSpaceId: 'ws-1', productId: 'p-1', name: 'ดาร์กช็อก'};
 
 describe('ProductAttributeCreateOrchestrator', () => {
     let repo: IProductRepository;
@@ -40,5 +40,13 @@ describe('ProductAttributeCreateOrchestrator', () => {
         await expect(orchestrator.execute(command)).rejects.toBeInstanceOf(ProductNotFoundError);
         expect(repo.findById).toHaveBeenCalledWith('p-1', 'ws-1');
         expect(repo.createAttribute).not.toHaveBeenCalled();
+    });
+
+    // B3 Rule G — groupName เป็น "ไส้" เสมอ (server ใส่เอง) แม้ command มีค่าอื่นติดมา
+    it('Rule G: สร้างไส้ groupName เป็น ไส้ เสมอ client ส่งมาก็ไม่ใช้', async () => {
+        const result = await orchestrator.execute({...command, groupName: 'ขนาด'} as never);
+        expect(result.groupName).toBe('ไส้');
+        expect(repo.existsAttributeByName).toHaveBeenLastCalledWith('p-1', 'ws-1', 'ไส้', 'ดาร์กช็อก', undefined);
+        expect(vi.mocked(repo.createAttribute).mock.calls[0][0].groupName).toBe('ไส้');
     });
 });

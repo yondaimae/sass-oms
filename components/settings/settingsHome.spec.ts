@@ -16,20 +16,22 @@ describe('settingsHomeFor', () => {
 
 // B2 — รายการหน้าบังคับที่เดียว (ใช้ร่วม /settings · (protected)/layout · ForcedSetupChecklist) — docs/feature/bakery/B2-products-attributes.md
 describe('nextRequiredSettingsHref', () => {
-    const none = {hasWorkSpaceProfile: false, hasProduct: false, hasPaymentMethod: false, hasActivePaymentMethod: false};
-    const owner = ['view_setting', 'view_product'];
+    const none = {hasWorkSpaceProfile: false, hasProduct: false, hasPackType: false, hasPaymentMethod: false, hasActivePaymentMethod: false};
+    const owner = ['view_setting', 'view_product', 'view_pack_type'];
 
-    it('ลำดับหน้าบังคับ: ข้อมูลร้าน → สินค้าและตัวเลือก', () => {
+    it('ลำดับหน้าบังคับ: ข้อมูลร้าน → สินค้าและตัวเลือก → แพ็ก (สูตรไม่บังคับ)', () => {
         expect(REQUIRED_SETTINGS_PAGES.map((page) => [page.key, page.href, page.permission])).toEqual([
             ['hasWorkSpaceProfile', '/settings/information', 'view_setting'],
             ['hasProduct', '/settings/products', 'view_product'],
+            ['hasPackType', '/settings/pack-types', 'view_pack_type'],
         ]);
     });
 
     it('Rule E: คืนหน้าบังคับแรกที่ยังไม่ครบ', () => {
         expect(nextRequiredSettingsHref(none, owner)).toBe('/settings/information');
         expect(nextRequiredSettingsHref({...none, hasWorkSpaceProfile: true}, owner)).toBe('/settings/products');
-        expect(nextRequiredSettingsHref({...none, hasWorkSpaceProfile: true, hasProduct: true}, owner)).toBeNull();
+        expect(nextRequiredSettingsHref({...none, hasWorkSpaceProfile: true, hasProduct: true}, owner)).toBe('/settings/pack-types');
+        expect(nextRequiredSettingsHref({...none, hasWorkSpaceProfile: true, hasProduct: true, hasPackType: true}, owner)).toBeNull();
     });
 
     it('ข้ามหน้าที่ role ไม่มีสิทธิ์เปิด (กัน access-denied วน)', () => {

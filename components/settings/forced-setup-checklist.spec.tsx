@@ -7,7 +7,7 @@ import ForcedSetupChecklist from './forced-setup-checklist';
 import {DashboardProfileProvider} from '@/components/dashboard/dashboard-profile-context';
 
 // checklist อยู่ใต้ DashboardProfileProvider เสมอ (settings layout อยู่ใน shell) — ค่าเริ่มต้นเป็น OWNER (มี view_setting)
-const render = (ui: ReactElement, permissions: string[] = ['view_setting', 'view_product']) =>
+const render = (ui: ReactElement, permissions: string[] = ['view_setting', 'view_product', 'view_pack_type']) =>
     rtlRender(
         <DashboardProfileProvider profile={null} workSpace={null} checklist={null} permissions={permissions}>
             {ui}
@@ -19,6 +19,7 @@ const render = (ui: ReactElement, permissions: string[] = ['view_setting', 'view
 const makeChecklist = (overrides: Partial<Record<string, boolean>> = {}) => ({
     hasWorkSpaceProfile: false,
     hasProduct: false,
+    hasPackType: false,
     hasPaymentMethod: false,
     hasActivePaymentMethod: false,
     ...overrides,
@@ -27,12 +28,12 @@ const makeChecklist = (overrides: Partial<Record<string, boolean>> = {}) => ({
 describe('ForcedSetupChecklist', () => {
     it('shows the completed-vs-total count based on the checklist', () => {
         render(<ForcedSetupChecklist checklist={makeChecklist({hasWorkSpaceProfile: true})}/>);
-        expect(screen.getByText('1 / 2 ขั้นตอน')).toBeInTheDocument();
+        expect(screen.getByText('1 / 3 ขั้นตอน')).toBeInTheDocument();
     });
 
-    it('shows 0 / 2 when checklist is null (e.g. read error)', () => {
+    it('shows 0 / 3 when checklist is null (e.g. read error)', () => {
         render(<ForcedSetupChecklist checklist={null}/>);
-        expect(screen.getByText('0 / 2 ขั้นตอน')).toBeInTheDocument();
+        expect(screen.getByText('0 / 3 ขั้นตอน')).toBeInTheDocument();
     });
 
     it('renders a progress bar reflecting the completion percentage', () => {
@@ -41,7 +42,7 @@ describe('ForcedSetupChecklist', () => {
     });
 
     it('Rule A: a payment method is not a required step — having none still counts the setup as done', () => {
-        render(<ForcedSetupChecklist checklist={makeChecklist({hasWorkSpaceProfile: true, hasProduct: true, hasPaymentMethod: false})}/>);
+        render(<ForcedSetupChecklist checklist={makeChecklist({hasWorkSpaceProfile: true, hasProduct: true, hasPackType: true, hasPaymentMethod: false})}/>);
         expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
         expect(screen.queryByText('ช่องทางการชำระเงิน')).not.toBeInTheDocument();
     });
@@ -75,5 +76,12 @@ describe('ForcedSetupChecklist', () => {
         render(<ForcedSetupChecklist checklist={makeChecklist({hasWorkSpaceProfile: true})}/>, ['view_setting']);
         expect(screen.queryByRole('link', {name: /สินค้าและตัวเลือก/})).not.toBeInTheDocument();
         expect(screen.getByText('สินค้าและตัวเลือก')).toBeInTheDocument();
+    });
+
+    // B3 Rule F — docs/feature/bakery/B3-pack-types-presets.md
+    it('Rule F (B3): มีขั้น แพ็ก ลิงก์ไป /settings/pack-types จนกว่าจะมีแพ็กที่เปิดอยู่ · ไม่มีขั้นสูตร', () => {
+        render(<ForcedSetupChecklist checklist={makeChecklist({hasWorkSpaceProfile: true, hasProduct: true})}/>);
+        expect(screen.getByRole('link', {name: 'แพ็ก'})).toHaveAttribute('href', '/settings/pack-types');
+        expect(screen.queryByText('สูตร')).not.toBeInTheDocument();
     });
 });

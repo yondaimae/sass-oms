@@ -10,17 +10,20 @@ const SHOP_PERMISSIONS = [
     'view_user', 'add_user', 'change_user', 'delete_user',
     // B2
     'view_product', 'add_product', 'change_product', 'delete_product',
+    // B3
+    'view_pack_type', 'add_pack_type', 'change_pack_type', 'delete_pack_type',
+    'view_preset', 'add_preset', 'change_preset', 'delete_preset',
 ];
 
 describe.skipIf(!process.env.DATABASE_URL)('seeded role permissions (DB)', () => {
     const repo = new PermissionPrismaRepository(prisma);
     afterAll(() => prisma.$disconnect());
 
-    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user, product) หลัง seed', async () => {
+    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user, product, pack_type, preset) หลัง seed', async () => {
         const keys = await repo.findKeysByRoleId(EnumRole.OWNER);
         expect(keys).toEqual(expect.arrayContaining([...SHOP_PERMISSIONS, 'change_profile', 'purchase_plan']));
         expect((await repo.findFeatureKeysByRoleId(EnumRole.OWNER)).sort())
-            .toEqual(['product_management', 'setting_management', 'user_management', 'workspace_management']);
+            .toEqual(['pack_type_management', 'preset_management', 'product_management', 'setting_management', 'user_management', 'workspace_management']);
     });
 
     it('Rule B: OPERATOR ไม่มี permission ของร้านเลยหลัง seed แต่ยังแก้โปรไฟล์ตัวเองได้', async () => {

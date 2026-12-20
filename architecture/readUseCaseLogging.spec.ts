@@ -44,6 +44,9 @@ const READS: [string, () => Promise<Record<string, unknown>>, string][] = [
     // B2 — สินค้าและตัวเลือก (docs/feature/bakery/B2-products-attributes.md)
     ['ProductListUseCase', () => import('@/server/catalog/applications/product-list/productList.usecase'), ''],
     ['ProductHasActiveCheckUseCase', () => import('@/server/catalog/applications/product-has-active-check/productHasActiveCheck.usecase'), ''],
+    ['PackTypeListUseCase', () => import('@/server/catalog/applications/pack-type-list/packTypeList.usecase'), ''],
+    ['PackTypeHasActiveCheckUseCase', () => import('@/server/catalog/applications/pack-type-has-active-check/packTypeHasActiveCheck.usecase'), ''],
+    ['PresetListUseCase', () => import('@/server/catalog/applications/preset-list/presetList.usecase'), ''],
 ];
 
 // D1 — read ที่สร้าง signed URL ให้เปิดไฟล์ (สลิป/รูป) ต้องมีร่องรอยใน AuditLog ว่าใครเปิดอะไรเมื่อไร

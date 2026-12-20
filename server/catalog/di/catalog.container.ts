@@ -36,10 +36,35 @@ import {
     ProductAttributeDeleteUseCase
 } from "@/server/catalog/applications/product-attribute-delete/productAttributeDelete.usecase";
 
-// B2 — สินค้า (แป้ง) + ตัวเลือก (ไส้) — ไม่มี cache (หน้าตั้งค่าอ่านสดทุกครั้ง)
+import {PackTypeListOrchestrator} from "@/server/catalog/applications/pack-type-list/packTypeList.orchestrator";
+import {PackTypeListUseCase} from "@/server/catalog/applications/pack-type-list/packTypeList.usecase";
+import {PackTypeCreateOrchestrator} from "@/server/catalog/applications/pack-type-create/packTypeCreate.orchestrator";
+import {PackTypeCreateUseCase} from "@/server/catalog/applications/pack-type-create/packTypeCreate.usecase";
+import {PackTypeUpdateOrchestrator} from "@/server/catalog/applications/pack-type-update/packTypeUpdate.orchestrator";
+import {PackTypeUpdateUseCase} from "@/server/catalog/applications/pack-type-update/packTypeUpdate.usecase";
+import {PackTypeMoveOrchestrator} from "@/server/catalog/applications/pack-type-move/packTypeMove.orchestrator";
+import {PackTypeMoveUseCase} from "@/server/catalog/applications/pack-type-move/packTypeMove.usecase";
+import {PackTypeDeleteOrchestrator} from "@/server/catalog/applications/pack-type-delete/packTypeDelete.orchestrator";
+import {PackTypeDeleteUseCase} from "@/server/catalog/applications/pack-type-delete/packTypeDelete.usecase";
+import {PresetListOrchestrator} from "@/server/catalog/applications/preset-list/presetList.orchestrator";
+import {PresetListUseCase} from "@/server/catalog/applications/preset-list/presetList.usecase";
+import {PresetCreateOrchestrator} from "@/server/catalog/applications/preset-create/presetCreate.orchestrator";
+import {PresetCreateUseCase} from "@/server/catalog/applications/preset-create/presetCreate.usecase";
+import {PresetUpdateOrchestrator} from "@/server/catalog/applications/preset-update/presetUpdate.orchestrator";
+import {PresetUpdateUseCase} from "@/server/catalog/applications/preset-update/presetUpdate.usecase";
+import {PresetMoveOrchestrator} from "@/server/catalog/applications/preset-move/presetMove.orchestrator";
+import {PresetMoveUseCase} from "@/server/catalog/applications/preset-move/presetMove.usecase";
+import {PresetDeleteOrchestrator} from "@/server/catalog/applications/preset-delete/presetDelete.orchestrator";
+import {PresetDeleteUseCase} from "@/server/catalog/applications/preset-delete/presetDelete.usecase";
+import {PackTypePrismaRepository} from "@/server/catalog/infrastructure/prisma/packType.prisma.repository";
+import {PresetPrismaRepository} from "@/server/catalog/infrastructure/prisma/preset.prisma.repository";
+
+// B2 — สินค้า (แป้ง) + ตัวเลือก (ไส้) · B3 — แพ็ก + สูตร — ไม่มี cache (หน้าตั้งค่าอ่านสดทุกครั้ง)
 export const catalogContainer = () => {
     const logger = new WinstonLogger();
     const repository = new ProductPrismaRepository(prisma);
+    const packTypeRepository = new PackTypePrismaRepository(prisma);
+    const presetRepository = new PresetPrismaRepository(prisma);
 
     return {
         productListUseCase: new ProductListUseCase(new ProductListOrchestrator(repository), logger),
@@ -51,5 +76,17 @@ export const catalogContainer = () => {
         productAttributeUpdateUseCase: new ProductAttributeUpdateUseCase(new ProductAttributeUpdateOrchestrator(repository), logger),
         productAttributeMoveUseCase: new ProductAttributeMoveUseCase(new ProductAttributeMoveOrchestrator(repository), logger),
         productAttributeDeleteUseCase: new ProductAttributeDeleteUseCase(new ProductAttributeDeleteOrchestrator(repository), logger),
+        // B3 — แพ็ก
+        packTypeListUseCase: new PackTypeListUseCase(new PackTypeListOrchestrator(packTypeRepository), logger),
+        packTypeCreateUseCase: new PackTypeCreateUseCase(new PackTypeCreateOrchestrator(packTypeRepository), logger),
+        packTypeUpdateUseCase: new PackTypeUpdateUseCase(new PackTypeUpdateOrchestrator(packTypeRepository), logger),
+        packTypeMoveUseCase: new PackTypeMoveUseCase(new PackTypeMoveOrchestrator(packTypeRepository), logger),
+        packTypeDeleteUseCase: new PackTypeDeleteUseCase(new PackTypeDeleteOrchestrator(packTypeRepository), logger),
+        // B3 — สูตร (ตรวจ/คำนวณ "ใช้ได้หรือไม่" จากแพ็ก + แป้ง/ไส้ของร้าน — repository ใน domain เดียวกัน)
+        presetListUseCase: new PresetListUseCase(new PresetListOrchestrator(presetRepository, packTypeRepository, repository), logger),
+        presetCreateUseCase: new PresetCreateUseCase(new PresetCreateOrchestrator(presetRepository, packTypeRepository, repository), logger),
+        presetUpdateUseCase: new PresetUpdateUseCase(new PresetUpdateOrchestrator(presetRepository, packTypeRepository, repository), logger),
+        presetMoveUseCase: new PresetMoveUseCase(new PresetMoveOrchestrator(presetRepository), logger),
+        presetDeleteUseCase: new PresetDeleteUseCase(new PresetDeleteOrchestrator(presetRepository), logger),
     };
 };

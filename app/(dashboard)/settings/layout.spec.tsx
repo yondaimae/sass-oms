@@ -29,6 +29,7 @@ import {onboardingChecklistReadAction} from '@/server/billing/infrastructure/act
 const completeChecklist = {
     hasWorkSpaceProfile: true,
     hasProduct: true,
+    hasPackType: true,
     hasPaymentMethod: true,
     hasActivePaymentMethod: true,
 };

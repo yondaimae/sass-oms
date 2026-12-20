@@ -61,6 +61,20 @@ describe('ProductPrismaRepository', () => {
         expect(queries[0]).toMatchObject({model: 'product', method: 'count', args: {where: {workSpaceId: 'ws-1', isActive: true, deletedAt: null}}});
     });
 
+    // B3 Rule D (ส่งต่อ B2 L1) — ไส้ที่ไม่ถูกลบแต่ค้างใต้แป้งที่ถูกลบ (แข่งเพิ่มไส้/ลบแป้ง) ต้องไม่ถูกนับว่ามีอยู่
+    it('Rule D: ไส้ของแป้งที่ถูกลบไม่ถูกนับว่ามีอยู่ (L1)', async () => {
+        const {repo, queries} = setup();
+        await repo.findAttributeById('a-1', 'ws-1');
+        await repo.listAttributes('p-1', 'ws-1');
+        await repo.updateAttribute('a-1', 'ws-1', {isActive: false});
+        await repo.softDeleteAttribute('a-1', 'ws-1');
+        const attributeQueries = queries.filter((q) => q.model === 'productAttribute');
+        expect(attributeQueries.length).toBeGreaterThanOrEqual(4);
+        for (const query of attributeQueries) {
+            expect(query.args?.where).toMatchObject({deletedAt: null, product: {deletedAt: null}});
+        }
+    });
+
     // Rule D — ทุก query ของทุก method ผูก workSpaceId ของผู้เรียก (แก้/ลบ/อ่านของร้านอื่นไม่ได้)
     const calls: [string, (repo: ProductPrismaRepository) => Promise<unknown>][] = [
         ['list', (r) => r.list('ws-1')],
