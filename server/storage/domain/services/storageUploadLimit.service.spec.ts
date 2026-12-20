@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {ALLOWED_STORAGE_BUCKETS, PLATFORM_SLIP_BUCKET, SLIP_BUCKET} from '@/server/share/constants/storageBuckets';
+import {ALLOWED_STORAGE_BUCKETS, PLATFORM_SLIP_BUCKET} from '@/server/share/constants/storageBuckets';
 import {
     MAX_UPLOADS_PER_WINDOW_BY_BUCKET,
     STORAGE_OBJECT_RETENTION_DAYS,
@@ -13,9 +13,8 @@ describe('upload limits', () => {
         expect(ALLOWED_STORAGE_BUCKETS.filter((bucket) => MAX_UPLOADS_PER_WINDOW_BY_BUCKET[bucket] === undefined)).toEqual([]);
     });
 
-    it('Rule F: a plan slip is limited tightly, a rent slip loosely enough for confirming a whole building in one sitting', () => {
+    it('Rule F: a plan slip is limited tightly within the window', () => {
         expect(MAX_UPLOADS_PER_WINDOW_BY_BUCKET[PLATFORM_SLIP_BUCKET]).toBe(10);
-        expect(MAX_UPLOADS_PER_WINDOW_BY_BUCKET[SLIP_BUCKET]).toBe(300);
         expect(UPLOAD_LIMIT_WINDOW_MINUTES).toBe(60);
     });
 

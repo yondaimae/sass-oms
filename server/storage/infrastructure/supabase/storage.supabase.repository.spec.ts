@@ -18,10 +18,10 @@ describe('StorageSupabaseRepository.upload', () => {
     it('Rule C: uploads with the given content type and extension', async () => {
         const file = new File(['x'], 'invoice.html', {type: 'text/html'});
         const entity = await new StorageSupabaseRepository()
-            .upload(file, 'slips', 'payments', 'ws-1', {mime: 'image/jpeg', ext: 'jpg'});
+            .upload(file, 'platFormSlip', 'plan-purchases', 'ws-1', {mime: 'image/jpeg', ext: 'jpg'});
 
         const [path, , options] = upload.mock.calls[0];
-        expect(path).toMatch(/^payments\/ws-1\/\d+-[a-z0-9]+\.jpg$/);
+        expect(path).toMatch(/^plan-purchases\/ws-1\/\d+-[a-z0-9]+\.jpg$/);
         expect(options).toEqual({contentType: 'image/jpeg', upsert: false});
         expect(entity?.mimeType).toBe('image/jpeg');
     });

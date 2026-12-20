@@ -1,4 +1,5 @@
-// bucket สำหรับสลิปที่ tenant จ่ายค่าแผนให้ platform (แยกจาก 'slips' ที่เป็นสลิปค่าเช่าของผู้เช่าห้อง)
+// bucket สำหรับสลิปที่ tenant จ่ายค่าแผนให้ platform — S2b ลบ bucket 'slips' (สลิปค่าเช่าของหอ) แล้ว
+// แถวซื้อแผนเก่าของ Dorm ที่ slipBucket = 'slips' ไม่มีในฐาน Bakery (baseline ใหม่) — docs/feature/bakery/S2b-schema-baseline-seed.md
 // user ต้องสร้าง bucket นี้ใน Supabase เอง (private) — ดู docs/feature/tenant/plan-purchase-admin-confirmation.md
 export const PLATFORM_SLIP_BUCKET = 'platFormSlip';
 
@@ -15,17 +16,13 @@ export const WORKSPACE_BUCKET = 'workspace';
 export const WORKSPACE_LOGO_FOLDER = 'logos';
 export const PAYMENT_METHOD_QR_FOLDER = 'payment-method';
 
-export const SLIP_BUCKET = 'slips';
-export const SLIP_FOLDER = 'payments';
-
 // bucket ที่ระบบยอมรับจริง — ใช้ทั้ง validate input ของ upload/delete และ guard ตอนสร้าง signed URL
-export const ALLOWED_STORAGE_BUCKETS = [AVATAR_BUCKET, WORKSPACE_BUCKET, SLIP_BUCKET, PLATFORM_SLIP_BUCKET] as const;
+export const ALLOWED_STORAGE_BUCKETS = [AVATAR_BUCKET, WORKSPACE_BUCKET, PLATFORM_SLIP_BUCKET] as const;
 
 // folder ที่แต่ละ bucket ยอมรับตอนอัปโหลด — exact match เท่านั้น (ห้ามมี `/` หรือ `..` เพราะ folder วางหน้า scopeId
 // ใน path) ดู docs/fix/storage/storage-upload-folder-allow-list.md
 export const ALLOWED_STORAGE_FOLDERS: Record<(typeof ALLOWED_STORAGE_BUCKETS)[number], readonly string[]> = {
     [AVATAR_BUCKET]: [AVATAR_FOLDER],
     [WORKSPACE_BUCKET]: [WORKSPACE_LOGO_FOLDER, PAYMENT_METHOD_QR_FOLDER],
-    [SLIP_BUCKET]: [SLIP_FOLDER],
     [PLATFORM_SLIP_BUCKET]: [PLAN_PURCHASE_SLIP_FOLDER],
 };

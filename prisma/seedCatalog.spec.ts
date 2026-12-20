@@ -1,0 +1,107 @@
+import {describe, it, expect} from 'vitest';
+import {EnumRole} from '@/server/share/libs/prisma';
+import {
+    MENUS,
+    PERMISSIONS,
+    ROLE_PERMISSIONS,
+    SETTING_MENU,
+    SHOP_FEATURE_KEYS,
+    featureLimitRows,
+    planFeatureRows,
+    planRows,
+    settingMenuChildren,
+} from './seedCatalog';
+import {FEATURES} from './planCatalog';
+
+// S2b — seed ใหม่ของร้านขนม (docs/feature/bakery/S2b-schema-baseline-seed.md Rule A/B)
+// แหล่งความจริงของ "หลัง seed" คือข้อมูลใน prisma/seedCatalog.ts ที่ prisma/seed.ts เขียนลง DB ตรงๆ (ไม่แปลงอะไรเพิ่ม)
+const allMenus = () => [...MENUS, SETTING_MENU, ...settingMenuChildren('setting-parent')];
+const permissionsOf = (roleId: string) => ROLE_PERMISSIONS.filter((row) => row.roleId === roleId).map((row) => row.permissionKey).sort();
+const featureKeyOf = (permissionKey: string) => PERMISSIONS.find((permission) => permission.key === permissionKey)?.featureKey ?? null;
+const DORM_MARKERS = /room|meter|billing|dashboard/;
+
+describe('seed catalog — เมนูของร้าน (Rule A)', () => {
+    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน และ เจ้าหน้าที่', () => {
+        expect(MENUS.map(({title, url, featureKey}) => ({title, url, featureKey}))).toEqual([
+            {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management'},
+        ]);
+        expect({title: SETTING_MENU.title, url: SETTING_MENU.url, featureKey: SETTING_MENU.featureKey})
+            .toEqual({title: 'ตั้งค่าร้าน', url: '/settings', featureKey: 'setting_management'});
+        expect(settingMenuChildren('setting-parent').map(({title, url, featureKey, parentId}) => ({title, url, featureKey, parentId})))
+            .toEqual([{title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentId: 'setting-parent'}]);
+    });
+
+    it('Rule A: ไม่มีแถวเมนูของหน้าที่ซ่อนจากร้าน (พื้นที่ทำงาน · ช่องทางชำระ · แดชบอร์ด)', () => {
+        const urls = allMenus().map((menu) => menu.url);
+        expect(urls).not.toContain('/workspaces');
+        expect(urls).not.toContain('/settings/payment-methods');
+        expect(urls).not.toContain('/');
+    });
+
+    it('Rule A: ไม่มี feature/permission/menu ของห้อง มิเตอร์ บิล หรือ dashboard ในฐานหลัง seed', () => {
+        expect(FEATURES.map((feature) => feature.key).filter((key) => DORM_MARKERS.test(key))).toEqual([]);
+        expect(PERMISSIONS.map((permission) => permission.key).filter((key) => DORM_MARKERS.test(key))).toEqual([]);
+        expect(planFeatureRows().map((row) => row.featureKey).filter((key) => DORM_MARKERS.test(key))).toEqual([]);
+        expect(featureLimitRows().map((row) => row.featureKey).filter((key) => DORM_MARKERS.test(key))).toEqual([]);
+        expect(allMenus().filter((menu) => DORM_MARKERS.test(menu.url) || DORM_MARKERS.test(menu.featureKey ?? ''))).toEqual([]);
+    });
+});
+
+describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR (Rule B)', () => {
+    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user) หลัง seed', () => {
+        const owner = permissionsOf(EnumRole.OWNER);
+        for (const featureKey of SHOP_FEATURE_KEYS) {
+            const keys = PERMISSIONS.filter((permission) => permission.featureKey === featureKey).map((permission) => permission.key);
+            const x = featureKey.replace(/_management$/, '');
+            expect(keys.sort(), featureKey).toEqual([`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
+            expect(owner, featureKey).toEqual(expect.arrayContaining(keys));
+        }
+        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['setting_management', 'user_management']);
+    });
+
+    it('Rule B: OWNER ยังได้สิทธิ์ของ platform ตามเดิม (ซื้อแผน · พื้นที่ทำงาน · โปรไฟล์)', () => {
+        expect(permissionsOf(EnumRole.OWNER)).toEqual(expect.arrayContaining([
+            'purchase_plan', 'change_profile', 'view_workspace', 'add_workspace', 'change_workspace', 'delete_workspace',
+        ]));
+    });
+
+    it('Rule B: OPERATOR ไม่มี permission ของร้านเลยหลัง seed แต่ยังแก้โปรไฟล์ตัวเองได้', () => {
+        const operator = permissionsOf(EnumRole.OPERATOR);
+        expect(operator).toEqual(['change_profile']);
+        expect(operator.every((key) => featureKeyOf(key) === null)).toBe(true);
+    });
+
+    it('Rule B: OPERATOR ไม่มี view_* ที่ผูก feature → เมนู sidebar ว่าง และ /settings พาไปหน้าโปรไฟล์ (ไม่ติด access-denied)', () => {
+        // เมนูเห็นได้เมื่อ role มี view_<x> ของ featureKey นั้น (PermissionPrismaRepository.findFeatureKeysByRoleId)
+        const visibleFeatureKeys = permissionsOf(EnumRole.OPERATOR)
+            .filter((key) => key.startsWith('view_') && featureKeyOf(key) !== null)
+            .map(featureKeyOf);
+        expect(allMenus().filter((menu) => visibleFeatureKeys.includes(menu.featureKey ?? null))).toEqual([]);
+        expect(permissionsOf(EnumRole.OPERATOR)).not.toContain('view_setting');
+    });
+
+    it('Rule B: USER ไม่ได้อะไร และ SUPER_ADMIN ไม่ได้ self-service ของ tenant (ซื้อแผน/พื้นที่ทำงาน)', () => {
+        expect(permissionsOf(EnumRole.USER)).toEqual([]);
+        const superAdmin = permissionsOf(EnumRole.SUPER_ADMIN);
+        expect(superAdmin).not.toContain('purchase_plan');
+        expect(superAdmin.filter((key) => featureKeyOf(key) === 'workspace_management')).toEqual([]);
+    });
+
+    it('Rule B: ทุกแถว Menu ชี้ featureKey ที่มี Permission view_<x> และมี PlanFeature ครบทุกแผน', () => {
+        const planIds = planRows().map((plan) => plan.id);
+        expect(planIds).toEqual(expect.arrayContaining(['FreeTrial', 'Basic', 'Starter', 'Growth', 'Pro', 'Reference']));
+        for (const menu of allMenus()) {
+            const featureKey = menu.featureKey!;
+            expect(PERMISSIONS.some((p) => p.featureKey === featureKey && p.key.startsWith('view_')), `${menu.url} view_`).toBe(true);
+            const plansWithFeature = planFeatureRows().filter((row) => row.featureKey === featureKey).map((row) => row.planId).sort();
+            expect(plansWithFeature, `${menu.url} PlanFeature`).toEqual(planIds.slice().sort());
+        }
+    });
+
+    it('Rule B: ทุก RolePermission ชี้ permission ที่มีจริง และทุก permission ที่ผูก feature ชี้ feature ที่มีจริง', () => {
+        const permissionKeys = new Set(PERMISSIONS.map((permission) => permission.key));
+        const featureKeys = new Set(FEATURES.map((feature) => feature.key));
+        expect(ROLE_PERMISSIONS.filter((row) => !permissionKeys.has(row.permissionKey))).toEqual([]);
+        expect(PERMISSIONS.filter((permission) => permission.featureKey && !featureKeys.has(permission.featureKey))).toEqual([]);
+    });
+});

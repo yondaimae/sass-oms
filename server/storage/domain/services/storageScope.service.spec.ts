@@ -7,8 +7,6 @@ import {
     PAYMENT_METHOD_QR_FOLDER,
     PLAN_PURCHASE_SLIP_FOLDER,
     PLATFORM_SLIP_BUCKET,
-    SLIP_BUCKET,
-    SLIP_FOLDER,
     WORKSPACE_BUCKET,
     WORKSPACE_LOGO_FOLDER,
     ALLOWED_STORAGE_FOLDERS,
@@ -20,8 +18,8 @@ describe('resolveStorageScopeId()', () => {
         expect(scopeId).toBe('actor-1');
     });
 
-    it('uses workSpaceId as the scope for the slips bucket', () => {
-        const scopeId = resolveStorageScopeId('slips', {workSpaceId: 'ws-1', actorId: 'actor-1'});
+    it('uses workSpaceId as the scope for the plan-purchase slip bucket', () => {
+        const scopeId = resolveStorageScopeId(PLATFORM_SLIP_BUCKET, {workSpaceId: 'ws-1', actorId: 'actor-1'});
         expect(scopeId).toBe('ws-1');
     });
 
@@ -43,25 +41,24 @@ describe('resolveStorageScopeId()', () => {
 // docs/fix/storage/storage-upload-folder-allow-list.md
 describe('assertAllowedFolder()', () => {
     it('Rule B: rejects a folder that is valid only for a different bucket', () => {
-        expect(() => assertAllowedFolder(SLIP_BUCKET, WORKSPACE_LOGO_FOLDER)).toThrow(StorageAccessDeniedError);
+        expect(() => assertAllowedFolder(PLATFORM_SLIP_BUCKET, WORKSPACE_LOGO_FOLDER)).toThrow(StorageAccessDeniedError);
     });
 
-    it.each(['payments/ws-2', 'payments/', '../payments', 'payments/..', ''])(
-        'Rule C: rejects folder %j for the slips bucket even when it starts with an allowed folder',
+    it.each(['plan-purchases/ws-2', 'plan-purchases/', '../plan-purchases', 'plan-purchases/..', ''])(
+        'Rule C: rejects folder %j for the plan-purchase slip bucket even when it starts with an allowed folder',
         (folder) => {
-            expect(() => assertAllowedFolder(SLIP_BUCKET, folder)).toThrow(StorageAccessDeniedError);
+            expect(() => assertAllowedFolder(PLATFORM_SLIP_BUCKET, folder)).toThrow(StorageAccessDeniedError);
         },
     );
 
     it('rejects any folder for a bucket that is not on the allow-list', () => {
-        expect(() => assertAllowedFolder('secret-bucket', SLIP_FOLDER)).toThrow(StorageAccessDeniedError);
+        expect(() => assertAllowedFolder('secret-bucket', PLAN_PURCHASE_SLIP_FOLDER)).toThrow(StorageAccessDeniedError);
     });
 
     it.each([
         [AVATAR_BUCKET, AVATAR_FOLDER],
         [WORKSPACE_BUCKET, WORKSPACE_LOGO_FOLDER],
         [WORKSPACE_BUCKET, PAYMENT_METHOD_QR_FOLDER],
-        [SLIP_BUCKET, SLIP_FOLDER],
         [PLATFORM_SLIP_BUCKET, PLAN_PURCHASE_SLIP_FOLDER],
     ])('Rule D: accepts the %s/%s pair the frontend uploads with', (bucket, folder) => {
         expect(() => assertAllowedFolder(bucket, folder)).not.toThrow();
@@ -78,8 +75,10 @@ describe('resolveUploadPermission()', () => {
         expect(resolveUploadPermission(bucket, folder)).toBe('change_setting');
     });
 
-    it('Rule A: requires change_billing to upload a rent slip', () => {
-        expect(resolveUploadPermission(SLIP_BUCKET, SLIP_FOLDER)).toBe('change_billing');
+    // S2b — bucket สลิปค่าเช่า ('slips') ของหอถูกลบ (docs/feature/bakery/S2b-schema-baseline-seed.md)
+    it('rejects the removed dorm rent-slip bucket', () => {
+        expect(() => resolveUploadPermission('slips', 'payments')).toThrow(StorageAccessDeniedError);
+        expect(() => assertAllowedFolder('slips', 'payments')).toThrow(StorageAccessDeniedError);
     });
 
     it('Rule A + E: requires purchase_plan (not feature-gated) to upload a plan-purchase slip', () => {
@@ -91,8 +90,8 @@ describe('resolveUploadPermission()', () => {
     });
 
     it.each([
-        ['secret-bucket', SLIP_FOLDER],
-        [SLIP_BUCKET, WORKSPACE_LOGO_FOLDER],
+        ['secret-bucket', PLAN_PURCHASE_SLIP_FOLDER],
+        [PLATFORM_SLIP_BUCKET, WORKSPACE_LOGO_FOLDER],
         [WORKSPACE_BUCKET, 'logos/ws-2'],
         [WORKSPACE_BUCKET, 'toString'],
         [WORKSPACE_BUCKET, ''],

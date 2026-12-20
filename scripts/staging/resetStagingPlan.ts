@@ -41,22 +41,8 @@ export const PARTIAL_TABLES = [
 
 // ข้อมูลลูกค้า/log ทั้งหมด — TRUNCATE ทั้งตาราง (ไม่ใช้ CASCADE: ถ้ามีตารางที่เก็บไว้อ้าง FK มาที่ตารางเหล่านี้ Postgres จะ error แทนการลบเงียบๆ)
 export const WIPE_TABLES = [
-    {model: 'MeterReading', schema: 'meter'},
-    {model: 'Room', schema: 'rooms'},
-    {model: 'BillingConfig', schema: 'billing'},
-    {model: 'UtilitySetting', schema: 'billing'},
-    {model: 'CommonExpense', schema: 'billing'},
-    {model: 'CommonExpenseSetting', schema: 'billing'},
-    {model: 'PaymentSetupSetting', schema: 'billing'},
-    {model: 'Adjustment', schema: 'billing'},
-    {model: 'RoomSubscription', schema: 'billing'},
-    {model: 'SpecialCharge', schema: 'billing'},
-    {model: 'BillingCycle', schema: 'billing'},
-    {model: 'Invoice', schema: 'billing'},
-    {model: 'InvoiceItem', schema: 'billing'},
-    {model: 'Slip', schema: 'billing'},
+    // S2b — ตาราง rooms/meter/billing ของหอถูกลบ (docs/feature/bakery/S2b-schema-baseline-seed.md)
     {model: 'PaymentMethod', schema: 'billing'},
-    {model: 'BillingCycleEvent', schema: 'billing'},
     {model: 'TenantExpiryReminder', schema: 'tenant'},
     {model: 'PlanPurchaseReceipt', schema: 'tenant'},
     {model: 'TenantPlanPurchase', schema: 'tenant'},

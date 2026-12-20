@@ -136,8 +136,8 @@ export default function PaymentMethodPage() {
                     </Button>
                 )}
             </div>
-            {/* S2a — ซ่อนกล่อง "ข้ามไปก่อน" (K9): ช่องทางชำระไม่ใช่ขั้นบังคับของร้านขนมแล้ว — use-case payment-setup-skip ยังคงไว้
-                (การตัดสินข้อ 2 ของเจ้าของ docs/feature/bakery/S2a-remove-dorm-business-code.md) */}
+            {/* ช่องทางชำระไม่ใช่ขั้นบังคับของร้านขนม — S2b ลบ use-case payment-setup-skip (K9) แล้ว
+                (docs/feature/bakery/S2b-schema-baseline-seed.md) */}
             {isEmpty ? (
                 <PaymentMethodEmptyState onAdd={handleOpenAddItem}/>
             ) : (

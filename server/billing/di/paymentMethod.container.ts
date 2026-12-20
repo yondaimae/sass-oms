@@ -24,9 +24,6 @@ import {
 import {
     PaymentMethodDeleteUseCase
 } from "@/server/billing/applications/payment-method-delete/paymentMethodDelete.usecase";
-import {PaymentSetupSettingPrismaRepository} from "@/server/billing/infrastructure/prisma/paymentSetupSetting.prisma.repository";
-import {PaymentSetupSkipOrchestrator} from "@/server/billing/applications/payment-setup-skip/paymentSetupSkip.orchestrator";
-import {PaymentSetupSkipUseCase} from "@/server/billing/applications/payment-setup-skip/paymentSetupSkip.usecase";
 
 export const paymentMethodContainer = () => {
     const logger = new WinstonLogger();
@@ -45,12 +42,8 @@ export const paymentMethodContainer = () => {
     const paymentMethodDeleteOrchestrator = new PaymentMethodDeleteOrchestrator(paymentMethodRepository, storageRepository);
     const paymentMethodDeleteUseCase = new PaymentMethodDeleteUseCase(paymentMethodDeleteOrchestrator, logger);
 
-    const paymentSetupSkipOrchestrator = new PaymentSetupSkipOrchestrator(new PaymentSetupSettingPrismaRepository(prisma));
-    const paymentSetupSkipUseCase = new PaymentSetupSkipUseCase(paymentSetupSkipOrchestrator, logger);
-
     return {
         paymentMethodCreateUseCase,
-        paymentSetupSkipUseCase,
         paymentMethodListUseCase,
         paymentMethodUpdateUseCase,
         paymentMethodDeleteUseCase,

@@ -25,8 +25,8 @@ describe('StorageCreateSignedUrlsOrchestrator', () => {
         vi.mocked(repo.createSignedUrls).mockResolvedValueOnce([
             {path: 'slips/a.png', signedUrl: 'https://signed.example/a'},
         ]);
-        await orchestrator.execute(['slips/a.png'], 'slips', 3600);
-        expect(repo.createSignedUrls).toHaveBeenCalledWith(['slips/a.png'], 'slips', 3600);
+        await orchestrator.execute(['slips/a.png'], 'platFormSlip', 3600);
+        expect(repo.createSignedUrls).toHaveBeenCalledWith(['slips/a.png'], 'platFormSlip', 3600);
     });
 
     it('returns whatever the repository returns', async () => {
@@ -35,7 +35,7 @@ describe('StorageCreateSignedUrlsOrchestrator', () => {
             {path: 'slips/b.png', signedUrl: null},
         ];
         vi.mocked(repo.createSignedUrls).mockResolvedValueOnce(results);
-        const result = await orchestrator.execute(['slips/a.png', 'slips/b.png'], 'slips', 3600);
+        const result = await orchestrator.execute(['slips/a.png', 'slips/b.png'], 'platFormSlip', 3600);
         expect(result).toBe(results);
     });
 

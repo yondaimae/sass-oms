@@ -21,6 +21,7 @@ const ENDPOINT = `http://host.docker.internal:${PORT}`;
 let work: string;
 let key: string;
 const files: Record<string, Buffer> = {
+    // bucket สลิปค่าเช่าเดิมของหอ — S2b ถอดออกจาก backup แล้ว: ต้องไม่ถูก copy และ probe ต้องรายงานว่าอ่านได้ = FAIL
     'slips/payments/ws-1/2026-11-a.jpg': randomBytes(2048),
     'slips/payments/ws-1/2026-11-b.png': randomBytes(512),
     'slips/payments/ws-2/deep/c.jpg': randomBytes(4096),
@@ -82,28 +83,29 @@ afterAll(() => {
 });
 
 describe('backup-slips.sh — Rule B: a slip backup is complete or it fails', () => {
-    it('copies every file of slips and platFormSlip (and nothing from other buckets) with a checksum manifest', () => {
+    it('copies every file of platFormSlip (and nothing from other buckets, incl. the removed dorm slips) with a checksum manifest', () => {
         const out = path.join(work, 'bk-ok');
         const r = run(BACKUP, [out]);
         expect(r.status, r.out).toBe(0);
         const manifest = readFileSync(path.join(out, 'manifest.txt'), 'utf8');
-        expect(manifest).toMatch(/^bucket\.slips\.files=3$/m);
+        expect(manifest).not.toMatch(/^bucket\.slips\./m);
         expect(manifest).toMatch(/^bucket\.platFormSlip\.files=2$/m);
-        expect(manifest).toMatch(/^total_files=5$/m);
+        expect(manifest).toMatch(/^total_files=2$/m);
         expect(manifest).toMatch(/^token_days_left=(99|100)$/m);
         expect(manifest).not.toMatch(/ws-1|\.jpg/); // manifest (ที่ขึ้น summary) ไม่มีชื่อไฟล์
         for (const [name, content] of Object.entries(files)) {
-            if (name.startsWith('avatars/')) continue;
+            if (name.startsWith('avatars/') || name.startsWith('slips/')) continue;
             expect(readFileSync(path.join(out, 'files', name)).equals(content), name).toBe(true);
         }
         expect(() => readFileSync(path.join(out, 'files/avatars/avatars/u-1/me.jpg'))).toThrow();
-        expect(readFileSync(path.join(out, 'sha256sums.txt'), 'utf8').trim().split('\n')).toHaveLength(5);
+        expect(() => readFileSync(path.join(out, 'files/slips/payments/ws-1/2026-11-a.jpg'))).toThrow();
+        expect(readFileSync(path.join(out, 'sha256sums.txt'), 'utf8').trim().split('\n')).toHaveLength(2);
     });
 
     it('fails naming the bucket when a listed file was not copied', () => {
-        const r = run(BACKUP, [path.join(work, 'bk-miss')], {SLIPS_TEST_AFTER_COPY: 'rm "$1/files/slips/payments/ws-2/deep/c.jpg"'});
+        const r = run(BACKUP, [path.join(work, 'bk-miss')], {SLIPS_TEST_AFTER_COPY: 'rm "$1/files/platFormSlip/plan-purchases/ws-2/p2.pdf"'});
         expect(r.status).not.toBe(0);
-        expect(r.out).toMatch(/slips: 3 objects listed, 2 copied/);
+        expect(r.out).toMatch(/platFormSlip: 2 objects listed, 1 copied/);
     });
 
     it('fails when a bucket has files but nothing was copied', () => {
@@ -124,7 +126,7 @@ describe('slips-restore-check.sh — Rule C: a decrypted slip backup matches its
         pack(path.join(work, 'bk-ok'), path.join(work, 'ok.tar.age'));
         const r = run(CHECK, [path.join(work, 'ok.tar.age'), key]);
         expect(r.status, r.out).toBe(0);
-        expect(r.out).toMatch(/PASS.*5 files/);
+        expect(r.out).toMatch(/PASS.*2 files/);
     });
 
     it('fails when one file differs from the manifest sha256', () => {
@@ -140,7 +142,7 @@ describe('slips-restore-check.sh — Rule C: a decrypted slip backup matches its
     it('fails when a file is missing from the archive', () => {
         const gone = path.join(work, 'bk-gone');
         execFileSync('cp', ['-R', path.join(work, 'bk-ok'), gone]);
-        rmSync(path.join(gone, 'files/slips/payments/ws-1/2026-11-b.png'));
+        rmSync(path.join(gone, 'files/platFormSlip/plan-purchases/ws-2/p2.pdf'));
         pack(gone, path.join(work, 'gone.tar.age'));
         expect(run(CHECK, [path.join(work, 'gone.tar.age'), key]).status).not.toBe(0);
     });
@@ -156,17 +158,18 @@ describe('slips-probe.sh — Rule A on the real Storage API: the probe flags a t
     it('fails listing the problems when the credentials can read other buckets and write (moto allows everything)', () => {
         const r = run(PROBE, []);
         expect(r.status).not.toBe(0);
-        expect(r.out).toMatch(/PASS\s+list slips/);
+        expect(r.out).not.toMatch(/list slips/);
         expect(r.out).toMatch(/PASS\s+list platFormSlip/);
         expect(r.out).toMatch(/FAIL\s+avatars is readable/);
-        expect(r.out).toMatch(/FAIL\s+upload into slips was allowed/);
+        expect(r.out).toMatch(/FAIL\s+slips is readable/); // bucket เดิมของหอ — token ต้องอ่านไม่ได้
+        expect(r.out).not.toMatch(/upload into slips/);
         expect(r.out).toMatch(/FAIL\s+upload into platFormSlip was allowed/);
     });
 
     it('removes its probe objects so the slip buckets are left as they were', () => {
-        expect(objectKeys('slips').filter((k: string) => k.includes('backup-probe'))).toEqual([]);
         expect(objectKeys('platFormSlip').filter((k: string) => k.includes('backup-probe'))).toEqual([]);
-        expect(objectKeys('slips')).toHaveLength(3);
+        expect(objectKeys('platFormSlip')).toHaveLength(2);
+        expect(objectKeys('slips')).toHaveLength(3); // probe ไม่แตะ bucket เดิมของหอ
     });
 });
 

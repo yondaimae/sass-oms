@@ -66,3 +66,22 @@ export function sourceFiles(): { file: string; content: string }[] {
 }
 
 export const existsInRepo = (relative: string) => fs.existsSync(path.join(ROOT, relative));
+
+// S2b — schema ของหอถูกลบ: ไฟล์ schema ที่ต้องไม่มี, Postgres schema ที่ต้องไม่อยู่ใน datasource, และของที่ billing.prisma เหลือได้
+// ดู docs/feature/bakery/S2b-schema-baseline-seed.md (Rule D)
+export const REMOVED_SCHEMA_FILES = ['prisma/schema/rooms.prisma', 'prisma/schema/meter.prisma'];
+export const REMOVED_POSTGRES_SCHEMAS = ['rooms', 'meter'];
+export const BILLING_ALLOWED_MODELS = ['PaymentMethod'];
+export const BILLING_ALLOWED_ENUMS = ['PaymentMethodType'];
+
+export const readRepoFile = (relative: string) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
+
+export function datasourceSchemas(basePrisma: string): string[] {
+    const match = basePrisma.match(/datasource\s+\w+\s*\{[\s\S]*?schemas\s*=\s*\[([^\]]*)\]/);
+    if (!match) return [];
+    return [...match[1].matchAll(/"([^"]+)"/g)].map(([, name]) => name);
+}
+
+export function declaredBlocks(schema: string, kind: 'model' | 'enum'): string[] {
+    return [...schema.matchAll(new RegExp(`^${kind}\\s+(\\w+)\\s*\\{`, 'gm'))].map(([, name]) => name);
+}

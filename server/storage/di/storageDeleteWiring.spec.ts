@@ -27,7 +27,7 @@ describe('storage delete wiring', () => {
 
     it.each([
         ['platFormSlip', 'plan-purchases/ws-MINE/slip.png'],
-        ['slips', 'payments/ws-MINE/slip.png'],
+        ['platFormSlip', 'plan-purchases/ws-MINE/slip.png'],
     ])('a domain cleanup through the Public Service deletes its own slip (%s)', async (bucket, path) => {
         await storagePublicService().delete(path, bucket);
 
@@ -35,7 +35,7 @@ describe('storage delete wiring', () => {
     });
 
     it('the Public Service still refuses a slip outside the caller\'s workspace', async () => {
-        await expect(storagePublicService().delete('payments/ws-OTHER/slip.png', 'slips'))
+        await expect(storagePublicService().delete('plan-purchases/ws-OTHER/slip.png', 'platFormSlip'))
             .rejects.toBeInstanceOf(StorageAccessDeniedError);
         expect(remove).not.toHaveBeenCalled();
     });

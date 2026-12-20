@@ -6,7 +6,6 @@ import {contentSetup} from "./setup";
 import {contentPayment} from "./payment";
 import {contentOrder} from "./order";
 import {contentReceipt} from "./receipt";
-import {contentPaymentSetup} from "./paymentSetup";
 import {contentPaymentMethodPage} from "./paymentMethodPage";
 
 export const content = {
@@ -18,6 +17,5 @@ export const content = {
     payment: contentPayment,
     order: contentOrder,
     receipt: contentReceipt,
-    paymentSetup: contentPaymentSetup,
     paymentMethodPage: contentPaymentMethodPage
 }

@@ -14,6 +14,7 @@ import {
     QrCode,
     Receipt,
     Settings,
+    Store,
     UserCog,
     Zap,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const menuIconMap: Record<string, LucideIcon> = {
     settings: Settings,
     'user-cog': UserCog,
     'building-2': Building2,
+    store: Store, // S2b — เมนู "ข้อมูลร้าน"
 };
 
 export function resolveMenuIcon(icon: string | null): LucideIcon {

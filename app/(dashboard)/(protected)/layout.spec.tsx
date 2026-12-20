@@ -23,7 +23,6 @@ import {platformAdminStatusAction} from '@/server/platformAdmin/infrastructure/a
 const completeChecklist = {
     hasWorkSpaceProfile: true,
     hasPaymentMethod: true,
-    paymentSetupSkipped: false,
     hasActivePaymentMethod: true,
 };
 

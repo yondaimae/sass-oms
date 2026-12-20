@@ -4,7 +4,7 @@
 #   scripts/backup/mint-slip-token.sh --ref <project-ref> [--days 365]
 #   → ถาม JWT secret ของ project (Supabase → Project Settings → JWT Keys → Legacy JWT secret) แบบไม่แสดงตัวอักษร แล้วพิมพ์ token
 #
-# - JWT secret ไม่ถูกเก็บที่ไหน (ไม่ลง disk/ไม่ลง GitHub) — ใน GitHub มีแค่ token ที่ได้ ซึ่งทำได้แค่อ่าน slips + platFormSlip
+# - JWT secret ไม่ถูกเก็บที่ไหน (ไม่ลง disk/ไม่ลง GitHub) — ใน GitHub มีแค่ token ที่ได้ ซึ่งทำได้แค่อ่าน platFormSlip
 #   (สิทธิ์มาจาก role slip_reader ใน scripts/backup/create-slip-reader.sql)
 # - อายุสูงสุด 366 วัน — workflow แจ้ง (issue backup-alert) เมื่อเหลือ ≤ 30 วัน: ออกใหม่ด้วยคำสั่งเดิม แล้วอัปเดต secret
 # - NOW (epoch วินาที) ใช้แทนเวลาปัจจุบันได้ (test)

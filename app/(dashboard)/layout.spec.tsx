@@ -61,7 +61,7 @@ const workSpace = {
 };
 const completeChecklist = {
     hasWorkSpaceProfile: true, hasPaymentMethod: true,
-    paymentSetupSkipped: false, hasActivePaymentMethod: true,
+    hasActivePaymentMethod: true,
 };
 
 const activeSummary = {

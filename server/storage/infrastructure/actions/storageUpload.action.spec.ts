@@ -27,7 +27,6 @@ describe('storageUploadAction', () => {
     it.each([
         ['workspace', 'logos', 'change_setting'],
         ['workspace', 'payment-method', 'change_setting'],
-        ['slips', 'payments', 'change_billing'],
         ['platFormSlip', 'plan-purchases', 'purchase_plan'],
     ])('authorizes %s/%s with %s', async (bucket, folder, permission) => {
         await storageUploadAction({file, bucket, folder});

@@ -1,4 +1,5 @@
-// logic ของ prisma/update-plan-prices-2026-11.ts แยกเป็น pure function ให้ test ได้ — คืนเฉพาะแผนที่ราคาต่างจากแคตตาล็อก
+// logic ปรับราคาแผนในแถวเดิมให้ตรงแคตตาล็อก แยกเป็น pure function ให้ test ได้ — คืนเฉพาะแผนที่ราคาต่างจากแคตตาล็อก
+// (S2b ลบสคริปต์ครั้งเดียวของ Dorm update-plan-prices-2026-11.ts — คง logic กลางนี้ไว้ให้สคริปต์ปรับราคาครั้งถัดไปใช้)
 // จึงรันซ้ำได้ (idempotent) ดู docs/feature/tenant/plan-price-charm-2026-11.md
 export interface PlanPrice {
     id: string;

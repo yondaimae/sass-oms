@@ -5,7 +5,6 @@ import {IResponseOnboardingChecklistStatus, isOnboardingComplete} from './onboar
 const complete: IResponseOnboardingChecklistStatus = {
     hasWorkSpaceProfile: true,
     hasPaymentMethod: true,
-    paymentSetupSkipped: false,
     hasActivePaymentMethod: true,
 };
 
@@ -22,14 +21,13 @@ describe('isOnboardingComplete', () => {
         expect(isOnboardingComplete({
             hasWorkSpaceProfile: true,
             hasPaymentMethod: false,
-            paymentSetupSkipped: false,
             hasActivePaymentMethod: false,
         })).toBe(true);
     });
 
     it('Rule A: ไม่มีขั้นของหอ (ห้อง/ค่าน้ำไฟ/ค่าส่วนกลาง/รอบบิล) เหลือใน checklist', () => {
         expect(Object.keys(complete).sort()).toEqual(
-            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasWorkSpaceProfile', 'paymentSetupSkipped'],
+            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasWorkSpaceProfile'],
         );
     });
 });

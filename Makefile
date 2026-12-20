@@ -102,9 +102,6 @@ backup:
 backfill-pii:
 	@$(DATA_OPS) run backfill-pii --env "$(ENV)" $(DATA_OPS_APPLY)
 
-update-plan-prices:
-	@$(DATA_OPS) run update-plan-prices --env "$(ENV)" $(DATA_OPS_APPLY)
-
 seed-paid-plans:
 	@$(DATA_OPS) run seed-paid-plans --env "$(ENV)" $(DATA_OPS_APPLY)
 
@@ -121,4 +118,4 @@ remove-restore-test:
 	$(call check_vars,remove-restore-test,)
 	@scripts/backup/remove-restore-test.sh
 
-.PHONY: backup restore-test remove-restore-test backfill-pii update-plan-prices seed-paid-plans
+.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans

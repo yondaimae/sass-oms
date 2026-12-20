@@ -37,4 +37,4 @@ grant pg_read_all_data to backup_reader;
 --   insert into users."Profile"(id) values ('x');
 --   truncate auth.users;
 --   create table public.evil(id int);
--- และต้องอ่านได้: select count(*) from auth.users; select count(*) from billing."Invoice";
+-- และต้องอ่านได้: select count(*) from auth.users; select count(*) from billing."PaymentMethod";

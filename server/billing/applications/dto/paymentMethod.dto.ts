@@ -74,10 +74,3 @@ export interface IResponsePaymentMethod {
 export interface IResponseListPaymentMethod extends ResponseListCommand {
     data: IResponsePaymentMethod[];
 }
-
-// K9-1 — ข้ามขั้นช่องทางชำระเงิน (ไม่รับ input จาก client — workspace/actor มาจาก context เสมอ)
-export const PaymentSetupSkipSchema = z.object({
-    workSpaceId: z.string().min(1),
-    actorId: z.string().optional(),
-});
-export type PaymentSetupSkipCommand = z.infer<typeof PaymentSetupSkipSchema>;

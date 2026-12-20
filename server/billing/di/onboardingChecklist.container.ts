@@ -1,7 +1,6 @@
 import {WinstonLogger} from "@/server/logger/infrastructure/winston/winston.logger";
 import {prisma} from "@/server/share/libs/prisma";
 import {PaymentMethodPrismaRepository} from "@/server/billing/infrastructure/prisma/paymentMethod.prisma.repository";
-import {PaymentSetupSettingPrismaRepository} from "@/server/billing/infrastructure/prisma/paymentSetupSetting.prisma.repository";
 import {workSpacePublicService} from "@/server/tenant/di/workSpacePublic.container";
 import {
     OnboardingChecklistReadOrchestrator
@@ -15,7 +14,6 @@ import {
 export const createOnboardingChecklistReader = () => new OnboardingChecklistReadOrchestrator(
     new PaymentMethodPrismaRepository(prisma),
     workSpacePublicService(),
-    new PaymentSetupSettingPrismaRepository(prisma),
 );
 
 export const onboardingChecklistContainer = () => {

@@ -2,7 +2,6 @@ import {describe, it, expect, vi, beforeEach} from 'vitest';
 import {OnboardingChecklistReadOrchestrator} from './onboardingChecklistRead.orchestrator';
 import {IPaymentMethodRepository} from '@/server/billing/domain/repositories/paymentMethod.repository';
 import {IWorkSpaceRepository} from '@/server/billing/domain/contracts/workSpace.repository';
-import {IPaymentSetupSettingRepository} from '@/server/billing/domain/repositories/paymentSetupSetting.repository';
 import {isOnboardingComplete} from '@/server/billing/applications/dto/onboardingChecklist.dto';
 
 // S2a — checklist ของร้านขนม: บังคับแค่ข้อมูลร้าน ช่องทางชำระเป็นข้อมูลประกอบ (docs/feature/bakery/S2a-remove-dorm-business-code.md)
@@ -20,16 +19,14 @@ const makePaymentMethodRepo = (): IPaymentMethodRepository => ({
 describe('OnboardingChecklistReadOrchestrator', () => {
     let paymentMethodRepo: IPaymentMethodRepository;
     let workSpaceRepo: IWorkSpaceRepository;
-    let paymentSetupRepo: IPaymentSetupSettingRepository;
     let orchestrator: OnboardingChecklistReadOrchestrator;
 
     beforeEach(() => {
         paymentMethodRepo = makePaymentMethodRepo();
         workSpaceRepo = {hasCompletedProfile: vi.fn().mockResolvedValue(true)};
-        paymentSetupRepo = {isSkipped: vi.fn().mockResolvedValue(false), markSkipped: vi.fn()};
         vi.mocked(paymentMethodRepo.countEverByWorkSpaceId).mockResolvedValue(0);
         vi.mocked(paymentMethodRepo.countActiveByWorkSpaceId).mockResolvedValue(0);
-        orchestrator = new OnboardingChecklistReadOrchestrator(paymentMethodRepo, workSpaceRepo, paymentSetupRepo);
+        orchestrator = new OnboardingChecklistReadOrchestrator(paymentMethodRepo, workSpaceRepo);
     });
 
     it('Rule A: ร้านที่กรอกข้อมูลร้านแล้ว ถือว่าตั้งค่าครบ แม้ไม่มีห้อง ค่าน้ำไฟ ค่าส่วนกลาง หรือรอบบิล', async () => {
@@ -38,7 +35,6 @@ describe('OnboardingChecklistReadOrchestrator', () => {
         expect(result).toEqual({
             hasWorkSpaceProfile: true,
             hasPaymentMethod: false,
-            paymentSetupSkipped: false,
             hasActivePaymentMethod: false,
         });
         expect(isOnboardingComplete(result)).toBe(true);
@@ -58,18 +54,15 @@ describe('OnboardingChecklistReadOrchestrator', () => {
         const result = await orchestrator.execute('ws-1');
 
         expect(result.hasActivePaymentMethod).toBe(false);
-        expect(result.paymentSetupSkipped).toBe(false);
         expect(isOnboardingComplete(result)).toBe(true);
     });
 
-    // K9-1 — hasPaymentMethod ยังคืนเป็นข้อมูลประกอบ (เคยมีช่องทาง หรือข้ามไว้) — การตัดสินข้อ 2 ของเจ้าของ
-    it('Rule A: hasPaymentMethod = เคยมีช่องทาง (รวมที่ลบแล้ว) หรือข้ามไว้ — เป็นข้อมูลประกอบเท่านั้น', async () => {
+    // S2b — ขั้นข้ามช่องทางชำระของหอถูกลบ: hasPaymentMethod = เคยมีช่องทางเท่านั้น (docs/feature/bakery/S2b-schema-baseline-seed.md)
+    it('Rule A: hasPaymentMethod = เคยมีช่องทาง (รวมที่ลบแล้ว) — เป็นข้อมูลประกอบเท่านั้น', async () => {
+        expect((await orchestrator.execute('ws-1')).hasPaymentMethod).toBe(false);
+
         vi.mocked(paymentMethodRepo.countEverByWorkSpaceId).mockResolvedValueOnce(1);
-
         expect((await orchestrator.execute('ws-1')).hasPaymentMethod).toBe(true);
-
-        vi.mocked(paymentSetupRepo.isSkipped).mockResolvedValueOnce(true);
-        expect(await orchestrator.execute('ws-1')).toMatchObject({hasPaymentMethod: true, paymentSetupSkipped: true});
     });
 
     it('Rule A: hasActivePaymentMethod นับเฉพาะช่องทางที่ใช้งานอยู่', async () => {
@@ -86,7 +79,7 @@ describe('OnboardingChecklistReadOrchestrator', () => {
         const result = await orchestrator.execute('ws-1');
 
         expect(Object.keys(result).sort()).toEqual(
-            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasWorkSpaceProfile', 'paymentSetupSkipped'],
+            ['hasActivePaymentMethod', 'hasPaymentMethod', 'hasWorkSpaceProfile'],
         );
     });
 });

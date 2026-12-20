@@ -6,7 +6,6 @@ import {ContentSetupKey, contentSetupKey} from "./setup";
 import {ContentPaymentKey, contentPaymentKey} from "./payment";
 import {ContentOrderKey, contentOrderKey} from "./order";
 import {ContentReceiptKey, contentReceiptKey} from "./receipt";
-import {ContentPaymentSetupKey, contentPaymentSetupKey} from "./paymentSetup";
 import {ContentPaymentMethodPageKey, contentPaymentMethodPageKey} from "./paymentMethodPage";
 
 export const contentKey = {
@@ -18,7 +17,6 @@ export const contentKey = {
     ...contentPaymentKey,
     ...contentOrderKey,
     ...contentReceiptKey,
-    ...contentPaymentSetupKey,
     ...contentPaymentMethodPageKey
 } as const
 export type ContentKey =
@@ -30,5 +28,4 @@ export type ContentKey =
     | ContentPaymentKey
     | ContentOrderKey
     | ContentReceiptKey
-    | ContentPaymentSetupKey
     | ContentPaymentMethodPageKey;

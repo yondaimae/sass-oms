@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {MAX_UPLOADS_PER_WINDOW_BY_BUCKET, UPLOAD_LIMIT_WINDOW_MINUTES} from '@/server/storage/domain/services/storageUploadLimit.service';
-import {PLAN_PURCHASE_SLIP_FOLDER, PLATFORM_SLIP_BUCKET, SLIP_BUCKET} from '@/server/share/constants/storageBuckets';
+import {PLAN_PURCHASE_SLIP_FOLDER, PLATFORM_SLIP_BUCKET, WORKSPACE_BUCKET} from '@/server/share/constants/storageBuckets';
 import {assertCleanupScope, assertSlipUploadBudget, selectRunSlipUploads, UploadRow} from './slipUploadCleanup';
 
 // E2E ที่อัปโหลดสลิปใช้โควตาจริงของบัญชี E2E (limit ต่อผู้ใช้ต่อ bucket ใน 60 นาที) — ต้องคืนโควตาด้วยการลบเฉพาะของที่รอบนั้นสร้าง
@@ -23,7 +23,7 @@ describe('selectRunSlipUploads — Rule A: clean up only what this run uploaded'
         const rows = [
             mine,
             row({id: 'other-actor', actorId: 'someone-else'}),
-            row({id: 'other-bucket', bucket: SLIP_BUCKET}),
+            row({id: 'other-bucket', bucket: WORKSPACE_BUCKET}),
             row({id: 'other-ws', path: `${PLAN_PURCHASE_SLIP_FOLDER}/ws-other/1.png`}),
             row({id: 'other-folder', path: `payments/${WS}/1.png`}),
             row({id: 'old-1'}), // อยู่ก่อนรอบนี้ (snapshot) แม้เวลาจะอยู่ในรอบ
@@ -69,9 +69,10 @@ describe('assertSlipUploadBudget — Rule B: stop before touching data when the 
     });
 
     it('reads the limit and window from the server rule, not a copy', () => {
-        const slipMax = MAX_UPLOADS_PER_WINDOW_BY_BUCKET[SLIP_BUCKET];
-        expect(slipMax).not.toBe(max);
-        expect(() => assertSlipUploadBudget({bucket: SLIP_BUCKET, recentUploads: slipMax - 2, needed: 2, oldestAt, now})).not.toThrow();
-        expect(() => assertSlipUploadBudget({bucket: SLIP_BUCKET, recentUploads: slipMax - 1, needed: 2, oldestAt, now})).toThrow();
+        // S2b — bucket สลิปค่าเช่าถูกลบ ใช้ bucket workspace (limit ต่างจากสลิปค่าแผน) เป็นตัวเทียบแทน
+        const otherMax = MAX_UPLOADS_PER_WINDOW_BY_BUCKET[WORKSPACE_BUCKET];
+        expect(otherMax).not.toBe(max);
+        expect(() => assertSlipUploadBudget({bucket: WORKSPACE_BUCKET, recentUploads: otherMax - 2, needed: 2, oldestAt, now})).not.toThrow();
+        expect(() => assertSlipUploadBudget({bucket: WORKSPACE_BUCKET, recentUploads: otherMax - 1, needed: 2, oldestAt, now})).toThrow();
     });
 });

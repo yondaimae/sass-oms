@@ -7,8 +7,6 @@ import {
     PAYMENT_METHOD_QR_FOLDER,
     PLAN_PURCHASE_SLIP_FOLDER,
     PLATFORM_SLIP_BUCKET,
-    SLIP_BUCKET,
-    SLIP_FOLDER,
     WORKSPACE_BUCKET,
     WORKSPACE_LOGO_FOLDER,
 } from "@/server/share/constants/storageBuckets";
@@ -57,7 +55,6 @@ export function isPathInScope(path: string, scopeId: string): boolean {
 export const UPLOAD_PERMISSION_BY_FOLDER: Record<string, Record<string, string | null>> = {
     [AVATAR_BUCKET]: {[AVATAR_FOLDER]: null},
     [WORKSPACE_BUCKET]: {[WORKSPACE_LOGO_FOLDER]: 'change_setting', [PAYMENT_METHOD_QR_FOLDER]: 'change_setting'},
-    [SLIP_BUCKET]: {[SLIP_FOLDER]: 'change_billing'},
     [PLATFORM_SLIP_BUCKET]: {[PLAN_PURCHASE_SLIP_FOLDER]: 'purchase_plan'},
 };
 

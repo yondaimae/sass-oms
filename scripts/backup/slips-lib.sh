@@ -6,7 +6,8 @@
 #      Supabase กำหนดสำหรับ session token), SLIPS_S3_REGION (region ของ project), SLIPS_S3_ENDPOINT (test เท่านั้น — ปกติสร้างจาก ref ใน token)
 # access key = project ref (จาก token) — https://supabase.com/docs/guides/storage/s3/authentication (Session token)
 
-SLIP_BUCKETS=(slips platFormSlip)
+# S2b — bucket สลิปค่าเช่าของหอ (slips) ถูกลบ เหลือสลิปค่าแผนของ platform (docs/feature/bakery/S2b-schema-baseline-seed.md)
+SLIP_BUCKETS=(platFormSlip)
 # 2.22.0: ก่อน aws-cli เปลี่ยนเป็นส่ง checksum ทุก request (2.23) ซึ่ง S3-compatible หลายเจ้าไม่รองรับ — อัปเกรดต้องลองกับ staging ก่อน
 AWS_IMAGE="amazon/aws-cli:2.22.0"
 SLIPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
