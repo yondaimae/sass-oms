@@ -12,6 +12,7 @@ export const ErrorDomain = {
     NOTIFICATION: 'notification',
     LOGGER: 'logger',
     CATALOG: 'catalog',
+    ORDER: 'order',
 } as const;
 
 export type ErrorDomainType = typeof ErrorDomain[keyof typeof ErrorDomain];

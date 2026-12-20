@@ -62,3 +62,11 @@ describe('redactForLog — payment account and address keys', () => {
         expect(redactForLog({ipAddress: '203.0.113.7', addressLine: 'x'})).toEqual({ipAddress: '203.0.113.7', addressLine: 'x'});
     });
 });
+
+// B4 — ชื่อลูกค้าของออเดอร์เข้ารหัสใน DB (docs/feature/bakery/B4-order-entry.md Rule H) — ห้ามมีสำเนา plaintext ใน log
+describe('redactForLog — order customer name', () => {
+    it('Rule H: redacts customerName at any depth, case-insensitive', () => {
+        expect(redactForLog({customerName: 'คุณแอน', input: {CustomerName: 'คุณบี', channel: 'LINE'}}))
+            .toEqual({customerName: REDACTED, input: {CustomerName: REDACTED, channel: 'LINE'}});
+    });
+});

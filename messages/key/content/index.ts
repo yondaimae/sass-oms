@@ -10,6 +10,7 @@ import {ContentPaymentMethodPageKey, contentPaymentMethodPageKey} from "./paymen
 import {ContentProductPageKey, contentProductPageKey} from "./productPage";
 import {ContentPackTypePageKey, contentPackTypePageKey} from "./packTypePage";
 import {ContentPresetPageKey, contentPresetPageKey} from "./presetPage";
+import {ContentOrderEntryPageKey, contentOrderEntryPageKey} from "./orderEntryPage";
 
 export const contentKey = {
     ...contentCommonKey,
@@ -23,7 +24,8 @@ export const contentKey = {
     ...contentPaymentMethodPageKey,
     ...contentProductPageKey,
     ...contentPackTypePageKey,
-    ...contentPresetPageKey
+    ...contentPresetPageKey,
+    ...contentOrderEntryPageKey
 } as const
 export type ContentKey =
     | ContentCommonKey
@@ -37,4 +39,5 @@ export type ContentKey =
     | ContentPaymentMethodPageKey
     | ContentProductPageKey
     | ContentPackTypePageKey
-    | ContentPresetPageKey;
+    | ContentPresetPageKey
+    | ContentOrderEntryPageKey;

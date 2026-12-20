@@ -1,0 +1,29 @@
+import {WinstonLogger} from "@/server/logger/infrastructure/winston/winston.logger";
+import {prisma} from "@/server/share/libs/prisma";
+import {presetPublicService} from "@/server/catalog/di/presetPublic.container";
+import {OrderPrismaRepository} from "@/server/order/infrastructure/prisma/order.prisma.repository";
+import {OrderPageReadOrchestrator} from "@/server/order/applications/order-page-read/orderPageRead.orchestrator";
+import {OrderPageReadUseCase} from "@/server/order/applications/order-page-read/orderPageRead.usecase";
+import {OrderCreateOrchestrator} from "@/server/order/applications/order-create/orderCreate.orchestrator";
+import {OrderCreateUseCase} from "@/server/order/applications/order-create/orderCreate.usecase";
+import {OrderUpdateOrchestrator} from "@/server/order/applications/order-update/orderUpdate.orchestrator";
+import {OrderUpdateUseCase} from "@/server/order/applications/order-update/orderUpdate.usecase";
+import {OrderCancelOrchestrator} from "@/server/order/applications/order-cancel/orderCancel.orchestrator";
+import {OrderCancelUseCase} from "@/server/order/applications/order-cancel/orderCancel.usecase";
+import {OrderDeleteOrchestrator} from "@/server/order/applications/order-delete/orderDelete.orchestrator";
+import {OrderDeleteUseCase} from "@/server/order/applications/order-delete/orderDelete.usecase";
+
+// B4 — ออเดอร์ · ข้อมูล catalog ผ่าน PresetPublicService ของ catalog เท่านั้น (implements ICatalogOrderOptionsRepository) · ไม่มี cache
+export const orderContainer = () => {
+    const logger = new WinstonLogger();
+    const repository = new OrderPrismaRepository(prisma);
+    const catalog = presetPublicService();
+
+    return {
+        orderPageReadUseCase: new OrderPageReadUseCase(new OrderPageReadOrchestrator(repository, catalog), logger),
+        orderCreateUseCase: new OrderCreateUseCase(new OrderCreateOrchestrator(repository, catalog), logger),
+        orderUpdateUseCase: new OrderUpdateUseCase(new OrderUpdateOrchestrator(repository, catalog), logger),
+        orderCancelUseCase: new OrderCancelUseCase(new OrderCancelOrchestrator(repository), logger),
+        orderDeleteUseCase: new OrderDeleteUseCase(new OrderDeleteOrchestrator(repository), logger),
+    };
+};

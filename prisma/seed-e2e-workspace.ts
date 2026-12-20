@@ -16,7 +16,7 @@ import {
     E2E_LEGACY_PAYMENT_METHOD_LABEL,
     E2E_MAIN_WORKSPACE_NAME,
     E2E_PAYMENT_METHOD,
-    E2E_PACK_TYPE_BALL_COUNT, E2E_PACK_TYPE_NAME, E2E_PRODUCT_NAME,
+    E2E_PACK_TYPE_BALL_COUNT, E2E_PACK_TYPE_NAME, E2E_PRESET_NAME, E2E_PRODUCT_NAME,
     E2E_REPLICAS_WORKSPACE_NAME,
     E2E_SECOND_WORKSPACE_NAME,
 } from "./e2eWorkspace.constants";
@@ -79,6 +79,7 @@ async function seedWorkspace(workspace: SeedWorkspace) {
     }
     await seedProduct(workspace.id);
     await seedPackType(workspace.id);
+    await seedPreset(workspace.id);
 }
 
 // B2 — checklist บังคับ "มีแป้งที่เปิดอยู่อย่างน้อย 1 อย่าง" (hasProduct) — ไม่มี = ทุกหน้านอก /settings ถูกพาไปตั้งค่า (global-setup ต้องเปิด /users ได้)
@@ -101,6 +102,31 @@ async function seedPackType(workSpaceId: string) {
     }
     await prisma.packType.create({data: {workSpaceId, name: E2E_PACK_TYPE_NAME, ballCount: E2E_PACK_TYPE_BALL_COUNT, sortOrder: 0}});
     console.log("packType: created");
+}
+
+// B4 — สูตร "E2E สูตร" = E2E แป้ง × ขนาดแพ็ก ใน E2E ถุง (ใช้ได้: ยอดเท่าขนาดแพ็ก · แป้งไม่มีไส้) — e2e กรอกออเดอร์เลือกสูตรนี้
+// idempotent: มีสูตรชื่อนี้ (ไม่ถูกลบ) แล้วไม่สร้างซ้ำ · ไม่มีแป้ง/แพ็กชื่อ E2E (ร้านใช้ของตัวเองอยู่แล้ว) = ข้าม ไม่แตะของเดิม
+// ดู docs/feature/bakery/B4-order-entry.md
+async function seedPreset(workSpaceId: string) {
+    if (await prisma.preset.count({where: {workSpaceId, name: E2E_PRESET_NAME, deletedAt: null}}) > 0) {
+        console.log("preset: exists");
+        return;
+    }
+    const [product, packType] = await Promise.all([
+        prisma.product.findFirst({where: {workSpaceId, name: E2E_PRODUCT_NAME, isActive: true, deletedAt: null}}),
+        prisma.packType.findFirst({where: {workSpaceId, name: E2E_PACK_TYPE_NAME, isActive: true, deletedAt: null}}),
+    ]);
+    if (!product || !packType) {
+        console.log(`preset: skipped (no active "${E2E_PRODUCT_NAME}" / "${E2E_PACK_TYPE_NAME}")`);
+        return;
+    }
+    await prisma.preset.create({
+        data: {
+            workSpaceId, name: E2E_PRESET_NAME, packTypeId: packType.id, sortOrder: 0,
+            items: {create: [{workSpaceId, productId: product.id, ballCount: packType.ballCount, sortOrder: 0}]},
+        },
+    });
+    console.log("preset: created");
 }
 
 // F5 — seed เขียนตรงเข้า DB ข้าม repository จึงต้องเข้ารหัสเองเหมือนที่ repository ทำ ดู docs/fix/security/encrypt-remaining-pii-f5.md

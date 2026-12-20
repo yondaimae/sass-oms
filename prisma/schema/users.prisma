@@ -13,8 +13,8 @@ model Profile {
   deletedAt    DateTime?
 
   // สิทธิ์ที่คนนี้มี (ตารางเชื่อม)
-  memberships   Membership[]
-  auditLogs     AuditLog[]
+  memberships Membership[]
+  auditLogs   AuditLog[]
 
   @@schema("users")
 }

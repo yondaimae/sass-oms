@@ -47,6 +47,9 @@ const READS: [string, () => Promise<Record<string, unknown>>, string][] = [
     ['PackTypeListUseCase', () => import('@/server/catalog/applications/pack-type-list/packTypeList.usecase'), ''],
     ['PackTypeHasActiveCheckUseCase', () => import('@/server/catalog/applications/pack-type-has-active-check/packTypeHasActiveCheck.usecase'), ''],
     ['PresetListUseCase', () => import('@/server/catalog/applications/preset-list/presetList.usecase'), ''],
+    // B4 — ตัวเลือกของหน้ากรอกออเดอร์ (catalog Public Service) + หน้ากรอกออเดอร์ (docs/feature/bakery/B4-order-entry.md)
+    ['CatalogOrderOptionsReadUseCase', () => import('@/server/catalog/applications/catalog-order-options-read/catalogOrderOptionsRead.usecase'), ''],
+    ['OrderPageReadUseCase', () => import('@/server/order/applications/order-page-read/orderPageRead.usecase'), ''],
 ];
 
 // D1 — read ที่สร้าง signed URL ให้เปิดไฟล์ (สลิป/รูป) ต้องมีร่องรอยใน AuditLog ว่าใครเปิดอะไรเมื่อไร

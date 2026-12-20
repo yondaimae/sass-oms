@@ -15,7 +15,7 @@ export interface UseCaseSpec {
 
 const ERROR_DOMAIN: Record<string, string> = {
     auth: 'AUTH', users: 'USER', rooms: 'ROOMS', billing: 'BILLING', meter: 'METER', storage: 'STORAGE',
-    tenant: 'TENANT', platformAdmin: 'PLATFORM_ADMIN', notification: 'NOTIFICATION', catalog: 'CATALOG',
+    tenant: 'TENANT', platformAdmin: 'PLATFORM_ADMIN', notification: 'NOTIFICATION', catalog: 'CATALOG', order: 'ORDER',
 };
 
 const camel = (pascal: string) => pascal[0].toLowerCase() + pascal.slice(1);

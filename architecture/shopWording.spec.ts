@@ -60,6 +60,14 @@ const SHOP_DAILY_FILES = [
     'messages/locales/th/error/auth.ts',
     'messages/locales/th/error/user.ts',
     'messages/locales/th/error/workSpaces.ts',
+    // B4 — กรอกออเดอร์
+    'app/(dashboard)/(protected)/order-page-client.tsx',
+    'components/order/order-form.tsx',
+    'components/order/order-card.tsx',
+    'components/order/order-confirm-dialog.tsx',
+    'components/order/orderFormValues.ts',
+    'messages/locales/th/content/orderEntryPage.ts',
+    'messages/locales/th/error/order.ts',
 ];
 
 // "หอ" แต่ไม่ใช่ "หอม" (คำที่ร้านขนมใช้ได้ เช่น หอมมะลิ)

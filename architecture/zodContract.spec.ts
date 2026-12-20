@@ -11,6 +11,7 @@ import {signUpEmailSchema} from '@/server/auth/applications/dto/signup.dto';
 import {PasswordChangeSchema} from '@/server/auth/applications/dto/passwordChange.dto';
 import {resetPasswordSchema} from '@/server/auth/applications/dto/resetPassword.dto';
 import {ProductCreateSchema, ProductMoveSchema} from '@/server/catalog/applications/dto/product.dto';
+import {OrderCreateSchema} from '@/server/order/applications/dto/order.dto';
 import {RequestListSchema} from '@/server/share/zod/schema';
 import {mapErrorToResponse} from '@/server/share/libs/error-mapper';
 import {MessageKeyMap} from '@/messages';
@@ -21,24 +22,18 @@ import {z} from 'zod';
 //
 // S2a (docs/feature/bakery/S2a-remove-dorm-business-code.md) — schema ของหอ (room/slip/invoiceBatch/adjustment/utilitySetting) ถูกลบ
 // ทุก case เดิมยังอยู่: ชี้ไป schema ที่เหลือ (payment-method, tenant, storage, users, auth) ตรงไหนที่มีกติกาเดียวกัน — ส่วนที่ไม่มี schema
-// ไหนในระบบใช้ pattern นั้น ใช้ PATTERN ที่ลอก field เดิมมาเป๊ะ
+// ไหนในระบบใช้ pattern นั้น เคยใช้ object จำลองที่ลอก field เดิมมาเป๊ะ (ลบแล้วใน B4)
 //
 // B2 (docs/feature/bakery/B2-products-attributes.md มติข้อ 2–3) — จำนวนเงิน/enum ย้ายไปชี้ schema สินค้าจริงแล้ว
-// (ProductCreateSchema.price · ProductCreateSchema.name · ProductMoveSchema.direction) — เหลือ PATTERN แค่เดือน/วันที่ ติด `// B4:`
-// ให้ B4 (วันส่งของออเดอร์) ย้ายไปชี้ schema ออเดอร์จริงแล้วลบ PATTERN
-const PATTERN = {
-    // = SlipCreateSchema.paymentDate เดิม
-    date: z.object({
-        paymentDate: z.coerce.date({error: MessageKeyMap.validate.required}),
-    }),
-    // = InvoiceBatchCreateSchema.cycleMonth/cycleYear เดิม
-    monthYear: z.object({
-        cycleMonth: z.coerce.number().int().min(1).max(12),
-        cycleYear: z.coerce.number().int(),
-    }),
-};
-
+// (ProductCreateSchema.price · ProductCreateSchema.name · ProductMoveSchema.direction)
+// B4 (docs/feature/bakery/B4-order-entry.md) — case วันที่/เดือนที่เคยใช้ object จำลอง ย้ายไปชี้ schema วันที่ของออเดอร์ (OrderCreateSchema) แล้ว
 const product = (price: unknown) => ({workSpaceId: 'ws-1', name: 'แป้งกะทิ', price});
+const orderInput = (dates: Record<string, unknown>) => ({
+    workSpaceId: 'ws-1', customerName: 'ลูกค้า', channel: 'LINE', orderedOn: '2026-10-01', dueOn: '2026-10-05',
+    itemsAmount: '100', shippingAmount: '0',
+    items: [{productId: 'p-1', productAttributeId: null, ballCount: '10'}], packs: [{packTypeId: 'pk-1', quantity: '1'}],
+    ...dates,
+});
 
 type Parsable = { safeParse: (input: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } };
 
@@ -93,16 +88,17 @@ describe('zod contract', () => {
             expect(ProductCreateSchema.safeParse(product(price)).success).toBe(false);
         });
 
-        // B4: PATTERN — ย้ายไปชี้ schema ออเดอร์ (วันส่ง) จริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('coerces month numbers (pattern)', () => {
-            const parsed = PATTERN.monthYear.parse({cycleMonth: '10', cycleYear: '2026'});
-            expect(parsed.cycleMonth).toBe(10);
-            expect(parsed.cycleYear).toBe(2026);
+        // B4 — เดิมทดสอบเดือน 1–12 ด้วย object จำลอง → วันที่ของออเดอร์: วันตามปฏิทินคงเป็นค่าเดิม (ไม่แปลงเป็นเวลา)
+        it('keeps an order due date as the same calendar date', () => {
+            const parsed = OrderCreateSchema.parse(orderInput({dueOn: '2026-10-05'}));
+            expect(parsed.dueOn).toBe('2026-10-05');
+            expect(parsed.orderedOn).toBe('2026-10-01');
         });
 
-        // B4: PATTERN — ย้ายไปชี้ schema ออเดอร์ (วันส่ง) จริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('rejects a month outside 1-12 (pattern)', () => {
-            expect(PATTERN.monthYear.safeParse({cycleMonth: '13', cycleYear: '2026'}).success).toBe(false);
+        // B4 — เดิมปฏิเสธเดือน 13 ด้วย object จำลอง → วันที่ของออเดอร์ที่เดือน/วันไม่มีจริง
+        it('rejects an order date with a month outside 1-12 or a day that does not exist', () => {
+            expect(OrderCreateSchema.safeParse(orderInput({dueOn: '2026-13-01'})).success).toBe(false);
+            expect(OrderCreateSchema.safeParse(orderInput({dueOn: '2026-02-30'})).success).toBe(false);
         });
     });
 
@@ -144,9 +140,9 @@ describe('zod contract', () => {
             expect(messageAt(ProductCreateSchema, {workSpaceId: 'ws-1'}, 'name')).toBe(MessageKeyMap.validate.required);
         });
 
-        // B4: PATTERN — ย้ายไปชี้ schema ออเดอร์ (วันส่ง) จริง (ตอนนี้ทดสอบ zod ไม่ใช่สัญญาของแอป)
-        it('reports the required key for a missing payment date (pattern)', () => {
-            expect(messageAt(PATTERN.date, {}, 'paymentDate')).toBe(MessageKeyMap.validate.required);
+        // B4 — เดิมวันชำระ (object จำลอง) → วันส่งของออเดอร์ที่ไม่ได้ใส่ได้ key required
+        it('reports the required key for a missing order due date', () => {
+            expect(messageAt(OrderCreateSchema, orderInput({dueOn: undefined}), 'dueOn')).toBe(MessageKeyMap.validate.required);
         });
 
         it('rejects Infinity from an overflowing numeric string', () => {

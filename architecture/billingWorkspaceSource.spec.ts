@@ -6,7 +6,8 @@ import {findClientWorkspaceSources} from './billingWorkspaceSource';
 // phase 5a — FK/connect ไป WorkSpaces ถูกถอด การันตีว่า workspace ของแถว billing ถูกต้องจึงเหลือที่ "workSpaceId มาจาก
 // getAuthorizedActionContext() เสมอ ไม่มาจาก client" — test นี้คุมกติกานั้น ดู docs/fix/architecture/phase5a-billing-workspace-boundary.md
 // B2 — catalog ไม่มี FK ไป WorkSpaces เช่นกัน (docs/feature/bakery/B2-products-attributes.md) จึงใช้กติกาเดียวกัน
-const ACTION_DIRS = ['server/billing/infrastructure/actions', 'server/catalog/infrastructure/actions'];
+// B4 — order ก็ไม่มี FK ไป WorkSpaces (docs/feature/bakery/B4-order-entry.md ข้อ 10)
+const ACTION_DIRS = ['server/billing/infrastructure/actions', 'server/catalog/infrastructure/actions', 'server/order/infrastructure/actions'];
 
 describe('findClientWorkspaceSources', () => {
     it('flags an action that does not authorize through getAuthorizedActionContext', () => {
@@ -34,7 +35,7 @@ describe('findClientWorkspaceSources', () => {
     });
 });
 
-describe('billing and catalog actions', () => {
+describe('billing, catalog and order actions', () => {
     it.each(ACTION_DIRS)('Rule C: every action in %s takes workSpaceId from the authorized context, never from the command', (dir) => {
         const files = fs.readdirSync(dir).filter((f) => f.endsWith('.action.ts'));
         expect(files.length).toBeGreaterThan(0);

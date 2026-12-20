@@ -7,7 +7,8 @@ const REDACTED_KEYS = new Set(["firstname", "lastname", "fullname", "phone"]);
 // F5 — field ที่เข้ารหัสใน DB (บัญชี/PromptPay/QR/ที่อยู่) ห้ามมีสำเนา plaintext ใน log — เทียบชื่อ key ทั้งคำ (ipAddress ไม่โดน)
 // ใช้ทั้งที่นี่, ด่านสำรองใน prisma.winston.ts และ scrub log เก่าใน scripts/backfill-encrypt-remaining-pii.ts
 // ดู docs/fix/security/encrypt-remaining-pii-f5.md
-const ENCRYPTED_FIELD_KEYS = new Set(["accountname", "accountnumber", "promptpayid", "qrpayload", "address", "mobile"]);
+// B4 — customerName ของออเดอร์ (docs/feature/bakery/B4-order-entry.md Rule H)
+const ENCRYPTED_FIELD_KEYS = new Set(["accountname", "accountnumber", "promptpayid", "qrpayload", "address", "mobile", "customername"]);
 export const isEncryptedFieldKey = (key: string): boolean => ENCRYPTED_FIELD_KEYS.has(key.toLowerCase());
 // รหัสผ่านทุกรูปแบบ (password, confirmPassword, newPassword, ...) — เทียบ "ลงท้ายด้วย" ไม่ใช่ "มีคำว่า"
 // เพราะ key อย่าง passwordResetAttempt เป็นตัวเลขนับ (auth-retention) ไม่ใช่ความลับ

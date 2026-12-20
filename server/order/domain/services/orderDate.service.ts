@@ -1,0 +1,26 @@
+// B4 — วันที่ของออเดอร์ = วันตามปฏิทิน ("YYYY-MM-DD") ไม่ใช่เวลา · เก็บในคอลัมน์ DATE — docs/feature/bakery/B4-order-entry.md
+// ร้านอยู่ Asia/Bangkok: "วันนี้" คิดตามเวลาไทยเสมอ (server รันเขตเวลาไหนก็ได้) · pure function ไม่ผูก DB/framework
+export const SHOP_TIME_ZONE = 'Asia/Bangkok';
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// en-CA จัดรูปเป็น YYYY-MM-DD
+const shopDateFormat = new Intl.DateTimeFormat('en-CA', {timeZone: SHOP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'});
+
+export function todayInShopTimeZone(now: Date = new Date()): string {
+    return shopDateFormat.format(now);
+}
+
+// วันที่มีจริงตามปฏิทิน (2026-02-30 / 2026-13-01 ไม่ผ่าน)
+export function isIsoDate(value: string): boolean {
+    const match = ISO_DATE.exec(value);
+    if (!match) return false;
+    const [, year, month, day] = match.map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// คอลัมน์ @db.Date ของ Prisma = Date เที่ยงคืน UTC — แปลงด้วย UTC เท่านั้น (getDate() ตามเขตเวลาเครื่องทำวันเลื่อน)
+export const isoDateToDbDate = (value: string): Date => new Date(`${value}T00:00:00.000Z`);
+
+export const dbDateToIsoDate = (value: Date): string => value.toISOString().slice(0, 10);

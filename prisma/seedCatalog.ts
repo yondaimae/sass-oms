@@ -45,8 +45,8 @@ const crud = (x: string, featureKey: string, noun: string): Prisma.PermissionCre
 
 // feature ที่มีเมนูของร้าน — OWNER ได้ view/add/change/delete ครบทุกตัว · OPERATOR ยังไม่ได้ (เจ้าของเปิดเองด้วยการเพิ่มแถว
 // RolePermission อย่างเดียว ไม่ต้องแก้โค้ด)
-// B2 — product_management · B3 — pack_type_management, preset_management (SUPER_ADMIN ได้ด้วยตามกติกาเดิมของรายการนี้)
-export const SHOP_FEATURE_KEYS = ['setting_management', 'user_management', 'product_management', 'pack_type_management', 'preset_management'];
+// B2 — product_management · B3 — pack_type_management, preset_management · B4 — order_management (SUPER_ADMIN ได้ด้วยตามกติกาเดิมของรายการนี้)
+export const SHOP_FEATURE_KEYS = ['setting_management', 'user_management', 'product_management', 'pack_type_management', 'preset_management', 'order_management'];
 
 export const PERMISSIONS: Prisma.PermissionCreateManyInput[] = [
     ...crud('setting', 'setting_management', 'shop settings (shop information, payment methods)'),
@@ -54,6 +54,8 @@ export const PERMISSIONS: Prisma.PermissionCreateManyInput[] = [
     ...crud('product', 'product_management', 'products and options'),
     ...crud('pack_type', 'pack_type_management', 'pack types'),
     ...crud('preset', 'preset_management', 'presets'),
+    // B4 — ยกเลิกออเดอร์ = change_order · ลบถาวร (ยกเลิกแล้วเท่านั้น) = delete_order
+    ...crud('order', 'order_management', 'orders'),
     // platform — ไม่มีแถวเมนู (หน้า /workspaces ยังอยู่ ซ่อนจากร้านแบบร้านเดียว)
     ...crud('workspace', 'workspace_management', 'workspaces'),
     {
@@ -93,8 +95,12 @@ export const ROLE_PERMISSIONS: Prisma.RolePermissionCreateManyInput[] = [
     // USER — ไม่ได้อะไร
 ];
 
-// Menu — มติเจ้าของ: seed เฉพาะหน้าที่มีจริง · ไม่มีแถวเมนูของ /workspaces · /settings/payment-methods · Dashboard (/ redirect ไปหน้าตั้งค่า)
+// Menu — มติเจ้าของ: seed เฉพาะหน้าที่มีจริง · ไม่มีแถวเมนูของ /workspaces · /settings/payment-methods
+// B4 — "/" = หน้ากรอกออเดอร์ เมนูระดับบนสุดลำดับแรก (number 0 < ตั้งค่าร้าน 1 < เจ้าหน้าที่ 2 — ไม่ต้องเลื่อนแถวเดิมใน DB ที่ seed แล้ว)
+export const ORDER_MENU: Prisma.MenuCreateManyInput = {title: 'กรอกออเดอร์', icon: 'clipboard-list', url: '/', featureKey: 'order_management', number: 0};
+
 export const MENUS: Prisma.MenuCreateManyInput[] = [
+    ORDER_MENU,
     {title: 'เจ้าหน้าที่', icon: 'user-cog', url: '/users', featureKey: 'user_management', number: 2},
 ];
 

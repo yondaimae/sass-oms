@@ -53,6 +53,15 @@ export const validateKey = {
     ballCountMax: 'validate.ballCountMax',
     ballCountInteger: 'validate.ballCountInteger',
     presetItemsRequired: 'validate.presetItemsRequired',
+    // B4 — ออเดอร์ (วันที่ · แถวขนม · แพ็ก · ค่าขนม/ค่าส่ง)
+    invalidDate: 'validate.invalidDate',
+    dueBeforeOrdered: 'validate.dueBeforeOrdered',
+    orderItemsRequired: 'validate.orderItemsRequired',
+    orderPacksRequired: 'validate.orderPacksRequired',
+    amountNotNegative: 'validate.amountNotNegative',
+    orderBallCountMax: 'validate.orderBallCountMax',
+    orderPackQuantityInteger: 'validate.orderPackQuantityInteger',
+    orderPackQuantityMax: 'validate.orderPackQuantityMax',
 } as const;
 // สำหรับ TypeCheck ของ validateKey ทั้งหมด
 export type ValidateKey =
