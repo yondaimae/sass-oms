@@ -88,6 +88,12 @@ export class OrderPrismaRepository implements IOrderRepository {
         return result.count > 0;
     }
 
+    async markDonePending(id: string, workSpaceId: string, doneAt: Date): Promise<boolean> {
+        // B6 — สถานะอยู่ใน where เสมอ: ร้านอื่น/ยกเลิกแล้ว/เสร็จไปแล้ว = ไม่แตะแถว (กันแข่งกันเปลี่ยนสถานะ + ไม่เขียน doneAt ทับ)
+        const result = await this.client.order.updateMany({where: {id, workSpaceId, status: 'PENDING'}, data: {status: 'DONE', doneAt}});
+        return result.count > 0;
+    }
+
     async deleteCancelled(id: string, workSpaceId: string): Promise<boolean> {
         // แถวขนม/แพ็ก onDelete: Cascade — คำสั่งเดียว atomic
         const result = await this.client.order.deleteMany({where: {id, workSpaceId, status: 'CANCELLED'}});

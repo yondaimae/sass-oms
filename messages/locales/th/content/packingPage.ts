@@ -1,0 +1,20 @@
+// B6 — หน้า /packing (แท็บ "แพ็ก") — คำของร้านที่ใช้ทุกวัน (architecture/shopWording.spec.ts)
+export const contentPackingPage = {
+    packingTitle: 'แพ็ก',
+    packingDescription: 'แพ็กของทีละออเดอร์ เรียงวันส่งใกล้สุดก่อน — แพ็กเสร็จแล้วกด "เสร็จแล้ว" · แก้ออเดอร์ที่หน้า "กรอกออเดอร์"',
+    packingEmpty: 'ไม่มีออเดอร์ที่ต้องแพ็ก',
+    packingDueDate: 'ส่ง {{date}}',
+    packingOverdue: 'เลยกำหนด',
+    packingPresetSection: 'สั่งตามสูตร',
+    packingSingleSection: 'สั่งแบบแยกเดี่ยว',
+    packingPackSection: 'แพ็ก',
+    packingSummaryBalls: 'รวม {{balls}} ลูก (จากสูตร {{presetBalls}} + เดี่ยว {{singleBalls}})',
+    packingSummaryTotal: 'ยอดรวม {{amount}} บาท',
+    packingDone: 'เสร็จแล้ว',
+    packingDoneTitle: 'แพ็กออเดอร์นี้เสร็จแล้ว?',
+    packingDoneMessage: 'ออเดอร์ของ "{{name}}" จะหายจากทั้ง 3 หน้า (กรอกออเดอร์ · ทำ · แพ็ก) และยกเลิกในแอปไม่ได้',
+    packingDoneConfirm: 'เสร็จแล้ว',
+    packingDoneToast: 'บันทึกว่าแพ็กเสร็จแล้ว',
+    packingLoadError: 'โหลดรายการแพ็กไม่สำเร็จ',
+    packingRetry: 'ลองอีกครั้ง',
+}

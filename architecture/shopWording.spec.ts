@@ -73,6 +73,12 @@ const SHOP_DAILY_FILES = [
     'app/(dashboard)/(protected)/production/production-page-client.tsx',
     'components/production/production-summary.tsx',
     'messages/locales/th/content/productionPage.ts',
+    // B6 — แท็บ "แพ็ก"
+    'app/(dashboard)/(protected)/packing/page.tsx',
+    'app/(dashboard)/(protected)/packing/packing-page-client.tsx',
+    'components/packing/packing-card.tsx',
+    'components/order/order-lines.tsx',
+    'messages/locales/th/content/packingPage.ts',
 ];
 
 // "หอ" แต่ไม่ใช่ "หอม" (คำที่ร้านขนมใช้ได้ เช่น หอมมะลิ)

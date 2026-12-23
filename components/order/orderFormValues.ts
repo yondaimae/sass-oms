@@ -113,7 +113,7 @@ export function syncPackValues(current: OrderFormPackValues[], packs: PackChoice
 
 // error ที่ฟอร์มแสดงใต้ช่อง — path อื่นขึ้นเป็น toast (review M3: ไม่ให้กดบันทึกแล้วเงียบ)
 export const isShownErrorPath = (path: string) =>
-    /^(customerName|channel|orderedOn|dueOn|items|packs|itemsAmount|shippingAmount|note)$|^items\.\d+\.(productId|ballCount)$|^packs\.\d+\.quantity$/.test(path)
+    /^(customerName|channel|orderedOn|dueOn|items|presets|packs|itemsAmount|shippingAmount|note)$|^items\.\d+\.(productId|ballCount)$|^packs\.\d+\.quantity$/.test(path)
 
 // B4b — สูตรที่เลือกได้: ที่ใช้ได้ตอนนี้ (เติม/เปลี่ยนจำนวนได้) + สูตรที่อยู่ในออเดอร์เดิมแต่ปิดแล้ว (คงไว้/เอาออกได้ เติมใหม่ไม่ได้ — items = null)
 export interface PresetChoice {
@@ -180,6 +180,14 @@ export function groupOrderLines(order: IResponseOrder) {
         presets: order.presets.map((preset) => ({...preset, items: order.items.filter((item) => item.presetId === preset.presetId)})),
         singles: order.items.filter((item) => !item.presetId || !presetIds.has(item.presetId)),
     }
+}
+
+// B6 ข้อ 8 — แถวนี้เป็นแถวสุดท้ายของสูตรในออเดอร์ไหม (ลบแล้วต้องเอาสูตรออกด้วย ไม่ให้เหลือ "สูตร × n · 0 ลูก")
+// สูตรที่ไม่อยู่ใน presetIds = แถวสั่งเดี่ยว (นับเป็นแถวของสูตรไม่ได้)
+export function isLastPresetRow(items: { presetId?: string }[], presetIds: Set<string>, index: number): boolean {
+    const presetId = items[index]?.presetId
+    if (!presetId || !presetIds.has(presetId)) return false
+    return items.filter((item) => item.presetId === presetId).length === 1
 }
 
 // ค่าที่ส่งเข้า action (ตัดแถวว่างที่ยังไม่เลือกแป้งและไม่ใส่จำนวน)

@@ -59,5 +59,6 @@ export const validate = {
     orderBallCountMax: 'ไม่เกิน 10,000 ลูกต่อแถว',
     orderPackQuantityInteger: 'ใส่จำนวนแพ็กเป็นจำนวนเต็ม',
     orderPresetQuantityMin: 'อย่างน้อย 1 แพ็ก',
+    orderPresetNeedsItems: 'สูตรนี้ไม่มีขนมเหลืออยู่ กรุณาเพิ่มขนมของสูตร หรือเอาสูตรออก',
     orderPackQuantityMax: 'ไม่เกิน 1,000 แพ็กต่อชนิด',
 };

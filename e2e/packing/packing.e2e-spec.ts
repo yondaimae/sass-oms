@@ -1,0 +1,131 @@
+import {test, expect, Page} from '@playwright/test';
+import {cleanupE2eOrders} from '../support/orderCleanup';
+import {todayInShopTimeZone} from '@/server/order/domain/services/orderDate.service';
+import {E2E_PACK_TYPE_NAME, E2E_PRESET_NAME, E2E_PRODUCT_NAME} from '../../prisma/e2eWorkspace.constants';
+
+// B6 — แท็บ "แพ็ก" + "เสร็จแล้ว" (docs/feature/bakery/B6-packing-tab.md) — ฐาน cloud · workspace "E2E Shop" เท่านั้น
+// flow: กรอกออเดอร์ → แท็บ "ทำ" ยอดถูก → แก้จำนวน/วันส่ง → "ทำ" และ "แพ็ก" เปลี่ยนตาม → เสร็จแล้ว → หายจากทั้ง 3 หน้า · เลยกำหนดขึ้นแดง
+// ชื่อลูกค้าขึ้นต้น "E2E-" · ต้องมี prisma/seed-e2e-workspace.ts + phase seed B6 · warm `pnpm dev` ก่อนรัน (เขียนแล้ว — เจ้าของเป็นคนรัน)
+const run = Date.now().toString(36);
+const addDays = (iso: string, days: number) => {
+    const date = new Date(`${iso}T00:00:00.000Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+};
+const today = todayInShopTimeZone();
+const dueDay = addDays(today, 11);
+
+const orderCard = (page: Page, name: string) => page.getByTestId('order-card').filter({hasText: name});
+const packingCard = (page: Page, name: string) => page.getByTestId('packing-card').filter({hasText: name});
+const productionRow = (page: Page) => page.getByTestId('production-row').filter({hasText: E2E_PRODUCT_NAME});
+
+test.describe('แท็บ "แพ็ก" (B6)', () => {
+    test.beforeAll(async () => {
+        await cleanupE2eOrders();
+    });
+
+    test.afterAll(async () => {
+        await cleanupE2eOrders();
+    });
+
+    test('สร้างออเดอร์ (สูตร + เดี่ยว) → "ทำ" ยอดถูก → แก้จำนวน/วันส่ง → "ทำ" "แพ็ก" ตาม → เสร็จแล้ว → หายจากทั้ง 3 หน้า', async ({page}) => {
+        const name = `E2E-${run}-PK`;
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+        const form = page.getByTestId('order-form');
+        await form.locator('input[name="customerName"]').fill(name);
+        await form.locator('input[name="dueOn"]').fill(dueDay);
+        await form.locator('select[name="presetPick"]').selectOption({label: E2E_PRESET_NAME});
+        await form.locator('input[name="presetQuantity"]').fill('1');
+        await form.getByRole('button', {name: 'เติมจากสูตร'}).click();
+        await form.getByRole('button', {name: 'เพิ่มแถว'}).click();
+        const single = form.getByTestId('order-item-row').last();
+        await single.locator('select[name$="productId"]').selectOption({label: E2E_PRODUCT_NAME});
+        await single.locator('input[name$="ballCount"]').fill('5');
+        await form.getByLabel(E2E_PACK_TYPE_NAME).fill('1');
+        await form.locator('input[name="itemsAmount"]').fill('300');
+        await form.locator('input[name="shippingAmount"]').fill('40');
+        await form.getByRole('button', {name: 'บันทึกออเดอร์'}).click();
+        await expect(orderCard(page, name)).toBeVisible({timeout: 15000});
+
+        // "ทำ" — ยอดของวันส่งนั้นรวมสูตร + เดี่ยวของแป้งเดียวกัน
+        await page.goto(`/production?date=${dueDay}`);
+        await expect(page.getByTestId('production-total')).toContainText('1 ออเดอร์');
+        await expect(productionRow(page)).toBeVisible();
+        const totalBefore = await page.getByTestId('production-total').textContent();
+
+        // "แพ็ก" — แยกบล็อกสูตร / เดี่ยว + สรุป (ยอดเงิน 340)
+        await page.goto('/packing');
+        const card = packingCard(page, name);
+        await expect(card).toBeVisible({timeout: 15000});
+        await expect(card.getByTestId('packing-presets')).toContainText(E2E_PRESET_NAME);
+        await expect(card.getByTestId('packing-singles')).toContainText('5 ลูก');
+        await expect(card.getByTestId('packing-summary')).toContainText('340');
+        await expect(card.getByTestId('packing-overdue')).toHaveCount(0);
+
+        // แก้จำนวนแถวเดี่ยว + ย้ายวันส่งที่หน้า / → "ทำ" และ "แพ็ก" เปลี่ยนตามทันที
+        const newDue = addDays(today, 12);
+        await page.goto('/');
+        await orderCard(page, name).getByRole('button', {name: 'แก้'}).click();
+        await expect(form.locator('input[name="customerName"]')).toHaveValue(name);
+        await form.locator('input[name="dueOn"]').fill(newDue);
+        await form.getByTestId('order-item-row').last().locator('input[name$="ballCount"]').fill('9');
+        await form.getByRole('button', {name: 'บันทึกการแก้ไข'}).click();
+        await expect(orderCard(page, name)).toContainText('วันส่ง', {timeout: 15000});
+
+        await page.goto(`/production?date=${dueDay}`);
+        await expect(page.getByTestId('production-total')).not.toContainText('1 ออเดอร์');
+        await page.goto(`/production?date=${newDue}`);
+        await expect(page.getByTestId('production-total')).not.toHaveText(totalBefore ?? '');
+        await expect(page.getByTestId('production-total')).toContainText('1 ออเดอร์');
+        await page.goto('/packing');
+        await expect(packingCard(page, name).getByTestId('packing-singles')).toContainText('9 ลูก');
+
+        // เสร็จแล้ว → dialog ยืนยัน (ชื่อลูกค้า + ออกจาก 3 หน้า + ยกเลิกในแอปไม่ได้) → หายจากทั้ง 3 หน้า
+        await packingCard(page, name).getByRole('button', {name: 'เสร็จแล้ว'}).click();
+        const dialog = page.getByRole('alertdialog');
+        await expect(dialog).toContainText(name);
+        await expect(dialog).toContainText('ยกเลิกในแอปไม่ได้');
+        await dialog.getByRole('button', {name: 'เสร็จแล้ว'}).click();
+        await expect(packingCard(page, name)).toHaveCount(0, {timeout: 15000});
+        await page.goto('/');
+        await expect(orderCard(page, name)).toHaveCount(0);
+        await page.goto(`/production?date=${newDue}`);
+        await expect(page.getByTestId('production-total')).not.toContainText('1 ออเดอร์');
+    });
+
+    test('ออเดอร์วันส่งเมื่อวานที่ยังค้าง → การ์ดแพ็กขึ้นแดง "เลยกำหนด"', async ({page}) => {
+        const name = `E2E-${run}-OD`;
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+        const form = page.getByTestId('order-form');
+        await form.locator('input[name="customerName"]').fill(name);
+        await form.locator('input[name="orderedOn"]').fill(addDays(today, -3));
+        await form.locator('input[name="dueOn"]').fill(addDays(today, -1));
+        const row = form.getByTestId('order-item-row').last();
+        await row.locator('select[name$="productId"]').selectOption({label: E2E_PRODUCT_NAME});
+        await row.locator('input[name$="ballCount"]').fill('4');
+        await form.getByLabel(E2E_PACK_TYPE_NAME).fill('1');
+        await form.locator('input[name="itemsAmount"]').fill('100');
+        await form.locator('input[name="shippingAmount"]').fill('0');
+        await form.getByRole('button', {name: 'บันทึกออเดอร์'}).click();
+        await expect(orderCard(page, name)).toBeVisible({timeout: 15000});
+        await page.goto('/packing');
+        await expect(packingCard(page, name).getByTestId('packing-overdue')).toBeVisible({timeout: 15000});
+    });
+
+    test('ลบแถวสุดท้ายของสูตรในฟอร์ม / → การ์ดสูตรหายไปด้วย (ไม่เหลือ "สูตร × n · 0 ลูก")', async ({page}) => {
+        await page.goto('/');
+        await page.waitForLoadState('networkidle');
+        const form = page.getByTestId('order-form');
+        await form.locator('select[name="presetPick"]').selectOption({label: E2E_PRESET_NAME});
+        await form.locator('input[name="presetQuantity"]').fill('2');
+        await form.getByRole('button', {name: 'เติมจากสูตร'}).click();
+        await expect(form.getByTestId('order-preset-card')).toHaveCount(1);
+        const presetRows = form.getByTestId('order-preset-card').getByTestId('order-item-row');
+        while (await presetRows.count() > 0) {
+            await presetRows.first().getByRole('button', {name: 'ลบแถว'}).click();
+        }
+        await expect(form.getByTestId('order-preset-card')).toHaveCount(0);
+    });
+});

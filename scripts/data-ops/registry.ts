@@ -15,6 +15,7 @@ export const DATA_SCRIPTS = {
     "seed-bakery-b3-packs-presets-menu": {file: "prisma/seed-bakery-b3-packs-presets-menu.ts", requires: []},
     "seed-bakery-b4-orders-menu": {file: "prisma/seed-bakery-b4-orders-menu.ts", requires: []},
     "seed-bakery-b5-production-menu": {file: "prisma/seed-bakery-b5-production-menu.ts", requires: []},
+    "seed-bakery-b6-packing-menu": {file: "prisma/seed-bakery-b6-packing-menu.ts", requires: []},
 } satisfies Record<string, DataScript>;
 
 export type DataScriptName = keyof typeof DATA_SCRIPTS;

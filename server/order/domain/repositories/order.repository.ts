@@ -28,6 +28,9 @@ export interface IOrderRepository {
     // PENDING → CANCELLED (ไม่ลบแถว) · false = ไม่พบ/ไม่ค้างแล้ว
     cancelPending(id: string, workSpaceId: string, cancelledAt: Date): Promise<boolean>;
 
+    // B6 — PENDING → DONE + doneAt (updateMany ที่ where {id, workSpaceId, status:'PENDING'} แบบ cancelPending) · false = ไม่พบ/ไม่ค้างแล้ว
+    markDonePending(id: string, workSpaceId: string, doneAt: Date): Promise<boolean>;
+
     // ลบถาวรเฉพาะที่ยกเลิกแล้ว — แถวขนม/แพ็กหายตาม (Cascade) · false = ไม่พบ/ไม่ใช่ CANCELLED
     deleteCancelled(id: string, workSpaceId: string): Promise<boolean>;
 }
