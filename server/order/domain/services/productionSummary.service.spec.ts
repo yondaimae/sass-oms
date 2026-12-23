@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {ProductionItemRow, summarizeProduction} from './productionSummary.service';
+import {alignGroupsToDoughs, buildProductionDoughs, ProductionItemRow, summarizeProduction} from './productionSummary.service';
 
 // B5 — สรุปยอดที่ต้องทำของวันนั้น (docs/feature/bakery/B5-production-tab.md กติกา 3, 4, 7)
 const row = (props: Partial<ProductionItemRow>): ProductionItemRow => ({
@@ -60,5 +60,59 @@ describe('summarizeProduction() — B5', () => {
 
     it('ไม่มีแถว → ว่าง ยอด 0', () => {
         expect(summarizeProduction([])).toEqual({groups: [], totalBalls: 0});
+    });
+});
+
+// B7 รอบ 5 — คอลัมน์แป้งมาจากตาราง Product (catalog) + แป้งที่ปิด/ลบแล้วแต่ยังมีออเดอร์ค้างในหน้าต่าง
+describe('buildProductionDoughs() / alignGroupsToDoughs() — B7 รอบ 5', () => {
+    const catalog = [{id: 'p-thai', name: 'แป้งชาไทย'}, {id: 'p-kati', name: 'แป้งกะทิ'}, {id: 'p-plain', name: 'แป้งธรรมดา'}];
+    const sumOver = (doughs: { productId: string }[], groups: { productId: string; totalBalls: number }[]) =>
+        doughs.reduce((sum, dough) => sum + (groups.find((group) => group.productId === dough.productId)?.totalBalls ?? 0), 0);
+
+    it('ไม่มีออเดอร์ → แป้งที่เปิดอยู่ทั้งหมดตามลำดับ catalog', () => {
+        expect(buildProductionDoughs(catalog, [])).toEqual([
+            {productId: 'p-thai', name: 'แป้งชาไทย'}, {productId: 'p-kati', name: 'แป้งกะทิ'}, {productId: 'p-plain', name: 'แป้งธรรมดา'},
+        ]);
+    });
+
+    it('แป้งที่เปลี่ยนชื่อ → ใช้ชื่อปัจจุบันจาก Product (ไม่ใช่ชื่อ ณ ตอนสั่ง) ทั้งหัวคอลัมน์และการ์ดที่กาง', () => {
+        const rows = [row({productName: 'แป้งกะทิ (ชื่อเก่า)', ballCount: 7})];
+        const doughs = buildProductionDoughs(catalog, rows);
+        expect(doughs.find((dough) => dough.productId === 'p-kati')?.name).toBe('แป้งกะทิ');
+        const groups = alignGroupsToDoughs(summarizeProduction(rows).groups, doughs);
+        expect(groups[0].productName).toBe('แป้งกะทิ');
+    });
+
+    it('แป้งที่ปิด/ลบแล้วแต่มีออเดอร์ค้าง → ต่อท้ายด้วยชื่อ ณ ตอนสั่ง เรียงชื่อไทย · ที่ปิดแต่ไม่มีออเดอร์ → ไม่มี', () => {
+        const rows = [
+            row({productId: 'p-old-b', productName: 'แป้งเผือก', attributeName: null, productAttributeId: null}),
+            row({productId: 'p-old-a', productName: 'แป้งข้าวโพด', attributeName: null, productAttributeId: null}),
+        ];
+        const doughs = buildProductionDoughs(catalog, rows);
+        expect(doughs.map((dough) => dough.productId)).toEqual(['p-thai', 'p-kati', 'p-plain', 'p-old-a', 'p-old-b']);
+        expect(doughs.slice(3).map((dough) => dough.name)).toEqual(['แป้งข้าวโพด', 'แป้งเผือก']);
+        expect(doughs.some((dough) => dough.productId === 'p-never')).toBe(false);
+    });
+
+    it('แป้งนอก catalog ที่มีหลายชื่อ → ใช้ชื่อจากแถวล่าสุด', () => {
+        const rows = [
+            row({productId: 'p-old', productName: 'ชื่อเก่า', latestAt: new Date('2026-12-01T00:00:00Z')}),
+            row({productId: 'p-old', productName: 'ชื่อใหม่', latestAt: new Date('2026-12-10T00:00:00Z')}),
+        ];
+        expect(buildProductionDoughs([], rows)).toEqual([{productId: 'p-old', name: 'ชื่อใหม่'}]);
+    });
+
+    it('alignGroupsToDoughs: เรียงกลุ่มตามลำดับ doughs (ไม่ใช่ตามชื่อ) · ไม่เติมแป้งที่ไม่มีลูก', () => {
+        const rows = [row({productId: 'p-plain', productName: 'แป้งธรรมดา'}), row({productId: 'p-thai', productName: 'แป้งชาไทย'})];
+        const doughs = buildProductionDoughs(catalog, rows);
+        expect(alignGroupsToDoughs(summarizeProduction(rows).groups, doughs).map((group) => group.productId)).toEqual(['p-thai', 'p-plain']);
+    });
+
+    it('INVARIANT: ผลรวมตาม doughs = ยอดลูกทั้งหมด (รวมแป้งนอก catalog)', () => {
+        const rows = [row({ballCount: 30}), row({productId: 'p-gone', productName: 'แป้งลบแล้ว', ballCount: 12}), row({productId: 'p-thai', productName: 'แป้งชาไทย', ballCount: 5})];
+        const summary = summarizeProduction(rows);
+        const doughs = buildProductionDoughs(catalog, rows);
+        expect(sumOver(doughs, alignGroupsToDoughs(summary.groups, doughs))).toBe(summary.totalBalls);
+        expect(summary.totalBalls).toBe(47);
     });
 });

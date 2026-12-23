@@ -169,10 +169,10 @@ describe.skipIf(!process.env.DATABASE_URL)('OrderPrismaRepository (DB)', () => {
             const repo = new OrderPrismaRepository(tx);
             const production = new OrderProductionPrismaRepository(tx);
             const created = await repo.create(newOrder(workSpaceId, {dueOn: '2099-01-15'}));
-            expect(await production.countPendingOrders(workSpaceId, {on: '2099-01-15'})).toBe(1);
+            // B7 — วันเดียว = หน้าต่าง from=to (แทน {on} เดิมที่ถูกตัดออก)
+            expect((await production.readPendingWindow(workSpaceId, '2099-01-15', '2099-01-15')).orders).toHaveLength(1);
             await repo.markDonePending(created.id as string, workSpaceId, new Date());
-            expect(await production.countPendingOrders(workSpaceId, {on: '2099-01-15'})).toBe(0);
-            expect(await production.sumPendingItems(workSpaceId, {on: '2099-01-15'})).toEqual([]);
+            expect(await production.readPendingWindow(workSpaceId, '2099-01-15', '2099-01-15')).toEqual({orders: [], items: [], packs: []});
         });
     });
 

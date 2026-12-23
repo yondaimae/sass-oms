@@ -29,3 +29,20 @@ export function isIsoDate(value: string): boolean {
 export const isoDateToDbDate = (value: string): Date => new Date(`${value}T00:00:00.000Z`);
 
 export const dbDateToIsoDate = (value: Date): string => value.toISOString().slice(0, 10);
+
+// B7 — หน้าต่างของแท็บ "ทำ" (docs/feature/bakery/B7-production-week.md) · คำนวณด้วยปฏิทิน UTC ล้วน (ไม่ผูกเขตเวลาเครื่อง)
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isoToUtcMs = (iso: string) => Date.parse(`${iso}T00:00:00.000Z`);
+
+export const addDaysToIso = (iso: string, days: number): string => new Date(isoToUtcMs(iso) + days * DAY_MS).toISOString().slice(0, 10);
+
+// B7 รอบ 6 — หน้าต่าง = สัปดาห์ปฏิทิน: จันทร์ของสัปดาห์ที่มีวันนั้น (อาทิตย์เป็นวันสุดท้ายของสัปดาห์ที่เริ่มจันทร์ก่อนหน้า)
+export const weekStartMonday = (iso: string): string => {
+    const weekday = new Date(isoToUtcMs(iso)).getUTCDay(); // 0 = อาทิตย์
+    return addDaysToIso(iso, -((weekday + 6) % 7));
+};
+
+export const SHOP_DATE_MIN = '2000-01-01';
+export const SHOP_DATE_MAX = '2099-12-31';
+// วันที่ที่รับได้ (รูปแบบ YYYY-MM-DD เทียบเป็นข้อความได้) — นอกช่วงถือว่าผิด กัน year overflow
+export const isShopDateInRange = (iso: string): boolean => iso >= SHOP_DATE_MIN && iso <= SHOP_DATE_MAX;

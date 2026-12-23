@@ -17,7 +17,9 @@ const dueDay = addDays(today, 11);
 
 const orderCard = (page: Page, name: string) => page.getByTestId('order-card').filter({hasText: name});
 const packingCard = (page: Page, name: string) => page.getByTestId('packing-card').filter({hasText: name});
-const productionRow = (page: Page) => page.getByTestId('production-row').filter({hasText: E2E_PRODUCT_NAME});
+// B7 — แท็บ "ทำ" เป็นตารางสัปดาห์: แถววันที่มีค้าง = ปุ่ม (มี aria-expanded) · วันที่ไม่มีค้างอาจถูกรวมกับวันว่างข้างเคียง
+const pendingDayRow = (page: Page, day: string) => page.locator(`[data-testid="production-day-${day}"][aria-expanded]`);
+const dayDetail = (page: Page, day: string) => page.getByTestId(`production-detail-${day}`);
 
 test.describe('แท็บ "แพ็ก" (B6)', () => {
     test.beforeAll(async () => {
@@ -50,9 +52,9 @@ test.describe('แท็บ "แพ็ก" (B6)', () => {
 
         // "ทำ" — ยอดของวันส่งนั้นรวมสูตร + เดี่ยวของแป้งเดียวกัน
         await page.goto(`/production?date=${dueDay}`);
-        await expect(page.getByTestId('production-total')).toContainText('1 ออเดอร์');
-        await expect(productionRow(page)).toBeVisible();
-        const totalBefore = await page.getByTestId('production-total').textContent();
+        await expect(pendingDayRow(page, dueDay)).toHaveCount(1);
+        await expect(dayDetail(page, dueDay)).toContainText(E2E_PRODUCT_NAME); // ?date= ที่มีค้างเปิดตั้งต้น
+        const totalBefore = await pendingDayRow(page, dueDay).getByTestId('production-row-total').textContent();
 
         // "แพ็ก" — แยกบล็อกสูตร / เดี่ยว + สรุป (ยอดเงิน 340)
         await page.goto('/packing');
@@ -74,10 +76,9 @@ test.describe('แท็บ "แพ็ก" (B6)', () => {
         await expect(orderCard(page, name)).toContainText('วันส่ง', {timeout: 15000});
 
         await page.goto(`/production?date=${dueDay}`);
-        await expect(page.getByTestId('production-total')).not.toContainText('1 ออเดอร์');
+        await expect(pendingDayRow(page, dueDay)).toHaveCount(0);
         await page.goto(`/production?date=${newDue}`);
-        await expect(page.getByTestId('production-total')).not.toHaveText(totalBefore ?? '');
-        await expect(page.getByTestId('production-total')).toContainText('1 ออเดอร์');
+        await expect(pendingDayRow(page, newDue).getByTestId('production-row-total')).not.toHaveText(totalBefore ?? '');
         await page.goto('/packing');
         await expect(packingCard(page, name).getByTestId('packing-singles')).toContainText('9 ลูก');
 
@@ -90,8 +91,10 @@ test.describe('แท็บ "แพ็ก" (B6)', () => {
         await expect(packingCard(page, name)).toHaveCount(0, {timeout: 15000});
         await page.goto('/');
         await expect(orderCard(page, name)).toHaveCount(0);
+        // B7 รอบ 6 — เสร็จแล้ว: ไม่มีแถวค้างของวันนั้น เหลือแถวบาง "✓ เสร็จแล้ว x แพ็ก" (แสดงอย่างเดียว ไม่นับในยอด)
         await page.goto(`/production?date=${newDue}`);
-        await expect(page.getByTestId('production-total')).not.toContainText('1 ออเดอร์');
+        await expect(pendingDayRow(page, newDue)).toHaveCount(0);
+        await expect(page.getByTestId(`production-day-${newDue}`)).toContainText('เสร็จแล้ว');
 
         // B6b — เห็นที่ตัวกรอง "เสร็จแล้ว" (อ่านอย่างเดียว) → ย้อนเป็นค้าง (dialog) → กลับมาทั้ง 3 หน้า ยอด "ทำ" กลับมา
         await page.goto('/?status=DONE');
@@ -109,8 +112,8 @@ test.describe('แท็บ "แพ็ก" (B6)', () => {
         await page.goto('/');
         await expect(orderCard(page, name)).toBeVisible({timeout: 15000});
         await page.goto(`/production?date=${newDue}`);
-        await expect(page.getByTestId('production-total')).toContainText('1 ออเดอร์');
-        await expect(productionRow(page)).toBeVisible();
+        await expect(pendingDayRow(page, newDue)).toHaveCount(1);
+        await expect(dayDetail(page, newDue)).toContainText(E2E_PRODUCT_NAME);
         await page.goto('/packing');
         await expect(packingCard(page, name).getByTestId('packing-singles')).toContainText('9 ลูก');
     });
