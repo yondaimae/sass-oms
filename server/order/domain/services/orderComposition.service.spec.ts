@@ -35,11 +35,17 @@ describe('order composition (B4)', () => {
                 .toEqual([row('p-kati', 'a-dark', 7), row('p-plain', null, 2)]);
         });
 
-        it('Rule B: คู่ซ้ำจากสูตรต่างกัน รวมแล้วไม่อ้างสูตรใดสูตรหนึ่ง · จากสูตรเดียวกันคงสูตรไว้', () => {
-            expect(mergeOrderItems([row('p-kati', 'a-dark', 5, 'ps-1'), row('p-kati', 'a-dark', 5, 'ps-2')]))
-                .toEqual([row('p-kati', 'a-dark', 10, null)]);
+        // B4b — รวมแถวต่อที่มา (สูตรเดียวกัน / สั่งเดี่ยวด้วยกัน) — ที่มาต่างกันไม่รวม เพื่อแยก "สั่งตามสูตร" กับ "สั่งแยกเดี่ยว" ตอนแพ็ก
+        it('Rule B (B4b): คู่ซ้ำจากสูตรเดียวกันรวมกัน คงสูตรไว้', () => {
             expect(mergeOrderItems([row('p-kati', 'a-dark', 5, 'ps-1'), row('p-kati', 'a-dark', 5, 'ps-1')]))
                 .toEqual([row('p-kati', 'a-dark', 10, 'ps-1')]);
+        });
+
+        it('Rule B (B4b): คู่ซ้ำจากสูตรต่างกัน หรือสูตรกับสั่งเดี่ยว ไม่รวมกัน — ยังบอกที่มาได้', () => {
+            expect(mergeOrderItems([row('p-kati', 'a-dark', 5, 'ps-1'), row('p-kati', 'a-dark', 5, 'ps-2')]))
+                .toEqual([row('p-kati', 'a-dark', 5, 'ps-1'), row('p-kati', 'a-dark', 5, 'ps-2')]);
+            expect(mergeOrderItems([row('p-kati', 'a-dark', 5, 'ps-1'), row('p-kati', 'a-dark', 3), row('p-kati', 'a-dark', 2)]))
+                .toEqual([row('p-kati', 'a-dark', 5, 'ps-1'), row('p-kati', 'a-dark', 5, null)]);
         });
 
         it('Rule B: แป้งที่มีไส้ต้องเลือกไส้ · ไส้ต้องเป็นของแป้งนั้น', () => {

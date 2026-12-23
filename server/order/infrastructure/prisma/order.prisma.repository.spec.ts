@@ -21,6 +21,7 @@ const dbRow = (customerName: string, overrides: Record<string, unknown> = {}) =>
     items: [{id: 'i-1', productId: 'p-kati', productAttributeId: 'a-dark', productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก',
         ballCount: 10, presetId: null, sortOrder: 0}],
     packs: [{id: 'k-1', packTypeId: 'pk-bag', packTypeName: 'ถุง', packBallCount: 10, quantity: 1, sortOrder: 0}],
+    presets: [],
     ...overrides,
 });
 
@@ -43,6 +44,7 @@ const recordingClient = (opts: { updateCount?: number; deleteCount?: number; row
         },
         orderItem: {deleteMany: fn('orderItem.deleteMany', () => ({count: 1})), createMany: fn('orderItem.createMany', () => ({count: 1}))},
         orderPack: {deleteMany: fn('orderPack.deleteMany', () => ({count: 1})), createMany: fn('orderPack.createMany', () => ({count: 1}))},
+        orderPreset: {deleteMany: fn('orderPreset.deleteMany', () => ({count: 1})), createMany: fn('orderPreset.createMany', () => ({count: 1}))},
     };
     client.$transaction = vi.fn(async (callback: (tx: unknown) => unknown) => {
         calls.push('$transaction');
@@ -92,8 +94,10 @@ describe('OrderPrismaRepository (B4)', () => {
     it('Rule F: แก้ = แทนแถวขนม/แพ็กทั้งชุดในธุรกรรมเดียว เฉพาะออเดอร์ค้างของร้านนี้', async () => {
         const {client, calls, args} = recordingClient({row: dbRow('x')});
         await new OrderPrismaRepository(client as never).replacePending('o-1', 'ws-1', replaceData());
-        expect(calls.slice(0, 6)).toEqual(['$transaction', 'order.updateMany', 'orderItem.deleteMany', 'orderPack.deleteMany',
-            'orderItem.createMany', 'orderPack.createMany']);
+        // B4b — สูตรที่เติม (OrderPreset) ถูกแทนทั้งชุดในธุรกรรมเดียวกับแถวขนม/แพ็ก
+        expect(calls.slice(0, 8)).toEqual(['$transaction', 'order.updateMany', 'orderItem.deleteMany', 'orderPack.deleteMany', 'orderPreset.deleteMany',
+            'orderItem.createMany', 'orderPack.createMany', 'orderPreset.createMany']);
+        expect(args.get('orderPreset.deleteMany')).toEqual({where: {orderId: 'o-1', workSpaceId: 'ws-1'}});
         expect(args.get('order.updateMany')).toMatchObject({where: {id: 'o-1', workSpaceId: 'ws-1', status: 'PENDING'}});
         const written = (args.get('order.updateMany') as { data: { customerName: string } }).data.customerName;
         expect(written.startsWith('v2.')).toBe(true);

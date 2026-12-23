@@ -60,20 +60,32 @@ describe('OrderCreateOrchestrator (B4)', () => {
 
     it('Rule C: เลือกสูตรที่ใช้ไม่ได้ไม่ได้ (สูตรไม่อยู่ในรายการสูตรที่ใช้ได้ตอนบันทึก)', async () => {
         await expect(new OrderCreateOrchestrator(repo, makeCatalog(catalogOptions({presets: []}))).execute(content({
+            presets: [{presetId: 'ps-mix', quantity: 1}],
             items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: 'ps-mix'}],
         }))).rejects.toBeInstanceOf(OrderPresetUnavailableError);
         expect(repo.create).not.toHaveBeenCalled();
     });
 
-    it('Rule C: แถวจากสูตรที่ใช้ได้ บันทึกพร้อมอ้างสูตรไว้เป็นข้อมูลประกอบ', async () => {
+    it('Rule C (B4b): แถวอ้างสูตรที่ไม่ได้เติมในออเดอร์นี้ (presetId ลอย) → ไม่ผ่าน', async () => {
+        await expect(new OrderCreateOrchestrator(repo, makeCatalog()).execute(content({
+            presets: [],
+            items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: 'ps-mix'}],
+        }))).rejects.toBeInstanceOf(OrderPresetUnavailableError);
+        expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('Rule C (B4b): แถวจากสูตรที่ใช้ได้ บันทึกพร้อมสูตรที่เติม (ชื่อ ณ ตอนสั่ง · จำนวนแพ็ก) แยกจากแถวสั่งเดี่ยว', async () => {
         await new OrderCreateOrchestrator(repo, makeCatalog()).execute(content({
+            presets: [{presetId: 'ps-mix', quantity: 1}, {presetId: 'ps-mix', quantity: 1}], // เติมสูตรเดิมซ้ำ = รวมจำนวน
             items: [
                 {productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: 'ps-mix'},
                 {productId: 'p-kati', productAttributeId: 'a-taro', ballCount: 10, presetId: 'ps-mix'},
+                {productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 3, presetId: null}, // คู่เดียวกับแถวสูตร แต่สั่งเดี่ยว — ไม่รวมกัน
             ],
             packs: [{packTypeId: 'pk-bag', quantity: 2}],
         }));
-        expect(created().items.map((item) => item.presetId)).toEqual(['ps-mix', 'ps-mix']);
+        expect(created().items.map((item) => [item.presetId, item.ballCount])).toEqual([['ps-mix', 10], ['ps-mix', 10], [null, 3]]);
+        expect(created().presets).toEqual([{presetId: 'ps-mix', presetName: 'กะทิคละไส้', quantity: 2, sortOrder: 0}]);
     });
 
     it('Rule E: แพ็กต้องเปิดอยู่', async () => {

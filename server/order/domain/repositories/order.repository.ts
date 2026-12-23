@@ -1,13 +1,15 @@
-import {OrderEntity, OrderItemProps, OrderPackProps, OrderProps} from "@/server/order/domain/entities/order.entity";
+import {OrderEntity, OrderItemProps, OrderPackProps, OrderPresetProps, OrderProps} from "@/server/order/domain/entities/order.entity";
 
 export type OrderItemInput = Omit<OrderItemProps, 'id'>;
 export type OrderPackInput = Omit<OrderPackProps, 'id'>;
+export type OrderPresetInput = Omit<OrderPresetProps, 'id'>;
 export type OrderListStatus = 'PENDING' | 'CANCELLED';
 
-// เนื้อออเดอร์ที่แก้ได้ (แทนแถวขนม/แพ็กทั้งชุด)
+// เนื้อออเดอร์ที่แก้ได้ (แทนแถวขนม/แพ็ก/สูตรทั้งชุด)
 export type OrderContent = Pick<OrderProps, 'customerName' | 'channel' | 'orderedOn' | 'dueOn' | 'itemsAmount' | 'shippingAmount' | 'note'> & {
     items: OrderItemInput[];
     packs: OrderPackInput[];
+    presets: OrderPresetInput[];
 };
 
 // B4 — ออเดอร์ของร้าน — ทุก method scope ด้วย workSpaceId · repository เปิดธุรกรรมเอง (แทนแถวทั้งชุด)

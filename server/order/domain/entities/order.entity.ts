@@ -28,6 +28,15 @@ export interface OrderPackProps {
     sortOrder: number;
 }
 
+// B4b — สูตรที่เติมในออเดอร์ (1 สูตร/ออเดอร์) — แถวขนมที่ presetId ตรงกัน = "สั่งตามสูตร" · presetId ว่าง = "สั่งแยกเดี่ยว"
+export interface OrderPresetProps {
+    id?: string;
+    presetId: string;
+    presetName: string; // ชื่อ ณ ตอนสั่ง
+    quantity: number; // กี่แพ็กของสูตร
+    sortOrder: number;
+}
+
 export interface OrderProps {
     id?: string;
     workSpaceId: string;
@@ -45,6 +54,7 @@ export interface OrderProps {
     cancelledAt?: Date | null;
     items: OrderItemProps[];
     packs: OrderPackProps[];
+    presets: OrderPresetProps[];
 }
 
 export class OrderEntity {
@@ -107,6 +117,10 @@ export class OrderEntity {
         return this.props.packs.map((pack) => ({...pack}));
     }
 
+    get presets(): OrderPresetProps[] {
+        return this.props.presets.map((preset) => ({...preset}));
+    }
+
     get isPending() {
         return this.props.status === 'PENDING';
     }
@@ -128,10 +142,11 @@ export class OrderEntity {
             ...props,
             items: props.items.map((item) => ({...item})),
             packs: props.packs.map((pack) => ({...pack})),
+            presets: props.presets.map((preset) => ({...preset})),
         });
     }
 
     public toJSON(): OrderProps {
-        return {...this.props, items: this.items, packs: this.packs};
+        return {...this.props, items: this.items, packs: this.packs, presets: this.presets};
     }
 }

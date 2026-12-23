@@ -7,6 +7,7 @@ import {
     OrderItemInput,
     OrderListStatus,
     OrderPackInput,
+    OrderPresetInput,
 } from "@/server/order/domain/repositories/order.repository";
 import {dbDateToIsoDate, isoDateToDbDate} from "@/server/order/domain/services/orderDate.service";
 
@@ -20,6 +21,7 @@ const PII_REF = {table: 'Order', field: 'customerName'};
 const INCLUDE = {
     items: {orderBy: [{sortOrder: 'asc'}, {id: 'asc'}]},
     packs: {orderBy: [{sortOrder: 'asc'}, {id: 'asc'}]},
+    presets: {orderBy: [{sortOrder: 'asc'}, {id: 'asc'}]},
 } satisfies Prisma.OrderInclude;
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof INCLUDE }>;
 
@@ -59,6 +61,7 @@ export class OrderPrismaRepository implements IOrderRepository {
                 status: data.status,
                 items: {createMany: {data: data.items.map((item) => this.toItemPersistence(item, data.workSpaceId))}},
                 packs: {createMany: {data: data.packs.map((pack) => this.toPackPersistence(pack, data.workSpaceId))}},
+                presets: {createMany: {data: data.presets.map((preset) => this.toPresetPersistence(preset, data.workSpaceId))}},
             },
             include: INCLUDE,
         });
@@ -71,8 +74,10 @@ export class OrderPrismaRepository implements IOrderRepository {
             if (result.count === 0) return false;
             await tx.orderItem.deleteMany({where: {orderId: id, workSpaceId}});
             await tx.orderPack.deleteMany({where: {orderId: id, workSpaceId}});
+            await tx.orderPreset.deleteMany({where: {orderId: id, workSpaceId}});
             await tx.orderItem.createMany({data: data.items.map((item) => ({...this.toItemPersistence(item, workSpaceId), orderId: id}))});
             await tx.orderPack.createMany({data: data.packs.map((pack) => ({...this.toPackPersistence(pack, workSpaceId), orderId: id}))});
+            await tx.orderPreset.createMany({data: data.presets.map((preset) => ({...this.toPresetPersistence(preset, workSpaceId), orderId: id}))});
             return true;
         });
         return found ? this.findById(id, workSpaceId) : null;
@@ -125,6 +130,10 @@ export class OrderPrismaRepository implements IOrderRepository {
         };
     }
 
+    private toPresetPersistence(preset: OrderPresetInput, workSpaceId: string) {
+        return {workSpaceId, presetId: preset.presetId, presetName: preset.presetName, quantity: preset.quantity, sortOrder: preset.sortOrder};
+    }
+
     private toDomain(row: OrderRow): OrderEntity {
         return OrderEntity.create({
             id: row.id,
@@ -158,6 +167,13 @@ export class OrderPrismaRepository implements IOrderRepository {
                 packBallCount: pack.packBallCount,
                 quantity: pack.quantity,
                 sortOrder: pack.sortOrder,
+            })),
+            presets: row.presets.map((preset) => ({
+                id: preset.id,
+                presetId: preset.presetId,
+                presetName: preset.presetName,
+                quantity: preset.quantity,
+                sortOrder: preset.sortOrder,
             })),
         });
     }

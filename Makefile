@@ -126,6 +126,12 @@ seed-bakery-b4-orders-menu:
 seed-bakery-b5-production-menu:
 	@$(DATA_OPS) run seed-bakery-b5-production-menu --env "$(ENV)" $(DATA_OPS_APPLY)
 
+# ตั้งข้อมูลทดสอบให้บัญชี E2E (E2E_EMAIL ใน .env) ก่อน pnpm test:e2e — idempotent รันซ้ำได้ ไม่แก้ของที่มีแล้ว:
+#   ร้านหลัก "E2E Shop" · แป้ง/แพ็ก/สูตร "E2E …" · ช่องทางชำระ · ร้านทดสอบ "E2E Second Shop" / "E2E Replicas"
+# ⚠️ ใช้กับบัญชี E2E ที่แยกจากเจ้าของร้านเท่านั้น (มันเพิ่ม workspace/ข้อมูลทดสอบลงใน tenant ของบัญชีนั้น) — ดู docs/crumb/B4-RESULT.md ข้อ 5
+seed-e2e:
+	@pnpm seed:e2e
+
 # ทดลอง restore backup ที่เข้ารหัสเข้า Postgres ทิ้งได้ในเครื่อง แล้วตรวจจำนวนแถว/checksum/migration/ตารางหลัก — ดู docs/ops/backup-restore.md
 #   make restore-test                                                          ถามทีละข้อ
 #   make restore-test FILE=<dir|.tar.age> KEY_FILE=<key> PII=0|1 KEEP=0|1 YES=1 [VERSION=v<x.y.z>] [SHOW_PII=0|1]   ไม่ถาม
@@ -139,4 +145,4 @@ remove-restore-test:
 	$(call check_vars,remove-restore-test,)
 	@scripts/backup/remove-restore-test.sh
 
-.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop seed-bakery-b2-products-menu seed-bakery-b3-packs-presets-menu seed-bakery-b4-orders-menu seed-bakery-b5-production-menu
+.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop seed-bakery-b2-products-menu seed-bakery-b3-packs-presets-menu seed-bakery-b4-orders-menu seed-bakery-b5-production-menu seed-e2e

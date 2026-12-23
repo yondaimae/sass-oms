@@ -42,8 +42,9 @@ model Order {
   doneAt      DateTime?
   cancelledAt DateTime?
 
-  items OrderItem[]
-  packs OrderPack[]
+  items   OrderItem[]
+  packs   OrderPack[]
+  presets OrderPreset[]
 
   @@index([workSpaceId, status, dueOn])
   @@schema("orders")
@@ -61,7 +62,7 @@ model OrderItem {
   productName        String // ชื่อแป้ง ณ ตอนสั่ง
   attributeName      String? // ชื่อไส้ ณ ตอนสั่ง
   ballCount          Int
-  presetId           String? // มาจากสูตรไหน (ข้อมูลประกอบ ไม่ใช่แหล่งจำนวน) · ว่างได้
+  presetId           String? // B4b — มาจากสูตรไหน: มีค่า = แถวของสูตรนั้น (ต้องมีใน OrderPreset ของออเดอร์เดียวกัน) · ว่าง = สั่งแยกเดี่ยว
   sortOrder          Int     @default(0)
 
   createdAt DateTime @default(now())
@@ -89,5 +90,26 @@ model OrderPack {
 
   @@index([workSpaceId])
   @@index([orderId])
+  @@schema("orders")
+}
+
+// B4b — สูตรที่เติมในออเดอร์ (สั่งตามสูตร) แยกจากแถวสั่งเดี่ยว — docs/crumb/B4b-ORDER-PRESET-HANDOFF.md
+// 1 สูตร/ออเดอร์ (unique orderId + presetId) — เติมสูตรเดิมอีก = เพิ่มจำนวนแพ็ก · quantity ≥ 1 (CHECK เขียนมือท้าย migration 20261223120000_bakery_b4b_order_presets)
+// presetName = ชื่อ ณ ตอนสั่ง (แก้/ลบสูตรทีหลังออเดอร์เดิมไม่เปลี่ยน) · presetId เป็น scalar (catalog คนละ domain)
+model OrderPreset {
+  id          String @id @default(cuid())
+  workSpaceId String
+  orderId     String
+  order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  presetId    String
+  presetName  String
+  quantity    Int
+  sortOrder   Int    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([orderId, presetId])
+  @@index([workSpaceId])
   @@schema("orders")
 }

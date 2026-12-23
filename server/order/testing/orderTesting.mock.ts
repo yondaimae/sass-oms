@@ -42,6 +42,7 @@ export const order = (props: Partial<OrderProps> = {}) => OrderEntity.create({
     itemsAmount: 450, shippingAmount: 50, status: 'PENDING', note: null,
     items: [{productId: 'p-kati', productAttributeId: 'a-dark', productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก', ballCount: 10, presetId: null, sortOrder: 0}],
     packs: [{packTypeId: 'pk-bag', packTypeName: 'ถุง', packBallCount: 10, quantity: 1, sortOrder: 0}],
+    presets: [], // B4b — ไม่มีสูตร (สั่งเดี่ยวล้วน)
     ...props,
 });
 
@@ -56,6 +57,7 @@ export const content = (overrides: Record<string, unknown> = {}) => ({
     shippingAmount: 50,
     note: null,
     items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: null}],
+    presets: [], // B4b — สูตรที่เติม [{presetId, quantity}]
     packs: [{packTypeId: 'pk-bag', quantity: 1}],
     ...overrides,
 });

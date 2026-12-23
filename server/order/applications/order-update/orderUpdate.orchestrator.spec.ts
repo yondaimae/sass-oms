@@ -2,7 +2,7 @@ import {describe, it, expect, beforeEach, vi} from 'vitest';
 import {OrderUpdateOrchestrator} from './orderUpdate.orchestrator';
 import {catalogOptions, content, makeCatalog, makeOrderRepo, order} from '@/server/order/testing/orderTesting.mock';
 import {IOrderRepository} from '@/server/order/domain/repositories/order.repository';
-import {OrderItemUnavailableError, OrderNotEditableError, OrderNotFoundError} from '@/server/order/domain/errors/order.error';
+import {OrderItemUnavailableError, OrderNotEditableError, OrderNotFoundError, OrderPresetUnavailableError} from '@/server/order/domain/errors/order.error';
 
 const update = (overrides: Record<string, unknown> = {}) => ({...content(overrides), id: 'o-1'});
 
@@ -70,23 +70,29 @@ describe('OrderUpdateOrchestrator (B4)', () => {
         expect(repo.replacePending).not.toHaveBeenCalled();
     });
 
-    it('Rule C: แก้สูตรทีหลัง ออเดอร์เดิมไม่เปลี่ยน — แถวที่คงไว้ไม่ต้องอ้างสูตรที่ยังใช้ได้', async () => {
-        vi.mocked(repo.findById).mockResolvedValueOnce(order({
-            items: [{productId: 'p-kati', productAttributeId: 'a-dark', productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก', ballCount: 10, presetId: 'ps-old', sortOrder: 0}],
-        }));
-        await new OrderUpdateOrchestrator(repo, makeCatalog(catalogOptions({presets: []}))).execute(update({
-            items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: 'ps-old'}],
-        }));
-        expect(vi.mocked(repo.replacePending).mock.calls[0][2].items[0].presetId).toBe('ps-old');
+    // B4b — สูตรที่เติมในออเดอร์เดิมคงไว้ได้แม้ถูกปิด/ลบใน catalog (ชื่อ ณ ตอนสั่งเดิม) · สูตรที่ไม่เคยอยู่ในออเดอร์และใช้ไม่ได้ → ไม่ผ่าน
+    const withOldPreset = () => order({
+        items: [{productId: 'p-kati', productAttributeId: 'a-dark', productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก', ballCount: 10, presetId: 'ps-old', sortOrder: 0}],
+        presets: [{presetId: 'ps-old', presetName: 'สูตรเก่า', quantity: 1, sortOrder: 0}],
     });
 
-    it('review L8: แถวที่คงไว้ใช้ presetId ของออเดอร์เดิม ไม่เชื่อค่าที่ client ส่งมา', async () => {
-        vi.mocked(repo.findById).mockResolvedValueOnce(order({
-            items: [{productId: 'p-kati', productAttributeId: 'a-dark', productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก', ballCount: 10, presetId: 'ps-old', sortOrder: 0}],
-        }));
+    it('Rule C: แก้สูตรทีหลัง ออเดอร์เดิมไม่เปลี่ยน — สูตร/แถวที่คงไว้ไม่ต้องอ้างสูตรที่ยังใช้ได้ · ชื่อสูตรเดิม', async () => {
+        vi.mocked(repo.findById).mockResolvedValueOnce(withOldPreset());
         await new OrderUpdateOrchestrator(repo, makeCatalog(catalogOptions({presets: []}))).execute(update({
-            items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: 'ps-other-shop'}],
+            presets: [{presetId: 'ps-old', quantity: 2}],
+            items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 20, presetId: 'ps-old'}],
         }));
-        expect(vi.mocked(repo.replacePending).mock.calls[0][2].items[0].presetId).toBe('ps-old');
+        const written = vi.mocked(repo.replacePending).mock.calls[0][2];
+        expect(written.items[0].presetId).toBe('ps-old');
+        expect(written.presets).toEqual([{presetId: 'ps-old', presetName: 'สูตรเก่า', quantity: 2, sortOrder: 0}]);
+    });
+
+    it('review L8 (B4b): แถวอ้างสูตรที่ไม่อยู่ในออเดอร์นี้ (เช่น ของร้านอื่น) → ไม่ผ่าน ไม่เขียน', async () => {
+        vi.mocked(repo.findById).mockResolvedValueOnce(withOldPreset());
+        await expect(new OrderUpdateOrchestrator(repo, makeCatalog(catalogOptions({presets: []}))).execute(update({
+            presets: [{presetId: 'ps-old', quantity: 1}],
+            items: [{productId: 'p-kati', productAttributeId: 'a-dark', ballCount: 10, presetId: 'ps-other-shop'}],
+        }))).rejects.toBeInstanceOf(OrderPresetUnavailableError);
+        expect(repo.replacePending).not.toHaveBeenCalled();
     });
 });

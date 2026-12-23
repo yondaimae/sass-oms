@@ -63,6 +63,19 @@ export const contentOrderEntryPageKey = {
     orderEntryKeep: 'content.orderEntryPage.orderEntryKeep',
     orderEntryNoOptions: 'content.orderEntryPage.orderEntryNoOptions',
     orderEntryCancelledToast: 'content.orderEntryPage.orderEntryCancelledToast',
+    orderEntryPresetSection: 'content.orderEntryPage.orderEntryPresetSection',
+    orderEntrySingleSection: 'content.orderEntryPage.orderEntrySingleSection',
+    orderEntrySummarySection: 'content.orderEntryPage.orderEntrySummarySection',
+    orderEntryPresetEmpty: 'content.orderEntryPage.orderEntryPresetEmpty',
+    orderEntryPresetCardTitle: 'content.orderEntryPage.orderEntryPresetCardTitle',
+    orderEntryPresetCardBalls: 'content.orderEntryPage.orderEntryPresetCardBalls',
+    orderEntryPresetDecrease: 'content.orderEntryPage.orderEntryPresetDecrease',
+    orderEntryPresetIncrease: 'content.orderEntryPage.orderEntryPresetIncrease',
+    orderEntryPresetRemove: 'content.orderEntryPage.orderEntryPresetRemove',
+    orderEntryPresetClosedNote: 'content.orderEntryPage.orderEntryPresetClosedNote',
+    orderEntrySingleBalls: 'content.orderEntryPage.orderEntrySingleBalls',
+    orderEntrySummaryPresetBalls: 'content.orderEntryPage.orderEntrySummaryPresetBalls',
+    orderEntrySummarySingleBalls: 'content.orderEntryPage.orderEntrySummarySingleBalls',
 } as const
 
 export type ContentOrderEntryPageKey = typeof contentOrderEntryPageKey[keyof typeof contentOrderEntryPageKey];

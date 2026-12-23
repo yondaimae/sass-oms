@@ -17,13 +17,13 @@ export class OrderUpdateOrchestrator {
     }
 
     async execute(command: OrderUpdateCommand): Promise<OrderEntity> {
-        const {id, workSpaceId, items, packs, ...fields} = command;
+        const {id, workSpaceId, items, packs, presets, ...fields} = command;
         const existing = await this.orderRepository.findById(id, workSpaceId);
         if (!existing) throw new OrderNotFoundError();
         if (!existing.isPending) throw new OrderNotEditableError();
 
         const options = await this.catalog.listOrderOptions(workSpaceId);
-        const lines = composeOrderLines(items, packs, options, {items: existing.items, packs: existing.packs});
+        const lines = composeOrderLines(items, packs, options, {items: existing.items, packs: existing.packs, presets: existing.presets}, presets);
         const updated = await this.orderRepository.replacePending(id, workSpaceId, {
             customerName: fields.customerName,
             channel: fields.channel,
@@ -34,6 +34,7 @@ export class OrderUpdateOrchestrator {
             note: fields.note,
             items: lines.items,
             packs: lines.packs,
+            presets: lines.presets,
         });
         // ระหว่างแก้ถูกยกเลิก/ลบพร้อมกัน — repository ไม่แตะแถวใดเลย
         if (!updated) throw new OrderNotEditableError();
