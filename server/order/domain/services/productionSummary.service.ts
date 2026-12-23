@@ -65,3 +65,36 @@ export function summarizeProduction(rows: ProductionItemRow[]): ProductionSummar
 
     return {groups, totalBalls: groups.reduce((sum, group) => sum + group.totalBalls, 0)};
 }
+
+// B7 รอบ 5 — คอลัมน์แป้งของแท็บ "ทำ" มาจากตาราง Product (catalog) — docs/feature/bakery/B7-production-week.md
+// 1) แป้งที่เปิดอยู่ทั้งหมดตามลำดับ catalog ด้วยชื่อปัจจุบัน 2) แป้งที่มีแถวในหน้าต่างแต่ไม่อยู่ใน catalog (ปิด/ลบแล้ว ยังค้างในออเดอร์)
+// ด้วยชื่อ ณ ตอนสั่งของแถวล่าสุด เรียงชื่อไทย → ทุกแป้งที่มีลูกอยู่ใน doughs เสมอ (ผลรวมตาม doughs = ยอดรวม)
+export interface ProductionDough {
+    productId: string;
+    name: string;
+}
+
+export function buildProductionDoughs(catalogProducts: { id: string; name: string }[], rows: ProductionItemRow[]): ProductionDough[] {
+    const doughs: ProductionDough[] = catalogProducts.map((product) => ({productId: product.id, name: product.name}));
+    const known = new Set(doughs.map((dough) => dough.productId));
+    const extra = new Map<string, { name: string; at: number }>();
+    for (const row of rows) {
+        if (known.has(row.productId)) continue;
+        const at = row.latestAt.getTime();
+        const current = extra.get(row.productId);
+        if (!current || at > current.at) extra.set(row.productId, {name: row.productName, at});
+    }
+    const appended = [...extra.entries()]
+        .map(([productId, value]) => ({productId, name: value.name}))
+        .sort((a, b) => compareThai(a.name, b.name));
+    return [...doughs, ...appended];
+}
+
+// เรียงกลุ่มตามลำดับ doughs และใช้ชื่อเดียวกับหัวคอลัมน์ (หัวกับการ์ดที่กางตรงกัน) · ไม่เติมแป้งที่ไม่มีลูก
+export function alignGroupsToDoughs(groups: ProductionGroup[], doughs: ProductionDough[]): ProductionGroup[] {
+    const order = new Map(doughs.map((dough, index) => [dough.productId, index]));
+    const names = new Map(doughs.map((dough) => [dough.productId, dough.name]));
+    return groups
+        .map((group) => ({...group, productName: names.get(group.productId) ?? group.productName}))
+        .sort((a, b) => (order.get(a.productId) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.productId) ?? Number.MAX_SAFE_INTEGER));
+}

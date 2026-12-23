@@ -56,6 +56,23 @@
   --sidebar-accent-foreground: #119d60;
   --sidebar-border: #e2e8e5;
   --sidebar-ring: #119d60;
+  --production-strong: #0b6b41;
+  --production-strong-fg: #ffffff;
+  --production-strong-sub: #d4f5e7;
+  --production-day-open: #d4f5e7;
+  --production-day-bar: #119d60;
+  --production-today: #fff4e0;
+  --production-today-bar: #eaa92b;
+  --production-today-badge-fg: #3d2a00;
+  --production-empty: #f0f5f2;
+  --production-empty-bar: #dbe4df;
+  --production-empty-fg: #56625b;
+  --production-sub: #46524b;
+  --production-number: #0b5a37;
+  --production-line: #cfe0d7;
+  --production-overdue: #fdecec;
+  --production-overdue-bar: #c62828;
+  --production-overdue-badge-fg: #ffffff;
 }
 
 .dark {
@@ -91,6 +108,23 @@
   --sidebar-accent-foreground: #1bb170;
   --sidebar-border: #2e3632;
   --sidebar-ring: #1bb170;
+  --production-strong: #0f3d2a;
+  --production-strong-fg: #f0f5f2;
+  --production-strong-sub: #c3e6d7;
+  --production-day-open: #154f37;
+  --production-day-bar: #1bb170;
+  --production-today: #3a2e14;
+  --production-today-bar: #eaa92b;
+  --production-today-badge-fg: #3d2a00;
+  --production-empty: #161b18;
+  --production-empty-bar: #2e3632;
+  --production-empty-fg: #9ca89f;
+  --production-sub: #c3cec7;
+  --production-number: #d4f5e7;
+  --production-line: #2e3632;
+  --production-overdue: #3b1a1a;
+  --production-overdue-bar: #c62828;
+  --production-overdue-badge-fg: #ffffff;
 }
 
 @theme inline {
@@ -132,6 +166,23 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-production-strong: var(--production-strong);
+  --color-production-strong-fg: var(--production-strong-fg);
+  --color-production-strong-sub: var(--production-strong-sub);
+  --color-production-day-open: var(--production-day-open);
+  --color-production-day-bar: var(--production-day-bar);
+  --color-production-today: var(--production-today);
+  --color-production-today-bar: var(--production-today-bar);
+  --color-production-today-badge-fg: var(--production-today-badge-fg);
+  --color-production-empty: var(--production-empty);
+  --color-production-empty-bar: var(--production-empty-bar);
+  --color-production-empty-fg: var(--production-empty-fg);
+  --color-production-sub: var(--production-sub);
+  --color-production-number: var(--production-number);
+  --color-production-line: var(--production-line);
+  --color-production-overdue: var(--production-overdue);
+  --color-production-overdue-bar: var(--production-overdue-bar);
+  --color-production-overdue-badge-fg: var(--production-overdue-badge-fg);
 }
 
 @layer base {

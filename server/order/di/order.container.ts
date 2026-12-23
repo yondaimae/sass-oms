@@ -41,8 +41,8 @@ export const orderContainer = () => {
         orderDoneUseCase: new OrderDoneUseCase(new OrderDoneOrchestrator(repository), logger),
         // B6b — ย้อนออเดอร์ที่เสร็จแล้วกลับเป็นค้าง
         orderReopenUseCase: new OrderReopenUseCase(new OrderReopenOrchestrator(repository), logger),
-        // B5 — แท็บ "ทำ" (อ่านออเดอร์ชุดเดียวกัน · ไม่ cache)
+        // B5 — แท็บ "ทำ" (อ่านออเดอร์ชุดเดียวกัน · ไม่ cache) · B7 รอบ 5 คอลัมน์แป้งจาก catalog
         productionSummaryReadUseCase: new ProductionSummaryReadUseCase(
-            new ProductionSummaryReadOrchestrator(new OrderProductionPrismaRepository(prisma)), logger),
+            new ProductionSummaryReadOrchestrator(new OrderProductionPrismaRepository(prisma), catalog), logger),
     };
 };

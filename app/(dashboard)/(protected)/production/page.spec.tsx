@@ -11,7 +11,7 @@ import {productionSummaryAction} from '@/server/order/infrastructure/actions/pro
 import ProductionPage from './page';
 
 // B5 — /production = แท็บ "ทำ" (SSR) · ไม่มี view_production → หน้าตั้งค่าที่ role เปิดได้ (ไม่ติด access-denied)
-const SUMMARY = {date: '2026-12-24', today: '2026-12-20', groups: [], totalBalls: 0, orderCount: 0, overdue: null};
+const SUMMARY = {date: '2026-12-24', today: '2026-12-20', window: {from: '2026-12-20', to: '2026-12-26'}, doughs: [], days: [], week: {orderCount: 0, totalBalls: 0, groups: []}, later: null, overdue: null};
 
 describe('ProductionPage (/production) — B5', () => {
     beforeEach(() => vi.clearAllMocks());
