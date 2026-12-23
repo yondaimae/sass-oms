@@ -56,6 +56,13 @@ export const OrderBallCountSchema = integerSchema(1, ORDER_BALL_MAX, MessageKeyM
 const PackQuantitySchema = z.preprocess((value) => (value === '' || value === undefined ? 0 : value),
     integerSchema(0, ORDER_PACK_MAX, MessageKeyMap.validate.amountNotNegative, MessageKeyMap.validate.orderPackQuantityMax, MessageKeyMap.validate.orderPackQuantityInteger));
 
+// B4b — สูตรที่เติมในออเดอร์ · จำนวนแพ็ก ≥ 1 · ซ้ำสูตรเดิม = รวมจำนวนที่ composition · แถวขนมที่มี presetId ต้องมีสูตรนั้นในรายการนี้ (ตรวจที่ orchestrator)
+const PresetQuantitySchema = integerSchema(1, ORDER_PACK_MAX, MessageKeyMap.validate.orderPresetQuantityMin, MessageKeyMap.validate.orderPackQuantityMax, MessageKeyMap.validate.orderPackQuantityInteger);
+export const OrderPresetSchema = z.object({
+    presetId: IdSchema,
+    quantity: PresetQuantitySchema,
+});
+
 export const OrderItemSchema = z.object({
     productId: IdSchema,
     // "" หรือไม่ส่ง = แป้งที่ไม่มีไส้
@@ -81,6 +88,7 @@ const orderContentShape = {
     items: z.array(OrderItemSchema, {error: MessageKeyMap.validate.orderItemsRequired})
         .min(1, MessageKeyMap.validate.orderItemsRequired)
         .max(ORDER_ITEMS_MAX),
+    presets: z.array(OrderPresetSchema).max(ORDER_PACKS_MAX).default([]),
     packs: z.array(OrderPackSchema, {error: MessageKeyMap.validate.orderPacksRequired})
         .max(ORDER_PACKS_MAX)
         .transform((packs) => packs.filter((pack) => pack.quantity > 0)),
@@ -95,7 +103,7 @@ const orderContentShape = {
 type OrderContentShape = {
     orderedOn: string;
     dueOn: string;
-    items: { productId: string; productAttributeId: string | null; ballCount: number }[];
+    items: { productId: string; productAttributeId: string | null; presetId: string | null; ballCount: number }[];
     packs: { packTypeId: string; quantity: number }[];
 };
 
@@ -107,7 +115,7 @@ const withOrderRules = <T extends z.ZodType<OrderContentShape>>(schema: T) => sc
     })
     .refine((value) => value.packs.length > 0, {message: MessageKeyMap.validate.orderPacksRequired, path: ['packs']})
     // review L9 — คู่ซ้ำ/แพ็กซ้ำถูกรวมเป็นแถวเดียวตอนบันทึก → เพดานต้องตรวจหลังรวมด้วย
-    .refine((value) => [...sumBy(value.items, (item) => `${item.productId}:${item.productAttributeId ?? ''}`, (item) => item.ballCount).values()]
+    .refine((value) => [...sumBy(value.items, (item) => `${item.presetId ?? ''}|${item.productId}:${item.productAttributeId ?? ''}`, (item) => item.ballCount).values()]
         .every((total) => total <= ORDER_BALL_MAX), {message: MessageKeyMap.validate.orderBallCountMax, path: ['items']})
     .refine((value) => [...sumBy(value.packs, (pack) => pack.packTypeId, (pack) => pack.quantity).values()]
         .every((total) => total <= ORDER_PACK_MAX), {message: MessageKeyMap.validate.orderPackQuantityMax, path: ['packs']});
@@ -167,6 +175,14 @@ export interface IResponseOrderPack {
     quantity: number;
 }
 
+// B4b — สูตรที่เติมในออเดอร์ + ยอดลูกของแถวสูตรนั้น (ใช้แยกบล็อก "สั่งตามสูตร" บนการ์ด/ฟอร์ม)
+export interface IResponseOrderPreset {
+    presetId: string;
+    presetName: string;
+    quantity: number;
+    ballCount: number;
+}
+
 export interface IResponseOrder {
     id: string;
     customerName: string;
@@ -181,6 +197,9 @@ export interface IResponseOrder {
     cancelledAt: string | null;
     items: IResponseOrderItem[];
     packs: IResponseOrderPack[];
+    presets: IResponseOrderPreset[];
+    presetBalls: number; // ลูกจากสูตรทั้งหมด
+    singleBalls: number; // ลูกสั่งแยกเดี่ยว (ไม่อยู่ในสูตรใด)
     totalBalls: number;
     packCapacity: number; // ข้อมูลแสดงเท่านั้น (กติกา 6)
 }

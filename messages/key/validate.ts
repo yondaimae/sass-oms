@@ -61,6 +61,7 @@ export const validateKey = {
     amountNotNegative: 'validate.amountNotNegative',
     orderBallCountMax: 'validate.orderBallCountMax',
     orderPackQuantityInteger: 'validate.orderPackQuantityInteger',
+    orderPresetQuantityMin: 'validate.orderPresetQuantityMin',
     orderPackQuantityMax: 'validate.orderPackQuantityMax',
 } as const;
 // สำหรับ TypeCheck ของ validateKey ทั้งหมด

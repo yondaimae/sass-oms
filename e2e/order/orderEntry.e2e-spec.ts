@@ -45,11 +45,22 @@ test.describe('กรอกออเดอร์ (B4)', () => {
         await form.locator('input[name="presetQuantity"]').fill('2');
         await form.getByRole('button', {name: 'เติมจากสูตร'}).click();
         const rows = form.getByTestId('order-item-row');
+        // B4b — เติมจากสูตร = การ์ดสูตร (ชื่อ × จำนวน · ยอดลูก) + แถวของสูตรอยู่ในการ์ดนั้น
         await expect(rows).toHaveCount(1);
+        await expect(form.getByTestId('order-preset-card')).toContainText(`${E2E_PRESET_NAME} × 2`);
+        await expect(form.getByTestId('order-preset-card')).toContainText('20 ลูก');
         await expect(rows.first().locator('input[name$="ballCount"]')).toHaveValue('20');
         await expect(form.getByLabel(E2E_PACK_TYPE_NAME)).toHaveValue('2');
         await rows.first().locator('input[name$="ballCount"]').fill('18');
         await expect(form.getByTestId('order-ball-summary')).toContainText('18');
+        // แถวสั่งเดี่ยวคู่เดียวกับแถวสูตร (E2E แป้ง) ไม่รวมกัน — ยอดสูตร 18 + เดี่ยว 5 = 23
+        await form.getByRole('button', {name: 'เพิ่มแถว'}).click();
+        const singleRow = rows.last();
+        await singleRow.locator('select[name$="productId"]').selectOption({label: E2E_PRODUCT_NAME});
+        await singleRow.locator('input[name$="ballCount"]').fill('5');
+        await expect(rows).toHaveCount(2);
+        await expect(form.getByTestId('order-ball-summary')).toContainText('ลูกจากสูตร 18 ลูก · ลูกสั่งเดี่ยว 5 ลูก');
+        await expect(form.getByTestId('order-ball-summary')).toContainText('รวม 23 ลูก');
         await form.locator('input[name="itemsAmount"]').fill('300');
         await form.locator('input[name="shippingAmount"]').fill('40');
         await expect(form.getByTestId('order-total')).toContainText('340');
@@ -57,7 +68,11 @@ test.describe('กรอกออเดอร์ (B4)', () => {
         await expect(toast(page)).toBeVisible({timeout: 15000});
         await expect(card(page, nameA)).toBeVisible({timeout: 15000});
         await expect(card(page, nameA)).toContainText('340');
-        await expect(card(page, nameA)).toContainText('18');
+        // B4b — การ์ดแยกบล็อกสูตร / สั่งเดี่ยว · ยังมียอดรวมลูกของลูกค้า (23)
+        await expect(card(page, nameA).getByTestId('order-card-presets')).toContainText(`${E2E_PRESET_NAME} × 2`);
+        await expect(card(page, nameA).getByTestId('order-card-presets')).toContainText('18 ลูก');
+        await expect(card(page, nameA).getByTestId('order-card-singles')).toContainText('5 ลูก');
+        await expect(card(page, nameA)).toContainText('23 ลูก');
 
         // ออเดอร์ B — กรอกแถวเอง วันส่งใกล้กว่า A → อยู่ก่อน A
         await form.locator('input[name="customerName"]').fill(nameB);
@@ -71,6 +86,7 @@ test.describe('กรอกออเดอร์ (B4)', () => {
         await form.locator('input[name="shippingAmount"]').fill('0');
         await form.getByRole('button', {name: 'บันทึกออเดอร์'}).click();
         await expect(card(page, nameB)).toBeVisible({timeout: 15000});
+        await expect(card(page, nameB).getByTestId('order-card-presets')).toHaveCount(0); // สั่งเดี่ยวล้วน ไม่มีบล็อกสูตร
         await expect.poll(() => pendingNames(page)).toEqual([nameB, nameA]);
 
         // แก้วันส่งของ A ให้ใกล้สุด → ลำดับเปลี่ยน

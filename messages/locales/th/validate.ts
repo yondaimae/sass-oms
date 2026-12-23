@@ -58,5 +58,6 @@ export const validate = {
     amountNotNegative: 'ต้องไม่ติดลบ',
     orderBallCountMax: 'ไม่เกิน 10,000 ลูกต่อแถว',
     orderPackQuantityInteger: 'ใส่จำนวนแพ็กเป็นจำนวนเต็ม',
+    orderPresetQuantityMin: 'อย่างน้อย 1 แพ็ก',
     orderPackQuantityMax: 'ไม่เกิน 1,000 แพ็กต่อชนิด',
 };

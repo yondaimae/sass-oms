@@ -15,9 +15,9 @@ export class OrderCreateOrchestrator {
     }
 
     async execute(command: OrderCreateCommand): Promise<OrderEntity> {
-        const {workSpaceId, items, packs, ...fields} = command;
+        const {workSpaceId, items, packs, presets, ...fields} = command;
         const options = await this.catalog.listOrderOptions(workSpaceId);
-        const lines = composeOrderLines(items, packs, options);
+        const lines = composeOrderLines(items, packs, options, undefined, presets);
         return this.orderRepository.create(OrderEntity.create({
             workSpaceId,
             customerName: fields.customerName,
@@ -30,6 +30,7 @@ export class OrderCreateOrchestrator {
             status: 'PENDING',
             items: lines.items,
             packs: lines.packs,
+            presets: lines.presets,
         }));
     }
 }

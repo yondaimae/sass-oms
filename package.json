@@ -17,6 +17,7 @@
     "test:backup": "vitest run --config vitest.backup.config.ts",
     "test:e2e": "playwright test",
     "seed": "dotenv -e .env -- sh -c 'DATABASE_URL=$DIRECT_URL pnpm exec prisma db seed'",
+    "seed:e2e": "tsx prisma/seed-e2e-workspace.ts",
     "migrate": "dotenv -e .env -- sh -c 'DATABASE_URL=$DIRECT_URL pnpm exec prisma migrate deploy'",
     "push-db": "dotenv -e .env -- sh -c 'DATABASE_URL=$DIRECT_URL pnpm exec prisma db push'",
     "generate": "pnpm exec prisma generate",

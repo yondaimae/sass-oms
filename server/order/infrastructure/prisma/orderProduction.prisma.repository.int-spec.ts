@@ -27,6 +27,7 @@ const newOrder = (workSpaceId: string, props: Partial<OrderProps> = {}) => Order
     itemsAmount: 100, shippingAmount: 0, status: 'PENDING', note: null,
     items: [dark(10)],
     packs: [{packTypeId: 'pk-bag', packTypeName: 'ถุง', packBallCount: 10, quantity: 1, sortOrder: 0}],
+    presets: [],
     ...props,
 });
 

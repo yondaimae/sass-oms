@@ -1,7 +1,6 @@
 // B4 — ค่าในฟอร์มกรอกออเดอร์ (ข้อความทั้งหมด — schema แปลงตอนส่ง) + ตัวช่วยเติมจากสูตร/รวมยอด — docs/feature/bakery/B4-order-entry.md
 import {IResponseOrder, OrderFormInput} from "@/server/order/applications/dto/order.dto"
 import {OrderCatalogOptions} from "@/server/order/domain/contracts/catalogOrderOptions.repository"
-import {applyPresets, mergeOrderItems} from "@/server/order/domain/services/orderComposition.service"
 
 export interface OrderFormItemValues {
     productId: string
@@ -15,12 +14,19 @@ export interface OrderFormPackValues {
     quantity: string
 }
 
+// B4b — สูตรที่เติมในออเดอร์ (1 สูตร/ออเดอร์) — แถวขนมที่ presetId ตรงกัน = "สั่งตามสูตร" · presetId ว่าง = "สั่งแยกเดี่ยว"
+export interface OrderFormPresetValues {
+    presetId: string
+    quantity: string
+}
+
 export interface OrderFormValues {
     customerName: string
     channel: string
     orderedOn: string
     dueOn: string
     items: OrderFormItemValues[]
+    presets: OrderFormPresetValues[]
     packs: OrderFormPackValues[]
     itemsAmount: string
     shippingAmount: string
@@ -82,14 +88,16 @@ export function initialFormValues(today: string, packs: PackChoice[], order: IRe
         channel: order?.channel ?? "LINE",
         orderedOn: order?.orderedOn ?? today,
         dueOn: order?.dueOn ?? "",
+        // แถวที่อ้างสูตรซึ่งไม่อยู่ในรายการสูตรของออเดอร์ (ข้อมูลก่อน B4b) นับเป็นสั่งเดี่ยว
         items: order && order.items.length > 0
             ? order.items.map((item) => ({
                 productId: item.productId,
                 productAttributeId: item.productAttributeId ?? "",
                 ballCount: String(item.ballCount),
-                presetId: item.presetId ?? "",
+                presetId: order.presets.some((preset) => preset.presetId === item.presetId) ? item.presetId ?? "" : "",
             }))
             : [emptyItemRow],
+        presets: (order?.presets ?? []).map((preset) => ({presetId: preset.presetId, quantity: String(preset.quantity)})),
         packs: packs.map((pack) => ({packTypeId: pack.id, quantity: quantityOf(pack.id) ? String(quantityOf(pack.id)) : ""})),
         itemsAmount: order ? String(order.itemsAmount) : "",
         shippingAmount: order ? String(order.shippingAmount) : "",
@@ -107,30 +115,70 @@ export function syncPackValues(current: OrderFormPackValues[], packs: PackChoice
 export const isShownErrorPath = (path: string) =>
     /^(customerName|channel|orderedOn|dueOn|items|packs|itemsAmount|shippingAmount|note)$|^items\.\d+\.(productId|ballCount)$|^packs\.\d+\.quantity$/.test(path)
 
-// กติกา 4 — เติมจากสูตร × จำนวน: เพิ่มแถวขนม (รวมคู่ซ้ำกับแถวที่มีอยู่) + บวกจำนวนแพ็กของสูตร · แก้ทีละแถวต่อได้
-export function addPresetToForm(values: OrderFormValues, preset: OrderCatalogOptions["presets"][number], quantity: number): Pick<OrderFormValues, "items" | "packs"> {
-    const added = applyPresets([{preset, quantity}])
-    const existing = values.items
-        .filter((item) => item.productId)
-        .map((item) => ({
-            productId: item.productId,
-            productAttributeId: item.productAttributeId || null,
-            ballCount: Number(item.ballCount) || 0,
-            presetId: item.presetId || null,
-        }))
-    const merged = mergeOrderItems([...existing, ...added.items])
-    const packs = values.packs.map((pack) => {
-        const extra = added.packs.filter((row) => row.packTypeId === pack.packTypeId).reduce((sum, row) => sum + row.quantity, 0)
-        return extra > 0 ? {...pack, quantity: String((Number(pack.quantity) || 0) + extra)} : pack
-    })
-    return {
-        items: merged.map((item) => ({
+// B4b — สูตรที่เลือกได้: ที่ใช้ได้ตอนนี้ (เติม/เปลี่ยนจำนวนได้) + สูตรที่อยู่ในออเดอร์เดิมแต่ปิดแล้ว (คงไว้/เอาออกได้ เติมใหม่ไม่ได้ — items = null)
+export interface PresetChoice {
+    id: string
+    name: string
+    packTypeId: string | null
+    items: { productId: string; productAttributeId: string | null; ballCount: number }[] | null
+    closed: boolean
+}
+
+export function presetChoices(options: OrderCatalogOptions, order: IResponseOrder | null): PresetChoice[] {
+    const choices: PresetChoice[] = options.presets.map((preset) => ({
+        id: preset.id,
+        name: preset.name,
+        packTypeId: preset.packTypeId,
+        items: preset.items.map(({productId, productAttributeId, ballCount}) => ({productId, productAttributeId, ballCount})),
+        closed: false,
+    }))
+    for (const preset of order?.presets ?? []) {
+        if (!choices.some((choice) => choice.id === preset.presetId)) {
+            choices.push({id: preset.presetId, name: preset.presetName, packTypeId: null, items: null, closed: true})
+        }
+    }
+    return choices
+}
+
+type PresetFormState = Pick<OrderFormValues, "items" | "presets" | "packs">
+
+// B4b — ตั้งจำนวนแพ็กของสูตร (0 = เอาสูตรออก): เติมแถวของสูตรใหม่ทับที่แก้ไว้ · แพ็กปรับตามส่วนต่าง (ไม่ต่ำกว่า 0) · แถวสั่งเดี่ยวไม่แตะ
+// (ตัดเฉพาะแถวสั่งเดี่ยวที่ว่างเปล่า) · สูตรที่ปิดแล้ว (items = null) เติมใหม่ไม่ได้ — ไม่ทำอะไร นอกจากเอาออก
+export function withPresetQuantity(values: PresetFormState, preset: PresetChoice, quantity: number): PresetFormState {
+    const target = Math.max(0, Math.floor(quantity) || 0)
+    if (target > 0 && !preset.items) return values
+    const current = Number(values.presets.find((entry) => entry.presetId === preset.id)?.quantity) || 0
+    const others = values.presets.filter((entry) => entry.presetId !== preset.id)
+    const presets = target === 0
+        ? others
+        : current > 0
+            ? values.presets.map((entry) => (entry.presetId === preset.id ? {...entry, quantity: String(target)} : entry))
+            : [...others, {presetId: preset.id, quantity: String(target)}]
+    const rows: OrderFormItemValues[] = target > 0 && preset.items
+        ? preset.items.map((item) => ({
             productId: item.productId,
             productAttributeId: item.productAttributeId ?? "",
-            ballCount: String(item.ballCount),
-            presetId: item.presetId ?? "",
-        })),
-        packs,
+            ballCount: String(item.ballCount * target),
+            presetId: preset.id,
+        }))
+        : []
+    const kept = values.items.filter((item) => item.presetId !== preset.id && (item.presetId || item.productId || item.ballCount))
+    const items = [...kept, ...rows]
+    const delta = target - current
+    const packs = preset.packTypeId && delta !== 0
+        ? values.packs.map((pack) => (pack.packTypeId === preset.packTypeId
+            ? {...pack, quantity: String(Math.max(0, (Number(pack.quantity) || 0) + delta))}
+            : pack))
+        : values.packs
+    return {items: items.length > 0 || presets.length > 0 ? items : [emptyItemRow], presets, packs}
+}
+
+// B4b — แยกแถวของออเดอร์เป็น "สั่งตามสูตร" (ต่อสูตร) กับ "สั่งแยกเดี่ยว" — ใช้บนการ์ดออเดอร์
+export function groupOrderLines(order: IResponseOrder) {
+    const presetIds = new Set(order.presets.map((preset) => preset.presetId))
+    return {
+        presets: order.presets.map((preset) => ({...preset, items: order.items.filter((item) => item.presetId === preset.presetId)})),
+        singles: order.items.filter((item) => !item.presetId || !presetIds.has(item.presetId)),
     }
 }
 
@@ -150,6 +198,7 @@ export function toOrderInput(values: OrderFormValues): OrderFormInput & { itemRo
                 ballCount: item.ballCount,
                 presetId: item.presetId || null,
             })),
+        presets: values.presets.map((preset) => ({presetId: preset.presetId, quantity: preset.quantity})),
         packs: values.packs.map((pack) => ({packTypeId: pack.packTypeId, quantity: pack.quantity || 0})),
         itemsAmount: values.itemsAmount,
         shippingAmount: values.shippingAmount,

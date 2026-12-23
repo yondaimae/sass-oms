@@ -10,14 +10,17 @@ const DORM = ['room', 'meter', 'billing', 'dashboard'];
 describe.skipIf(!process.env.DATABASE_URL)('seeded menus and features (DB)', () => {
     afterAll(() => prisma.$disconnect());
 
-    // B2 — + ตั้งค่าร้าน › สินค้าและตัวเลือก · B3 — + แพ็ก · สูตร (หลัง seed ใหม่ หรือรัน phase seed seed-bakery-b2-products-menu + seed-bakery-b3-packs-presets-menu)
-    it('Rule A: seed ใหม่สร้างเมนูแค่ ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก · แพ็ก · สูตร และ เจ้าหน้าที่', async () => {
+    // B2 — + ตั้งค่าร้าน › สินค้าและตัวเลือก · B3 — + แพ็ก · สูตร · B4 — + กรอกออเดอร์ (/) · B5 — + ทำ (/production)
+    // (หลัง seed ใหม่ หรือรัน phase seed seed-bakery-b2-products-menu · b3-packs-presets-menu · b4-orders-menu · b5-production-menu)
+    it('Rule A: seed ใหม่สร้างเมนูแค่ กรอกออเดอร์ · ทำ · ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก · แพ็ก · สูตร และ เจ้าหน้าที่', async () => {
         const menus = await new MenuPrismaRepository(prisma).list();
         const byId = new Map(menus.map((menu) => [menu.id, menu]));
         expect(menus.map((menu) => ({
             title: menu.title, url: menu.url, featureKey: menu.featureKey,
             parentUrl: menu.parentId ? byId.get(menu.parentId)?.url ?? null : null,
         })).sort((a, b) => a.url.localeCompare(b.url))).toEqual([
+            {title: 'กรอกออเดอร์', url: '/', featureKey: 'order_management', parentUrl: null},
+            {title: 'ทำ', url: '/production', featureKey: 'production_management', parentUrl: null},
             {title: 'ตั้งค่าร้าน', url: '/settings', featureKey: 'setting_management', parentUrl: null},
             {title: 'ข้อมูลร้าน', url: '/settings/information', featureKey: 'setting_management', parentUrl: '/settings'},
             {title: 'แพ็ก', url: '/settings/pack-types', featureKey: 'pack_type_management', parentUrl: '/settings'},

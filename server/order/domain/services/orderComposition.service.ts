@@ -8,6 +8,12 @@ export interface OrderItemDraft {
     presetId: string | null; // มาจากสูตรไหน (ข้อมูลประกอบ) · ว่างได้
 }
 
+// B4b — สูตรที่เติม (1 สูตร/ออเดอร์) — ชนิดซ้ำรวมจำนวนแพ็ก
+export interface OrderPresetDraft {
+    presetId: string;
+    quantity: number;
+}
+
 export interface OrderPackDraft {
     packTypeId: string;
     quantity: number;
@@ -43,18 +49,26 @@ export type OrderPackProblem = { code: 'PACK_TYPE_UNAVAILABLE'; packTypeId: stri
 
 export const orderPairKey = (productId: string, productAttributeId: string | null) => `${productId}:${productAttributeId ?? ''}`;
 
-// กติกา 3 — คู่ (แป้ง, ไส้) ซ้ำ = รวมเป็นแถวเดียว (รวมจำนวน · ลำดับของแถวแรก) · มาจากสูตรต่างกัน = ไม่อ้างสูตรใด
+// กติกา 3 (B4b) — คู่ (แป้ง, ไส้) ซ้ำ **ในที่มาเดียวกัน** (สูตรเดียวกัน หรือสั่งเดี่ยวด้วยกัน) = รวมเป็นแถวเดียว (รวมจำนวน · ลำดับของแถวแรก)
+// แถวจากสูตรไม่รวมกับแถวสั่งเดี่ยว/แถวของสูตรอื่น — ที่มาของแถวต้องยังบอกได้ตอนแพ็ก
 export function mergeOrderItems(items: OrderItemDraft[]): OrderItemDraft[] {
     const merged = new Map<string, OrderItemDraft>();
     for (const item of items) {
-        const key = orderPairKey(item.productId, item.productAttributeId);
+        const key = `${item.presetId ?? ''}|${orderPairKey(item.productId, item.productAttributeId)}`;
         const existing = merged.get(key);
-        if (!existing) {
-            merged.set(key, {...item});
-            continue;
-        }
-        existing.ballCount += item.ballCount;
-        if (existing.presetId !== item.presetId) existing.presetId = null;
+        if (existing) existing.ballCount += item.ballCount;
+        else merged.set(key, {...item});
+    }
+    return [...merged.values()];
+}
+
+export function mergeOrderPresets(presets: OrderPresetDraft[]): OrderPresetDraft[] {
+    const merged = new Map<string, OrderPresetDraft>();
+    for (const preset of presets) {
+        if (preset.quantity <= 0) continue;
+        const existing = merged.get(preset.presetId);
+        if (existing) existing.quantity += preset.quantity;
+        else merged.set(preset.presetId, {...preset});
     }
     return [...merged.values()];
 }

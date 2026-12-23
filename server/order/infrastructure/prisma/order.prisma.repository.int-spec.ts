@@ -25,6 +25,7 @@ const newOrder = (workSpaceId: string, props: Partial<OrderProps> = {}) => Order
         {productId: 'p-plain', productAttributeId: null, productName: 'แป้งธรรมดา', attributeName: null, ballCount: 8, presetId: null, sortOrder: 1},
     ],
     packs: [{packTypeId: 'pk-bag', packTypeName: 'ถุง', packBallCount: 10, quantity: 2, sortOrder: 0}],
+    presets: [],
     ...props,
 });
 

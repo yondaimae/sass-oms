@@ -114,6 +114,14 @@ export const LATER_SQL: Record<string, HandWrittenSql[]> = {
             sql: `ALTER TABLE "orders"."OrderPack" ADD CONSTRAINT "OrderPack_quantity_positive_check" CHECK ("quantity" >= 1);`,
         },
     ],
+    // B4b — สูตรที่เติมในออเดอร์ (docs/crumb/B4b-ORDER-PRESET-HANDOFF.md) — unique (orderId, presetId) Prisma schema แสดงเอง ไม่ต้องเขียนมือ
+    '_bakery_b4b_order_presets': [
+        {
+            from: '20261223120000_bakery_b4b_order_presets',
+            what: 'CHECK — จำนวนแพ็กของสูตร ≥ 1',
+            sql: `ALTER TABLE "orders"."OrderPreset" ADD CONSTRAINT "OrderPreset_quantity_positive_check" CHECK ("quantity" >= 1);`,
+        },
+    ],
 };
 
 // ของหอที่ต้องไม่ถูกย้ายมา
