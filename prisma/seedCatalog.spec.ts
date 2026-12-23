@@ -25,6 +25,7 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
         expect(MENUS.map(({title, url, featureKey}) => ({title, url, featureKey}))).toEqual([
             {title: 'กรอกออเดอร์', url: '/', featureKey: 'order_management'},
             {title: 'ทำ', url: '/production', featureKey: 'production_management'},
+            {title: 'แพ็ก', url: '/packing', featureKey: 'packing_management'},
             {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management'},
         ]);
         expect({title: SETTING_MENU.title, url: SETTING_MENU.url, featureKey: SETTING_MENU.featureKey})
@@ -59,14 +60,16 @@ describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR
     it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (หน้าอ่านอย่างเดียว เช่น "ทำ" มีแค่ view) หลัง seed', () => {
         const owner = permissionsOf(EnumRole.OWNER);
         // B5 — แท็บ "ทำ" อ่านอย่างเดียว: ไม่สร้าง add/change/delete ที่ไม่มี action ใช้ (docs/feature/bakery/B5-production-tab.md)
+        // B6 — แท็บ "แพ็ก": view_packing + change_packing (กด "เสร็จแล้ว") เท่านั้น (docs/feature/bakery/B6-packing-tab.md)
         const readOnly = ['production_management'];
+        const verbsOf: Record<string, string[]> = {packing_management: ['change_packing', 'view_packing']};
         for (const featureKey of SHOP_FEATURE_KEYS) {
             const keys = PERMISSIONS.filter((permission) => permission.featureKey === featureKey).map((permission) => permission.key);
             const x = featureKey.replace(/_management$/, '');
-            expect(keys.sort(), featureKey).toEqual(readOnly.includes(featureKey) ? [`view_${x}`] : [`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
+            expect(keys.sort(), featureKey).toEqual(verbsOf[featureKey] ?? (readOnly.includes(featureKey) ? [`view_${x}`] : [`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]));
             expect(owner, featureKey).toEqual(expect.arrayContaining(keys));
         }
-        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['order_management', 'pack_type_management', 'preset_management', 'product_management', 'production_management', 'setting_management', 'user_management']);
+        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['order_management', 'pack_type_management', 'packing_management', 'preset_management', 'product_management', 'production_management', 'setting_management', 'user_management']);
     });
 
     it('Rule B: OWNER ยังได้สิทธิ์ของ platform ตามเดิม (ซื้อแผน · พื้นที่ทำงาน · โปรไฟล์)', () => {
@@ -199,9 +202,20 @@ describe('seed catalog — ทำ (B5 Rule G)', () => {
         expect(permissionsOf(EnumRole.OPERATOR)).not.toContain('view_production');
     });
 
-    it('Rule G: เมนู "ทำ" ระดับบนสุด อยู่ถัดจาก "กรอกออเดอร์" (ก่อน ตั้งค่าร้าน)', () => {
+    it('B6 Rule G: packing_management ทุกแผน · OWNER ได้ view_packing + change_packing · OPERATOR ไม่ได้', () => {
+        expect(FEATURES.some((feature) => feature.key === 'packing_management')).toBe(true);
+        expect(PERMISSIONS.filter((permission) => permission.featureKey === 'packing_management').map((permission) => permission.key).sort())
+            .toEqual(['change_packing', 'view_packing']);
+        expect(permissionsOf(EnumRole.OWNER)).toEqual(expect.arrayContaining(['view_packing', 'change_packing']));
+        expect(permissionsOf(EnumRole.OPERATOR)).not.toContain('view_packing');
+        expect(permissionsOf(EnumRole.OPERATOR)).not.toContain('change_packing');
+    });
+
+    it('Rule G: เมนู "ทำ" · "แพ็ก" ระดับบนสุด อยู่ถัดจาก "กรอกออเดอร์" ตามลำดับ (ก่อน ตั้งค่าร้าน)', () => {
         const topLevel = [...MENUS, SETTING_MENU].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
-        expect(topLevel.slice(0, 3).map((menu) => menu.url)).toEqual(['/', '/production', '/settings']);
+        expect(topLevel.slice(0, 4).map((menu) => menu.url)).toEqual(['/', '/production', '/packing', '/settings']);
+        expect(topLevel[2]).toMatchObject({title: 'แพ็ก', icon: 'package', featureKey: 'packing_management'});
+        expect(topLevel[2].parentId ?? null).toBeNull();
         expect(topLevel[1]).toMatchObject({title: 'ทำ', icon: 'chef-hat', featureKey: 'production_management'});
         expect(topLevel[1].parentId ?? null).toBeNull();
     });

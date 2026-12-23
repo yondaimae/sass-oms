@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {dbDateToIsoDate, isIsoDate, isoDateToDbDate, todayInShopTimeZone} from './orderDate.service';
+import {dbDateToIsoDate, isIsoDate, isOverdue, isoDateToDbDate, todayInShopTimeZone} from './orderDate.service';
 
 // B4 Rule A — วันที่ของออเดอร์เป็น "วันตามปฏิทิน" ไม่ใช่เวลา · "วันนี้" คิดตามเวลาไทยเสมอ (docs/feature/bakery/B4-order-entry.md)
 describe('order dates (Rule A)', () => {
@@ -24,5 +24,17 @@ describe('order dates (Rule A)', () => {
         const db = isoDateToDbDate('2026-12-25');
         expect(db.toISOString()).toBe('2026-12-25T00:00:00.000Z');
         expect(dbDateToIsoDate(db)).toBe('2026-12-25');
+    });
+});
+
+// B6 Rule B — เลยกำหนด = วันส่งก่อนวันนี้ตามเวลาไทย (วันนี้เองไม่นับ) — docs/feature/bakery/B6-packing-tab.md
+describe('isOverdue (B6 Rule B)', () => {
+    it('Rule B: วันส่งก่อนวันนี้ = เลยกำหนด', () => {
+        expect(isOverdue('2026-12-19', '2026-12-20')).toBe(true);
+    });
+
+    it('Rule B: วันส่งวันนี้หรืออนาคต = ไม่เลยกำหนด', () => {
+        expect(isOverdue('2026-12-20', '2026-12-20')).toBe(false);
+        expect(isOverdue('2026-12-21', '2026-12-20')).toBe(false);
     });
 });

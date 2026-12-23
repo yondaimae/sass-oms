@@ -45,9 +45,9 @@ const crud = (x: string, featureKey: string, noun: string): Prisma.PermissionCre
 
 // feature ที่มีเมนูของร้าน — OWNER ได้ view/add/change/delete ครบทุกตัว · OPERATOR ยังไม่ได้ (เจ้าของเปิดเองด้วยการเพิ่มแถว
 // RolePermission อย่างเดียว ไม่ต้องแก้โค้ด)
-// B2 — product_management · B3 — pack_type_management, preset_management · B4 — order_management · B5 — production_management (view อย่างเดียว)
+// B2 — product_management · B3 — pack_type_management, preset_management · B4 — order_management · B5 — production_management (view อย่างเดียว) · B6 — packing_management (view + change)
 // (SUPER_ADMIN ได้ด้วยตามกติกาเดิมของรายการนี้)
-export const SHOP_FEATURE_KEYS = ['setting_management', 'user_management', 'product_management', 'pack_type_management', 'preset_management', 'order_management', 'production_management'];
+export const SHOP_FEATURE_KEYS = ['setting_management', 'user_management', 'product_management', 'pack_type_management', 'preset_management', 'order_management', 'production_management', 'packing_management'];
 
 export const PERMISSIONS: Prisma.PermissionCreateManyInput[] = [
     ...crud('setting', 'setting_management', 'shop settings (shop information, payment methods)'),
@@ -59,6 +59,9 @@ export const PERMISSIONS: Prisma.PermissionCreateManyInput[] = [
     ...crud('order', 'order_management', 'orders'),
     // B5 — แท็บ "ทำ" อ่านอย่างเดียว: view_production ตัวเดียว (ไม่มี action เขียน — docs/feature/bakery/B5-production-tab.md)
     {key: 'view_production', name: 'view production', description: 'Can view production summary', featureKey: 'production_management'},
+    // B6 — แท็บ "แพ็ก": view_packing (เปิดหน้า) + change_packing (กด "เสร็จแล้ว") — docs/feature/bakery/B6-packing-tab.md
+    {key: 'view_packing', name: 'view packing', description: 'Can view packing list', featureKey: 'packing_management'},
+    {key: 'change_packing', name: 'change packing', description: 'Can mark orders done', featureKey: 'packing_management'},
     // platform — ไม่มีแถวเมนู (หน้า /workspaces ยังอยู่ ซ่อนจากร้านแบบร้านเดียว)
     ...crud('workspace', 'workspace_management', 'workspaces'),
     {
@@ -105,9 +108,13 @@ export const ORDER_MENU: Prisma.MenuCreateManyInput = {title: 'กรอกอ�
 // B5 — "ทำ" ระดับบนสุด ถัดจากกรอกออเดอร์ (number 0.5 — Menu.number เป็น Float ไม่ต้องเลื่อนแถวเดิม)
 export const PRODUCTION_MENU: Prisma.MenuCreateManyInput = {title: 'ทำ', icon: 'chef-hat', url: '/production', featureKey: 'production_management', number: 0.5};
 
+// B6 — "แพ็ก" ระดับบนสุด ถัดจาก "ทำ" (number 0.6 — Menu.number เป็น Float ไม่ต้องเลื่อนแถวเดิม)
+export const PACKING_MENU: Prisma.MenuCreateManyInput = {title: 'แพ็ก', icon: 'package', url: '/packing', featureKey: 'packing_management', number: 0.6};
+
 export const MENUS: Prisma.MenuCreateManyInput[] = [
     ORDER_MENU,
     PRODUCTION_MENU,
+    PACKING_MENU,
     {title: 'เจ้าหน้าที่', icon: 'user-cog', url: '/users', featureKey: 'user_management', number: 2},
 ];
 

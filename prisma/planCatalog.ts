@@ -19,6 +19,8 @@ export const FEATURES: Prisma.FeatureCreateManyInput[] = [
     {key: 'order_management', name: 'Order Management', description: 'Can manage orders'},
     // B5 — แท็บ "ทำ" (สรุปยอดที่ต้องทำของวัน) — docs/feature/bakery/B5-production-tab.md
     {key: 'production_management', name: 'Production', description: 'Can view production summary'},
+    // B6 — แท็บ "แพ็ก" + กด "เสร็จแล้ว" — docs/feature/bakery/B6-packing-tab.md
+    {key: 'packing_management', name: 'Packing', description: 'Can view packing list and mark orders done'},
 ];
 
 interface PaidPlan {

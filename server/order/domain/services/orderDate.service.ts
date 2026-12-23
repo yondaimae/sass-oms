@@ -11,6 +11,11 @@ export function todayInShopTimeZone(now: Date = new Date()): string {
     return shopDateFormat.format(now);
 }
 
+// B6 — เลยกำหนด = วันส่งก่อนวันนี้ (YYYY-MM-DD เทียบเป็นข้อความได้) · วันนี้เองไม่นับ
+export function isOverdue(dueOn: string, today: string): boolean {
+    return dueOn < today;
+}
+
 // วันที่มีจริงตามปฏิทิน (2026-02-30 / 2026-13-01 ไม่ผ่าน)
 export function isIsoDate(value: string): boolean {
     const match = ISO_DATE.exec(value);

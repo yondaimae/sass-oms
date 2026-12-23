@@ -126,6 +126,10 @@ seed-bakery-b4-orders-menu:
 seed-bakery-b5-production-menu:
 	@$(DATA_OPS) run seed-bakery-b5-production-menu --env "$(ENV)" $(DATA_OPS_APPLY)
 
+# B6 — เพิ่มชุดเมนู/สิทธิ์ "แพ็ก" (เมนูระดับบนสุด "/packing") ให้ฐานที่ seed แล้ว (idempotent) — docs/feature/bakery/B6-packing-tab.md
+seed-bakery-b6-packing-menu:
+	@$(DATA_OPS) run seed-bakery-b6-packing-menu --env "$(ENV)" $(DATA_OPS_APPLY)
+
 # ตั้งข้อมูลทดสอบให้บัญชี E2E (E2E_EMAIL ใน .env) ก่อน pnpm test:e2e — idempotent รันซ้ำได้ ไม่แก้ของที่มีแล้ว:
 #   ร้านหลัก "E2E Shop" · แป้ง/แพ็ก/สูตร "E2E …" · ช่องทางชำระ · ร้านทดสอบ "E2E Second Shop" / "E2E Replicas"
 # ⚠️ ใช้กับบัญชี E2E ที่แยกจากเจ้าของร้านเท่านั้น (มันเพิ่ม workspace/ข้อมูลทดสอบลงใน tenant ของบัญชีนั้น) — ดู docs/crumb/B4-RESULT.md ข้อ 5
@@ -145,4 +149,4 @@ remove-restore-test:
 	$(call check_vars,remove-restore-test,)
 	@scripts/backup/remove-restore-test.sh
 
-.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop seed-bakery-b2-products-menu seed-bakery-b3-packs-presets-menu seed-bakery-b4-orders-menu seed-bakery-b5-production-menu seed-e2e
+.PHONY: backup restore-test remove-restore-test backfill-pii seed-paid-plans activate-bakery-shop seed-bakery-b2-products-menu seed-bakery-b3-packs-presets-menu seed-bakery-b4-orders-menu seed-bakery-b5-production-menu seed-bakery-b6-packing-menu seed-e2e

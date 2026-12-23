@@ -2,6 +2,7 @@ import {describe, it, expect, afterAll} from 'vitest';
 import {randomUUID} from 'crypto';
 import {ITransactionClient, prisma} from '@/server/share/libs/prisma';
 import {OrderPrismaRepository} from './order.prisma.repository';
+import {OrderProductionPrismaRepository} from './orderProduction.prisma.repository';
 import {OrderEntity, OrderProps} from '@/server/order/domain/entities/order.entity';
 
 // B4 — การบันทึกออเดอร์คือข้อมูลต้นทางของแท็บ "ทำ"/"แพ็ก" (B5/B6) — ยิง DB จริงที่ .env ชี้ (cloud ตัวเดียวกับร้าน — เจ้าของตัดสิน 20 ธ.ค. 2569)
@@ -107,6 +108,71 @@ describe.skipIf(!process.env.DATABASE_URL)('OrderPrismaRepository (DB)', () => {
             expect(await repo.deleteCancelled(cancelled.id as string, workSpaceId)).toBe(true);
             expect(await tx.orderItem.count({where: {orderId: cancelled.id as string}})).toBe(0);
             expect(await tx.orderPack.count({where: {orderId: cancelled.id as string}})).toBe(0);
+        });
+    });
+    // B6 — แท็บ "แพ็ก" (docs/feature/bakery/B6-packing-tab.md) — รายการต่อออเดอร์ + เปลี่ยนเป็น "เสร็จแล้ว"
+    it('B6: รายการแพ็ก = ออเดอร์ค้างของร้านนี้เรียงวันส่ง พร้อมสูตร/แถว/แพ็กครบ ไม่ปนร้านอื่น/ยกเลิก/เสร็จแล้ว', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const far = await repo.create(newOrder(workSpaceId, {customerName: 'E2E-int far', dueOn: '2099-01-20'}));
+            const near = await repo.create(newOrder(workSpaceId, {
+                customerName: 'E2E-int near', dueOn: '2099-01-12',
+                presets: [{presetId: 'ps-1', presetName: 'สูตรคละ', quantity: 2, sortOrder: 0}],
+            }));
+            const cancelled = await repo.create(newOrder(workSpaceId, {customerName: 'E2E-int cancelled'}));
+            await repo.cancelPending(cancelled.id as string, workSpaceId, new Date());
+            const finished = await repo.create(newOrder(workSpaceId, {customerName: 'E2E-int finished'}));
+            await repo.markDonePending(finished.id as string, workSpaceId, new Date());
+            await repo.create(newOrder(`ws-int-${randomUUID()}`, {customerName: 'E2E-int other shop'}));
+
+            const list = await repo.list(workSpaceId, 'PENDING');
+            expect(list.map((entry) => entry.id)).toEqual([near.id, far.id]);
+            expect(list[0].presets.map(({presetName, quantity}) => ({presetName, quantity}))).toEqual([{presetName: 'สูตรคละ', quantity: 2}]);
+            expect(list[0].items).toHaveLength(2);
+            expect(list[0].packs).toHaveLength(1);
+        });
+    });
+
+    it('B6: เสร็จแล้ว → DONE + doneAt · หายจากรายการค้าง · ซ้ำไม่ได้ · ไม่เขียน doneAt ทับ', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const created = await repo.create(newOrder(workSpaceId));
+            const id = created.id as string;
+            const at = new Date('2099-01-15T03:00:00.000Z');
+            expect(await repo.markDonePending(id, workSpaceId, at)).toBe(true);
+            const raw = await tx.order.findFirst({where: {id}, select: {status: true, doneAt: true}});
+            expect(raw).toEqual({status: 'DONE', doneAt: at});
+            expect(await repo.list(workSpaceId, 'PENDING')).toEqual([]);
+            expect(await repo.markDonePending(id, workSpaceId, new Date('2099-02-01T00:00:00.000Z'))).toBe(false);
+            expect((await tx.order.findFirst({where: {id}, select: {doneAt: true}}))!.doneAt).toEqual(at);
+        });
+    });
+
+    it('B6: เสร็จแล้วของร้านอื่น / ออเดอร์ที่ยกเลิกแล้ว → false ไม่แตะแถว', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const mine = await repo.create(newOrder(workSpaceId));
+            expect(await repo.markDonePending(mine.id as string, `ws-int-${randomUUID()}`, new Date())).toBe(false);
+            expect((await tx.order.findFirst({where: {id: mine.id as string}, select: {status: true}}))!.status).toBe('PENDING');
+            await repo.cancelPending(mine.id as string, workSpaceId, new Date());
+            expect(await repo.markDonePending(mine.id as string, workSpaceId, new Date())).toBe(false);
+            expect((await tx.order.findFirst({where: {id: mine.id as string}, select: {status: true, doneAt: true}}))).toEqual({status: 'CANCELLED', doneAt: null});
+        });
+    });
+
+    it('B6: เสร็จแล้ว → ยอดแท็บ "ทำ" ของวันนั้นลดตาม (ออเดอร์ชุดเดียวกัน)', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const production = new OrderProductionPrismaRepository(tx);
+            const created = await repo.create(newOrder(workSpaceId, {dueOn: '2099-01-15'}));
+            expect(await production.countPendingOrders(workSpaceId, {on: '2099-01-15'})).toBe(1);
+            await repo.markDonePending(created.id as string, workSpaceId, new Date());
+            expect(await production.countPendingOrders(workSpaceId, {on: '2099-01-15'})).toBe(0);
+            expect(await production.sumPendingItems(workSpaceId, {on: '2099-01-15'})).toEqual([]);
         });
     });
 });

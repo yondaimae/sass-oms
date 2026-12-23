@@ -52,6 +52,8 @@ const READS: [string, () => Promise<Record<string, unknown>>, string][] = [
     ['OrderPageReadUseCase', () => import('@/server/order/applications/order-page-read/orderPageRead.usecase'), ''],
     // B5 — แท็บ "ทำ" (docs/feature/bakery/B5-production-tab.md)
     ['ProductionSummaryReadUseCase', () => import('@/server/order/applications/production-summary-read/productionSummaryRead.usecase'), ''],
+    // B6 — แท็บ "แพ็ก" (docs/feature/bakery/B6-packing-tab.md)
+    ['PackingListReadUseCase', () => import('@/server/order/applications/packing-list-read/packingListRead.usecase'), ''],
 ];
 
 // D1 — read ที่สร้าง signed URL ให้เปิดไฟล์ (สลิป/รูป) ต้องมีร่องรอยใน AuditLog ว่าใครเปิดอะไรเมื่อไร

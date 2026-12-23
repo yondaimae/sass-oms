@@ -10,6 +10,7 @@ export const makeOrderRepo = (): IOrderRepository => ({
     create: vi.fn(async (entity: OrderEntity) => OrderEntity.create({...entity.toJSON(), id: 'o-new'})),
     replacePending: vi.fn().mockResolvedValue(null),
     cancelPending: vi.fn().mockResolvedValue(false),
+    markDonePending: vi.fn().mockResolvedValue(false),
     deleteCancelled: vi.fn().mockResolvedValue(false),
 });
 

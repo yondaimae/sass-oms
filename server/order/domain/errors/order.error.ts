@@ -61,3 +61,12 @@ export class OrderPresetUnavailableError extends DomainError {
         super('error.order.orderPresetUnavailable', 400);
     }
 }
+
+// B6 Rule E — "เสร็จแล้ว" ได้เฉพาะออเดอร์ค้าง (ยกเลิกแล้ว/เสร็จไปแล้ว/สถานะเปลี่ยนพร้อมกัน)
+export class OrderNotCompletableError extends DomainError {
+    readonly code = 'error.order.orderNotCompletable';
+
+    constructor() {
+        super('error.order.orderNotCompletable', 400);
+    }
+}

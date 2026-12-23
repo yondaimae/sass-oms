@@ -22,6 +22,7 @@ import {
     emptyItemRow,
     formatBaht,
     initialFormValues,
+    isLastPresetRow,
     isShownErrorPath,
     OrderFormValues,
     packChoices,
@@ -144,6 +145,14 @@ export function OrderForm({options, today, editing, onDone}: OrderFormProps) {
         changePreset(preset, current + quantity)
     }
 
+    // B6 ข้อ 8 — ลบแถวสุดท้ายของสูตร = เอาสูตรออกทั้งสูตร (withPresetQuantity(..., 0) — แพ็กลดตามส่วนต่าง) ไม่เหลือสูตรไร้แถว
+    const removeRow = (index: number) => {
+        const presetId = form.getValues("items")[index]?.presetId
+        const choice = presetId ? presetById.get(presetId) : undefined
+        if (choice && isLastPresetRow(form.getValues("items"), presetIds, index)) changePreset(choice, 0)
+        else remove(index)
+    }
+
     const renderRow = (row: { id: string }, index: number) => {
         const product = productById.get(values.items?.[index]?.productId ?? "")
         const attributes = product?.attributes ?? []
@@ -172,7 +181,7 @@ export function OrderForm({options, today, editing, onDone}: OrderFormProps) {
                     </select>
                     <Input type="number" inputMode="numeric" min={1} aria-label={t(text.orderEntryBallCount)}
                            placeholder={t(text.orderEntryBallCount)} {...form.register(`items.${index}.ballCount`)}/>
-                    <Button type="button" variant="ghost" size="icon" aria-label={t(text.orderEntryRemoveRow)} onClick={() => remove(index)}>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t(text.orderEntryRemoveRow)} onClick={() => removeRow(index)}>
                         <Trash2 className="h-4 w-4"/>
                     </Button>
                 </div>
@@ -273,6 +282,7 @@ export function OrderForm({options, today, editing, onDone}: OrderFormProps) {
                                 </div>
                             )
                         })}
+                        {errorOf("presets")}
                     </section>
 
                     <section className="space-y-3 rounded-md border p-3">

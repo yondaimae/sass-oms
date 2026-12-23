@@ -12,6 +12,7 @@ import {ContentPackTypePageKey, contentPackTypePageKey} from "./packTypePage";
 import {ContentPresetPageKey, contentPresetPageKey} from "./presetPage";
 import {ContentOrderEntryPageKey, contentOrderEntryPageKey} from "./orderEntryPage";
 import {ContentProductionPageKey, contentProductionPageKey} from "./productionPage";
+import {ContentPackingPageKey, contentPackingPageKey} from "./packingPage";
 
 export const contentKey = {
     ...contentCommonKey,
@@ -27,7 +28,8 @@ export const contentKey = {
     ...contentPackTypePageKey,
     ...contentPresetPageKey,
     ...contentOrderEntryPageKey,
-    ...contentProductionPageKey
+    ...contentProductionPageKey,
+    ...contentPackingPageKey
 } as const
 export type ContentKey =
     | ContentCommonKey
@@ -43,4 +45,5 @@ export type ContentKey =
     | ContentPackTypePageKey
     | ContentPresetPageKey
     | ContentOrderEntryPageKey
-    | ContentProductionPageKey;
+    | ContentProductionPageKey
+    | ContentPackingPageKey;

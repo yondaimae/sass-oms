@@ -104,6 +104,7 @@ type OrderContentShape = {
     orderedOn: string;
     dueOn: string;
     items: { productId: string; productAttributeId: string | null; presetId: string | null; ballCount: number }[];
+    presets: { presetId: string; quantity: number }[];
     packs: { packTypeId: string; quantity: number }[];
 };
 
@@ -114,6 +115,9 @@ const withOrderRules = <T extends z.ZodType<OrderContentShape>>(schema: T) => sc
         path: ['dueOn'],
     })
     .refine((value) => value.packs.length > 0, {message: MessageKeyMap.validate.orderPacksRequired, path: ['packs']})
+    // B6 ข้อ 8 — ทุกสูตรต้องมีแถวขนมอย่างน้อย 1 แถว (กันบันทึกเป็น "สูตร × n · 0 ลูก") — ตรงกับที่ UI เอาสูตรออกเมื่อลบแถวสุดท้าย
+    .refine((value) => value.presets.every((preset) => value.items.some((item) => item.presetId === preset.presetId)),
+        {message: MessageKeyMap.validate.orderPresetNeedsItems, path: ['presets']})
     // review L9 — คู่ซ้ำ/แพ็กซ้ำถูกรวมเป็นแถวเดียวตอนบันทึก → เพดานต้องตรวจหลังรวมด้วย
     .refine((value) => [...sumBy(value.items, (item) => `${item.presetId ?? ''}|${item.productId}:${item.productAttributeId ?? ''}`, (item) => item.ballCount).values()]
         .every((total) => total <= ORDER_BALL_MAX), {message: MessageKeyMap.validate.orderBallCountMax, path: ['items']})

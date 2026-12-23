@@ -119,6 +119,16 @@ describe('OrderPrismaRepository (B4)', () => {
         expect(calls).not.toContain('order.deleteMany');
     });
 
+    it('B6 Rule E: เสร็จแล้วเฉพาะออเดอร์ค้างของร้านนี้ — updateMany ตั้ง DONE + doneAt (ไม่ลบแถว) · ไม่ได้แถว = false', async () => {
+        const {client, calls, args} = recordingClient();
+        const at = new Date('2026-12-23T03:00:00.000Z');
+        expect(await new OrderPrismaRepository(client as never).markDonePending('o-1', 'ws-1', at)).toBe(true);
+        expect(args.get('order.updateMany')).toEqual({where: {id: 'o-1', workSpaceId: 'ws-1', status: 'PENDING'}, data: {status: 'DONE', doneAt: at}});
+        expect(calls).not.toContain('order.deleteMany');
+        const none = recordingClient({updateCount: 0});
+        expect(await new OrderPrismaRepository(none.client as never).markDonePending('o-1', 'ws-1', at)).toBe(false);
+    });
+
     it('Rule F: ลบถาวรเฉพาะออเดอร์ที่ยกเลิกแล้วของร้านนี้ — คำสั่งเดียว แถวขนม/แพ็กหายตาม (Cascade)', async () => {
         const {client, args} = recordingClient({deleteCount: 0});
         expect(await new OrderPrismaRepository(client as never).deleteCancelled('o-1', 'ws-1')).toBe(false);
