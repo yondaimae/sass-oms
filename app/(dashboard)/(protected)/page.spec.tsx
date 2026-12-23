@@ -30,6 +30,13 @@ describe('DashboardPage (/) — B4 กรอกออเดอร์', () => {
         expect(orderPageAction).toHaveBeenCalledWith({status: 'CANCELLED'});
     });
 
+    it('ตัวกรอง ?status=DONE → อ่านรายการเสร็จแล้ว (B6b)', async () => {
+        vi.mocked(permissionListAction).mockResolvedValueOnce(['view_order'] as never);
+        vi.mocked(orderPageAction).mockResolvedValueOnce({orders: [], options: {products: [], packTypes: [], presets: []}, today: '2026-12-20'} as never);
+        await DashboardPage({searchParams: Promise.resolve({status: 'DONE'})});
+        expect(orderPageAction).toHaveBeenCalledWith({status: 'DONE'});
+    });
+
     it('ไม่มี view_order แต่มี view_setting → /settings/information', async () => {
         vi.mocked(permissionListAction).mockResolvedValueOnce(['view_setting'] as never);
         await DashboardPage({searchParams: Promise.resolve({})});

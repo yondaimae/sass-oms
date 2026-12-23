@@ -15,6 +15,8 @@ const EXPECTED: Record<string, string> = {
     // B6 — แท็บ "แพ็ก" (อ่าน) + กด "เสร็จแล้ว"
     'packingList.action.ts': 'view_packing',
     'orderDone.action.ts': 'change_packing',
+    // B6b — ย้อน "เสร็จแล้ว" → ค้าง
+    'orderReopen.action.ts': 'change_packing',
 };
 
 describe('order action permissions', () => {

@@ -29,6 +29,7 @@ export const toOrderResponse = (entity: OrderEntity): IResponseOrder => ({
     status: entity.status,
     note: entity.note,
     cancelledAt: entity.cancelledAt ? entity.cancelledAt.toISOString() : null,
+    doneAt: entity.doneAt ? entity.doneAt.toISOString() : null,
     items: entity.items.map(({productId, productAttributeId, productName, attributeName, ballCount, presetId}) =>
         ({productId, productAttributeId, productName, attributeName, ballCount, presetId})),
     packs: entity.packs.map(({packTypeId, packTypeName, packBallCount, quantity}) => ({packTypeId, packTypeName, packBallCount, quantity})),

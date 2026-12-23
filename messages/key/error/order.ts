@@ -3,6 +3,7 @@ export const orderKeyError = {
     orderNotFound: 'error.order.orderNotFound',
     orderNotEditable: 'error.order.orderNotEditable',
     orderNotCompletable: 'error.order.orderNotCompletable',
+    orderNotReopenable: 'error.order.orderNotReopenable',
     orderNotDeletable: 'error.order.orderNotDeletable',
     orderItemUnavailable: 'error.order.orderItemUnavailable',
     orderAttributeRequired: 'error.order.orderAttributeRequired',

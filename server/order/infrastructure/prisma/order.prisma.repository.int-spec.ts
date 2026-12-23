@@ -175,4 +175,70 @@ describe.skipIf(!process.env.DATABASE_URL)('OrderPrismaRepository (DB)', () => {
             expect(await production.sumPendingItems(workSpaceId, {on: '2099-01-15'})).toEqual([]);
         });
     });
+
+    // ---- B6b — ย้อน "เสร็จแล้ว" → ค้าง (เขียนแล้ว ยังไม่รัน — เจ้าของรัน pnpm test:int) ----
+    it('B6b: ย้อน DONE → PENDING + ล้าง doneAt · กลับมาในรายการค้าง · แถวขนม/สูตร/แพ็กเท่าเดิม', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const created = await repo.create(newOrder(workSpaceId));
+            const id = created.id as string;
+            const before = (await repo.findById(id, workSpaceId))!;
+            await repo.markDonePending(id, workSpaceId, new Date('2099-01-15T03:00:00.000Z'));
+            expect(await repo.reopenDone(id, workSpaceId)).toBe(true);
+            expect(await tx.order.findFirst({where: {id}, select: {status: true, doneAt: true}})).toEqual({status: 'PENDING', doneAt: null});
+            const after = (await repo.list(workSpaceId, 'PENDING')).map((entity) => entity.toJSON());
+            expect(after).toHaveLength(1);
+            expect(after[0].items).toEqual(before.toJSON().items);
+            expect(after[0].packs).toEqual(before.toJSON().packs);
+            expect(after[0].presets).toEqual(before.toJSON().presets);
+            expect(await repo.list(workSpaceId, 'DONE')).toEqual([]);
+        });
+    });
+
+    it('B6b: ย้อนของร้านอื่น / ออเดอร์ค้าง / ออเดอร์ที่ยกเลิกแล้ว → false ไม่แตะแถว', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const done = await repo.create(newOrder(workSpaceId));
+            const at = new Date('2099-01-15T03:00:00.000Z');
+            await repo.markDonePending(done.id as string, workSpaceId, at);
+            expect(await repo.reopenDone(done.id as string, `ws-int-${randomUUID()}`)).toBe(false);
+            expect(await tx.order.findFirst({where: {id: done.id as string}, select: {status: true, doneAt: true}})).toEqual({status: 'DONE', doneAt: at});
+            const pending = await repo.create(newOrder(workSpaceId));
+            expect(await repo.reopenDone(pending.id as string, workSpaceId)).toBe(false);
+            const cancelled = await repo.create(newOrder(workSpaceId));
+            await repo.cancelPending(cancelled.id as string, workSpaceId, new Date());
+            expect(await repo.reopenDone(cancelled.id as string, workSpaceId)).toBe(false);
+            expect((await tx.order.findFirst({where: {id: cancelled.id as string}, select: {status: true}}))!.status).toBe('CANCELLED');
+        });
+    });
+
+    it('B6b: list DONE เรียง doneAt ล่าสุดก่อน · ไม่รวมค้าง/ยกเลิก/ร้านอื่น · จำกัด 50 ใบ', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const repo = new OrderPrismaRepository(tx);
+            const older = await repo.create(newOrder(workSpaceId, {customerName: 'เก่า'}));
+            const newer = await repo.create(newOrder(workSpaceId, {customerName: 'ใหม่'}));
+            await repo.markDonePending(older.id as string, workSpaceId, new Date('2099-01-10T00:00:00.000Z'));
+            await repo.markDonePending(newer.id as string, workSpaceId, new Date('2099-01-12T00:00:00.000Z'));
+            await repo.create(newOrder(workSpaceId));
+            const other = `ws-int-${randomUUID()}`;
+            const foreign = await repo.create(newOrder(other));
+            await repo.markDonePending(foreign.id as string, other, new Date());
+            expect((await repo.list(workSpaceId, 'DONE')).map((entity) => entity.customerName)).toEqual(['ใหม่', 'เก่า']);
+
+            // แถวจำนวนมาก: คัดลอก customerName ที่เข้ารหัสแล้วจากแถวจริง (createMany ตรงๆ ไม่ผ่าน writePII)
+            const bulk = `ws-int-${randomUUID()}`;
+            const encryptedName = (await tx.order.findFirst({where: {id: newer.id as string}, select: {customerName: true}}))!.customerName;
+            await tx.order.createMany({
+                data: Array.from({length: 55}, (_, index) => ({
+                    workSpaceId: bulk, customerName: encryptedName, channel: 'LINE' as const, orderedOn: new Date('2099-01-10T00:00:00.000Z'),
+                    dueOn: new Date('2099-01-15T00:00:00.000Z'), itemsAmount: 0, shippingAmount: 0, status: 'DONE' as const,
+                    doneAt: new Date(Date.UTC(2099, 0, 1, 0, index)),
+                })),
+            });
+            expect(await repo.list(bulk, 'DONE')).toHaveLength(50);
+        });
+    });
 });

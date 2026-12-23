@@ -28,7 +28,11 @@ type OrderRow = Prisma.OrderGetPayload<{ include: typeof INCLUDE }>;
 const ORDER_BY: Record<OrderListStatus, Prisma.OrderOrderByWithRelationInput[]> = {
     PENDING: [{dueOn: 'asc'}, {createdAt: 'asc'}, {id: 'asc'}],
     CANCELLED: [{cancelledAt: 'desc'}, {id: 'desc'}],
+    DONE: [{doneAt: 'desc'}, {id: 'desc'}],
 };
+
+// B6b — หน้า "เสร็จแล้ว" แสดง 50 ใบล่าสุด
+export const DONE_LIST_LIMIT = 50;
 
 type Client = PrismaClient | ITransactionClient;
 
@@ -42,7 +46,7 @@ export class OrderPrismaRepository implements IOrderRepository {
     }
 
     async list(workSpaceId: string, status: OrderListStatus): Promise<OrderEntity[]> {
-        const rows = await this.client.order.findMany({where: {workSpaceId, status}, include: INCLUDE, orderBy: ORDER_BY[status]});
+        const rows = await this.client.order.findMany({where: {workSpaceId, status}, include: INCLUDE, orderBy: ORDER_BY[status], ...(status === 'DONE' ? {take: DONE_LIST_LIMIT} : {})});
         return rows.map((row) => this.toDomain(row));
     }
 
@@ -91,6 +95,12 @@ export class OrderPrismaRepository implements IOrderRepository {
     async markDonePending(id: string, workSpaceId: string, doneAt: Date): Promise<boolean> {
         // B6 — สถานะอยู่ใน where เสมอ: ร้านอื่น/ยกเลิกแล้ว/เสร็จไปแล้ว = ไม่แตะแถว (กันแข่งกันเปลี่ยนสถานะ + ไม่เขียน doneAt ทับ)
         const result = await this.client.order.updateMany({where: {id, workSpaceId, status: 'PENDING'}, data: {status: 'DONE', doneAt}});
+        return result.count > 0;
+    }
+
+    async reopenDone(id: string, workSpaceId: string): Promise<boolean> {
+        // B6b — สถานะอยู่ใน where เสมอ: ร้านอื่น/ค้าง/ยกเลิก = ไม่แตะแถว · แถวขนม/สูตร/แพ็กไม่ถูกแตะ (กลับมาเหมือนเดิมทุกอย่าง)
+        const result = await this.client.order.updateMany({where: {id, workSpaceId, status: 'DONE'}, data: {status: 'PENDING', doneAt: null}});
         return result.count > 0;
     }
 

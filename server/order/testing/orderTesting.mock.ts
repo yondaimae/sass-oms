@@ -11,6 +11,7 @@ export const makeOrderRepo = (): IOrderRepository => ({
     replacePending: vi.fn().mockResolvedValue(null),
     cancelPending: vi.fn().mockResolvedValue(false),
     markDonePending: vi.fn().mockResolvedValue(false),
+    reopenDone: vi.fn().mockResolvedValue(false),
     deleteCancelled: vi.fn().mockResolvedValue(false),
 });
 
