@@ -70,3 +70,12 @@ export class OrderNotCompletableError extends DomainError {
         super('error.order.orderNotCompletable', 400);
     }
 }
+
+// B6b — ย้อนเป็นค้างได้เฉพาะออเดอร์ที่เสร็จแล้ว (DONE) (ค้าง/ยกเลิกแล้ว/สถานะเปลี่ยนพร้อมกัน)
+export class OrderNotReopenableError extends DomainError {
+    readonly code = 'error.order.orderNotReopenable';
+
+    constructor() {
+        super('error.order.orderNotReopenable', 400);
+    }
+}

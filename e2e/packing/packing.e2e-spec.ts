@@ -81,17 +81,38 @@ test.describe('แท็บ "แพ็ก" (B6)', () => {
         await page.goto('/packing');
         await expect(packingCard(page, name).getByTestId('packing-singles')).toContainText('9 ลูก');
 
-        // เสร็จแล้ว → dialog ยืนยัน (ชื่อลูกค้า + ออกจาก 3 หน้า + ยกเลิกในแอปไม่ได้) → หายจากทั้ง 3 หน้า
+        // เสร็จแล้ว → dialog ยืนยัน (ชื่อลูกค้า + ออกจาก 3 หน้า + ย้อนเป็นค้างได้ที่ /) → หายจากทั้ง 3 หน้า
         await packingCard(page, name).getByRole('button', {name: 'เสร็จแล้ว'}).click();
         const dialog = page.getByRole('alertdialog');
         await expect(dialog).toContainText(name);
-        await expect(dialog).toContainText('ยกเลิกในแอปไม่ได้');
+        await expect(dialog).toContainText('ย้อนกลับเป็นค้างได้ที่หน้ากรอกออเดอร์');
         await dialog.getByRole('button', {name: 'เสร็จแล้ว'}).click();
         await expect(packingCard(page, name)).toHaveCount(0, {timeout: 15000});
         await page.goto('/');
         await expect(orderCard(page, name)).toHaveCount(0);
         await page.goto(`/production?date=${newDue}`);
         await expect(page.getByTestId('production-total')).not.toContainText('1 ออเดอร์');
+
+        // B6b — เห็นที่ตัวกรอง "เสร็จแล้ว" (อ่านอย่างเดียว) → ย้อนเป็นค้าง (dialog) → กลับมาทั้ง 3 หน้า ยอด "ทำ" กลับมา
+        await page.goto('/?status=DONE');
+        const doneCard = orderCard(page, name);
+        await expect(doneCard).toBeVisible({timeout: 15000});
+        await expect(doneCard.getByTestId('order-card-done-on')).toBeVisible();
+        await expect(doneCard.getByRole('button', {name: 'แก้'})).toHaveCount(0);
+        await expect(doneCard.getByRole('button', {name: 'ยกเลิก'})).toHaveCount(0);
+        await expect(doneCard.getByRole('button', {name: 'ลบ'})).toHaveCount(0);
+        await doneCard.getByRole('button', {name: 'ย้อนเป็นค้าง'}).click();
+        const reopenDialog = page.getByRole('alertdialog');
+        await expect(reopenDialog).toContainText(name);
+        await reopenDialog.getByRole('button', {name: 'ย้อนเป็นค้าง'}).click();
+        await expect(orderCard(page, name)).toHaveCount(0, {timeout: 15000});
+        await page.goto('/');
+        await expect(orderCard(page, name)).toBeVisible({timeout: 15000});
+        await page.goto(`/production?date=${newDue}`);
+        await expect(page.getByTestId('production-total')).toContainText('1 ออเดอร์');
+        await expect(productionRow(page)).toBeVisible();
+        await page.goto('/packing');
+        await expect(packingCard(page, name).getByTestId('packing-singles')).toContainText('9 ลูก');
     });
 
     test('ออเดอร์วันส่งเมื่อวานที่ยังค้าง → การ์ดแพ็กขึ้นแดง "เลยกำหนด"', async ({page}) => {

@@ -12,7 +12,7 @@ export const contentPackingPage = {
     packingSummaryTotal: 'ยอดรวม {{amount}} บาท',
     packingDone: 'เสร็จแล้ว',
     packingDoneTitle: 'แพ็กออเดอร์นี้เสร็จแล้ว?',
-    packingDoneMessage: 'ออเดอร์ของ "{{name}}" จะหายจากทั้ง 3 หน้า (กรอกออเดอร์ · ทำ · แพ็ก) และยกเลิกในแอปไม่ได้',
+    packingDoneMessage: 'ออเดอร์ของ "{{name}}" จะหายจากทั้ง 3 หน้า (กรอกออเดอร์ · ทำ · แพ็ก) ถ้ากดพลาด ย้อนกลับเป็นค้างได้ที่หน้ากรอกออเดอร์ (ตัวกรอง "เสร็จแล้ว")',
     packingDoneConfirm: 'เสร็จแล้ว',
     packingDoneToast: 'บันทึกว่าแพ็กเสร็จแล้ว',
     packingLoadError: 'โหลดรายการแพ็กไม่สำเร็จ',

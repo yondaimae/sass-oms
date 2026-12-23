@@ -96,4 +96,21 @@ describe.skipIf(!process.env.DATABASE_URL)('OrderProductionPrismaRepository (DB)
             expect(ballsOf(await production.sumPendingItems(workSpaceId, {on: '2099-03-12'}))).toEqual({'p-kati:a-dark': 18});
         });
     });
+
+    it('B6b: เสร็จแล้ว → ย้อนเป็นค้าง → ยอดแท็บ "ทำ" รวมออเดอร์นั้นกลับมาเท่าเดิม', async () => {
+        await inRolledBackTransaction(async (tx) => {
+            const workSpaceId = `ws-int-${randomUUID()}`;
+            const orders = new OrderPrismaRepository(tx);
+            const production = new OrderProductionPrismaRepository(tx);
+            await orders.create(newOrder(workSpaceId, {items: [dark(10)]}));
+            const target = await orders.create(newOrder(workSpaceId, {items: [dark(30), plain(8)]}));
+            const totals = {'p-kati:a-dark': 40, 'p-plain:': 8};
+            expect(ballsOf(await production.sumPendingItems(workSpaceId, {on: '2099-03-10'}))).toEqual(totals);
+            await orders.markDonePending(target.id as string, workSpaceId, new Date());
+            expect(ballsOf(await production.sumPendingItems(workSpaceId, {on: '2099-03-10'}))).toEqual({'p-kati:a-dark': 10});
+            expect(await orders.reopenDone(target.id as string, workSpaceId)).toBe(true);
+            expect(ballsOf(await production.sumPendingItems(workSpaceId, {on: '2099-03-10'}))).toEqual(totals);
+            expect(await production.countPendingOrders(workSpaceId, {on: '2099-03-10'})).toBe(2);
+        });
+    });
 });

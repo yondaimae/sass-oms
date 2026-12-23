@@ -145,10 +145,10 @@ export type OrderFormOutput = z.output<typeof OrderFormSchema>;
 export const OrderTargetSchema = z.object({workSpaceId: WorkSpaceIdSchema, id: IdSchema});
 export type OrderTargetCommand = z.infer<typeof OrderTargetSchema>;
 
-// หน้า / — ค้าง (ค่าเริ่มต้น) หรือ ยกเลิกแล้ว
+// หน้า / — ค้าง (ค่าเริ่มต้น) · ยกเลิกแล้ว · เสร็จแล้ว (B6b)
 export const OrderPageSchema = z.object({
     workSpaceId: WorkSpaceIdSchema,
-    status: z.enum(['PENDING', 'CANCELLED']).default('PENDING'),
+    status: z.enum(['PENDING', 'CANCELLED', 'DONE']).default('PENDING'),
 });
 export type OrderPageCommand = z.infer<typeof OrderPageSchema>;
 
@@ -199,6 +199,7 @@ export interface IResponseOrder {
     status: OrderStatusValue;
     note: string | null;
     cancelledAt: string | null;
+    doneAt: string | null; // B6b — ใช้โชว์วันที่เสร็จในหน้า "เสร็จแล้ว"
     items: IResponseOrderItem[];
     packs: IResponseOrderPack[];
     presets: IResponseOrderPreset[];

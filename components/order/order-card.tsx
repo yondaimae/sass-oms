@@ -1,13 +1,14 @@
 "use client"
 
 import {t} from "i18next"
-import {Pencil, Trash2, XCircle} from "lucide-react"
+import {Pencil, Trash2, Undo2, XCircle} from "lucide-react"
 import {Badge} from "@/components/ui/badge"
 import {Button} from "@/components/ui/button"
 import {Card, CardContent} from "@/components/ui/card"
 import {MessageKeyMap} from "@/messages"
 import {IResponseOrder} from "@/server/order/applications/dto/order.dto"
 import {formatBaht, formatShopDate} from "@/components/order/orderFormValues"
+import {todayInShopTimeZone} from "@/server/order/domain/services/orderDate.service"
 import {OrderLines} from "@/components/order/order-lines"
 
 const text = MessageKeyMap.content
@@ -17,16 +18,20 @@ interface OrderCardProps {
     busy: boolean
     canChange: boolean
     canDelete: boolean
+    canReopen: boolean
     onEdit: () => void
     onCancel: () => void
     onDelete: () => void
+    onReopen: () => void
 }
 
 // B4 — การ์ดออเดอร์ในรายการ (มือถือ/จอใหญ่ใช้แบบเดียวกัน): ชื่อ · วันส่ง · ช่องทาง · ขนม · แพ็ก · รวมลูก · ยอดรวม
 // B4b — แยกบล็อก "สั่งตามสูตร" (ต่อสูตร: ชื่อ × จำนวน · ยอดลูก + แถวของสูตร) / "สั่งแบบแยกเดี่ยว" (+ ยอดลูก) ตอนแพ็กจะได้ไม่ปนกัน · ยังคงยอดรวมลูก/เงินของลูกค้าไว้เช็กเร็ว
+// B6b — เสร็จแล้ว = อ่านอย่างเดียว (ไม่มีแก้/ยกเลิก/ลบ) มีแค่ "ย้อนเป็นค้าง" (change_packing) · วันที่เสร็จ = วันตามเวลาไทยของ doneAt
 // ค้าง → แก้ / ยกเลิก (change_order) · ยกเลิกแล้ว → ลบถาวร (delete_order — กติกา 9b)
-export function OrderCard({order, busy, canChange, canDelete, onEdit, onCancel, onDelete}: OrderCardProps) {
+export function OrderCard({order, busy, canChange, canDelete, canReopen, onEdit, onCancel, onDelete, onReopen}: OrderCardProps) {
     const pending = order.status === "PENDING"
+    const done = order.status === "DONE"
     return (
         <Card data-testid="order-card" className="gap-3 py-4">
             <CardContent className="space-y-2 px-4">
@@ -37,8 +42,11 @@ export function OrderCard({order, busy, canChange, canDelete, onEdit, onCancel, 
                             {t(text.orderEntryDue, {date: formatShopDate(order.dueOn)})} · {t(text[`orderEntryChannel${order.channel}`])}
                         </p>
                     </div>
-                    {!pending && <Badge variant="secondary">{t(text.orderEntryCancelled)}</Badge>}
+                    {!pending && <Badge variant="secondary">{done ? t(text.orderEntryDoneBadge) : t(text.orderEntryCancelled)}</Badge>}
                 </div>
+                {done && order.doneAt && (
+                    <p data-testid="order-card-done-on" className="text-sm text-muted-foreground">{t(text.orderEntryDoneOn, {date: formatShopDate(todayInShopTimeZone(new Date(order.doneAt)))})}</p>
+                )}
                 <OrderLines order={order} testIdPrefix="order-card"/>
                 <p className="text-sm text-muted-foreground">
                     {order.packs.map((pack) => `${pack.packTypeName} × ${pack.quantity}`).join(" · ")}
@@ -59,7 +67,12 @@ export function OrderCard({order, busy, canChange, canDelete, onEdit, onCancel, 
                                 </Button>
                             </>
                         )}
-                        {!pending && canDelete && (
+                        {done && canReopen && (
+                            <Button size="sm" variant="outline" onClick={onReopen} disabled={busy}>
+                                <Undo2 className="mr-1 h-4 w-4"/>{t(text.orderEntryReopen)}
+                            </Button>
+                        )}
+                        {order.status === "CANCELLED" && canDelete && (
                             <Button size="sm" variant="destructive" onClick={onDelete} disabled={busy}>
                                 <Trash2 className="mr-1 h-4 w-4"/>{t(text.orderEntryDelete)}
                             </Button>

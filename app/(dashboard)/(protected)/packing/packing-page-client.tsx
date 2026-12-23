@@ -17,7 +17,7 @@ import {OrderConfirmDialog} from "@/components/order/order-confirm-dialog"
 
 const text = MessageKeyMap.content
 
-// B6 — แท็บ "แพ็ก": ออเดอร์ค้างทีละใบ เรียงวันส่งใกล้สุดก่อน · "เสร็จแล้ว" → dialog ยืนยัน (ชื่อลูกค้า · หายจาก 3 หน้า · ยกเลิกในแอปไม่ได้) → router.refresh()
+// B6 — แท็บ "แพ็ก": ออเดอร์ค้างทีละใบ เรียงวันส่งใกล้สุดก่อน · "เสร็จแล้ว" → dialog ยืนยัน (ชื่อลูกค้า · หายจาก 3 หน้า · ย้อนเป็นค้างได้ที่ /) → router.refresh()
 export function PackingPageClient({list, canChange}: { list: IResponsePackingList | null; canChange: boolean }) {
     useRequirePermission("view_packing")
     const router = useRouter()

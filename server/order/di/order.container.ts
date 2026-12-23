@@ -14,6 +14,8 @@ import {OrderDeleteOrchestrator} from "@/server/order/applications/order-delete/
 import {OrderDeleteUseCase} from "@/server/order/applications/order-delete/orderDelete.usecase";
 import {OrderDoneOrchestrator} from "@/server/order/applications/order-done/orderDone.orchestrator";
 import {OrderDoneUseCase} from "@/server/order/applications/order-done/orderDone.usecase";
+import {OrderReopenOrchestrator} from "@/server/order/applications/order-reopen/orderReopen.orchestrator";
+import {OrderReopenUseCase} from "@/server/order/applications/order-reopen/orderReopen.usecase";
 import {PackingListReadOrchestrator} from "@/server/order/applications/packing-list-read/packingListRead.orchestrator";
 import {PackingListReadUseCase} from "@/server/order/applications/packing-list-read/packingListRead.usecase";
 import {OrderProductionPrismaRepository} from "@/server/order/infrastructure/prisma/orderProduction.prisma.repository";
@@ -37,6 +39,8 @@ export const orderContainer = () => {
         // B6 — แท็บ "แพ็ก" + "เสร็จแล้ว" (อ่านออเดอร์ชุดเดียวกัน · ไม่ cache)
         packingListReadUseCase: new PackingListReadUseCase(new PackingListReadOrchestrator(repository), logger),
         orderDoneUseCase: new OrderDoneUseCase(new OrderDoneOrchestrator(repository), logger),
+        // B6b — ย้อนออเดอร์ที่เสร็จแล้วกลับเป็นค้าง
+        orderReopenUseCase: new OrderReopenUseCase(new OrderReopenOrchestrator(repository), logger),
         // B5 — แท็บ "ทำ" (อ่านออเดอร์ชุดเดียวกัน · ไม่ cache)
         productionSummaryReadUseCase: new ProductionSummaryReadUseCase(
             new ProductionSummaryReadOrchestrator(new OrderProductionPrismaRepository(prisma)), logger),

@@ -105,6 +105,10 @@ export class OrderEntity {
         return this.props.createdAt;
     }
 
+    get doneAt() {
+        return this.props.doneAt;
+    }
+
     get cancelledAt() {
         return this.props.cancelledAt;
     }
@@ -119,6 +123,10 @@ export class OrderEntity {
 
     get presets(): OrderPresetProps[] {
         return this.props.presets.map((preset) => ({...preset}));
+    }
+
+    get isDone() {
+        return this.props.status === 'DONE';
     }
 
     get isPending() {

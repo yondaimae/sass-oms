@@ -22,6 +22,20 @@ describe('OrderPageReadOrchestrator (B4)', () => {
         expect(page.options.presets.map((preset) => preset.id)).toEqual(['ps-mix']);
     });
 
+    it('B6b: ตัวกรอง "เสร็จแล้ว" อ่านรายการ DONE และส่งวันที่เสร็จ (doneAt) กลับไป', async () => {
+        const doneAt = new Date('2026-12-22T09:00:00.000Z');
+        vi.mocked(repo.list).mockResolvedValueOnce([order({status: 'DONE', doneAt})]);
+        const page = await new OrderPageReadOrchestrator(repo, makeCatalog()).execute({workSpaceId: 'ws-1', status: 'DONE'});
+        expect(repo.list).toHaveBeenCalledWith('ws-1', 'DONE');
+        expect(page.orders[0]).toMatchObject({status: 'DONE', doneAt: doneAt.toISOString()});
+    });
+
+    it('B6b: ออเดอร์ค้างไม่มี doneAt', async () => {
+        vi.mocked(repo.list).mockResolvedValueOnce([order()]);
+        const page = await new OrderPageReadOrchestrator(repo, makeCatalog()).execute({workSpaceId: 'ws-1', status: 'PENDING'});
+        expect(page.orders[0].doneAt).toBeNull();
+    });
+
     it('ตัวกรอง "ยกเลิกแล้ว" อ่านรายการยกเลิก', async () => {
         await new OrderPageReadOrchestrator(repo, makeCatalog()).execute({workSpaceId: 'ws-1', status: 'CANCELLED'});
         expect(repo.list).toHaveBeenCalledWith('ws-1', 'CANCELLED');
