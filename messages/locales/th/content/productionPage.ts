@@ -1,0 +1,20 @@
+// B5 — หน้า /production (แท็บ "ทำ") — คำของร้านที่ใช้ทุกวัน (architecture/shopWording.spec.ts)
+export const contentProductionPage = {
+    productionTitle: 'ทำ',
+    productionDescription: 'ยอดแป้ง/ไส้ที่ต้องทำ รวมจากออเดอร์ค้างทุกคน แยกตามวันส่ง — แก้ออเดอร์ที่หน้า "กรอกออเดอร์"',
+    productionDate: 'วันส่ง',
+    productionPrevDay: '‹ วันก่อน',
+    productionNextDay: 'วันถัดไป ›',
+    productionToday: 'วันนี้',
+    productionTodayBadge: 'วันนี้',
+    productionProductTotal: 'รวม {{balls}} ลูก',
+    productionNoAttribute: '—',
+    productionBalls: '{{balls}} ลูก',
+    productionDayTotal: 'รวมทั้งวัน {{balls}} ลูก · {{orders}} ออเดอร์',
+    productionEmptyToday: 'ไม่มีออเดอร์ส่งวันนี้',
+    productionEmptyDay: 'ไม่มีออเดอร์ส่งวันที่เลือก',
+    productionOverdueTitle: 'มีออเดอร์เลยกำหนด {{orders}} ใบ',
+    productionOverdueMessage: 'วันส่งผ่านไปแล้วแต่ยังค้างอยู่ — รวม {{balls}} ลูก',
+    productionLoadError: 'โหลดยอดไม่สำเร็จ',
+    productionRetry: 'ลองอีกครั้ง',
+}
