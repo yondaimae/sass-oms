@@ -36,7 +36,10 @@ const recordingClient = (opts: { updateCount?: number; deleteCount?: number; row
     });
     const client: Record<string, unknown> = {
         order: {
-            create: fn('order.create', (input) => dbRow((input as { data: { customerName: string } }).data.customerName)),
+            create: fn('order.create', (input) => {
+                const {customerName, note} = (input as { data: { customerName: string; note: string | null } }).data;
+                return dbRow(customerName, {note});
+            }),
             findFirst: fn('order.findFirst', () => opts.row ?? null),
             findMany: fn('order.findMany', () => []),
             updateMany: fn('order.updateMany', () => ({count: opts.updateCount ?? 1})),
@@ -67,6 +70,37 @@ describe('OrderPrismaRepository (B4)', () => {
             expect(written).not.toContain('คุณแอน');
             expect(written.startsWith('v2.')).toBe(true);
             expect(saved.customerName).toBe('คุณแอน 081-xxx');
+        });
+
+        it('B4c: หมายเหตุเก็บแบบเข้ารหัส (ไม่มี plaintext) อ่านกลับเป็นข้อความเดิม', async () => {
+            const {client, args} = recordingClient();
+            const saved = await new OrderPrismaRepository(client as never).create(order({note: 'ส่งซอย 5 โทร 081-234-5678'}));
+            const written = (args.get('order.create') as { data: { note: string } }).data.note;
+            expect(written).not.toContain('081-234-5678');
+            expect(written).not.toContain('ซอย');
+            expect(written.startsWith('v2.')).toBe(true);
+            expect(saved.note).toBe('ส่งซอย 5 โทร 081-234-5678');
+        });
+
+        it('B4c: หมายเหตุ null เก็บเป็น null และอ่านกลับเป็น null', async () => {
+            const {client, args} = recordingClient();
+            const saved = await new OrderPrismaRepository(client as never).create(order({note: null}));
+            expect((args.get('order.create') as { data: { note: string | null } }).data.note).toBeNull();
+            expect(saved.note).toBeNull();
+        });
+
+        it('B4c: แถวเก่าที่หมายเหตุเป็น plaintext ยังอ่านได้ (ยังไม่ backfill)', async () => {
+            const {client} = recordingClient({row: dbRow('x', {note: 'ฝากไว้หน้าบ้าน'})});
+            const found = await new OrderPrismaRepository(client as never).findById('o-1', 'ws-1');
+            expect(found?.note).toBe('ฝากไว้หน้าบ้าน');
+        });
+
+        it('B4c: แก้ออเดอร์ → หมายเหตุที่บันทึกใหม่ถูกเข้ารหัส', async () => {
+            const {client, args} = recordingClient({row: dbRow('x')});
+            await new OrderPrismaRepository(client as never).replacePending('o-1', 'ws-1', {...replaceData(), note: 'โทร 0812345678'});
+            const written = (args.get('order.updateMany') as { data: { note: string } }).data.note;
+            expect(written).not.toContain('0812345678');
+            expect(written.startsWith('v2.')).toBe(true);
         });
     });
 
