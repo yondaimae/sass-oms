@@ -10,6 +10,10 @@ const REDACTED_KEYS = new Set(["firstname", "lastname", "fullname", "phone"]);
 // B4 — customerName ของออเดอร์ (docs/feature/bakery/B4-order-entry.md Rule H)
 const ENCRYPTED_FIELD_KEYS = new Set(["accountname", "accountnumber", "promptpayid", "qrpayload", "address", "mobile", "customername"]);
 export const isEncryptedFieldKey = (key: string): boolean => ENCRYPTED_FIELD_KEYS.has(key.toLowerCase());
+// B4c — หมายเหตุของออเดอร์ (อาจมีเบอร์/ที่อยู่) — ไม่ใส่ใน ENCRYPTED_FIELD_KEYS เพราะ key `note` ซ้ำกับหมายเหตุสลิปซื้อแผนของ tenant
+// (audit ต้องเห็น) และชุดนั้นถูกใช้ต่อใน prisma.winston.ts + scripts/pii-backfill → ปิดเฉพาะ object ที่มี customerName คู่กัน (command/entity ของออเดอร์)
+const isOrderNote = (name: string, owner: Record<string, unknown>) =>
+    name === "note" && Object.keys(owner).some((key) => key.toLowerCase() === "customername");
 // รหัสผ่านทุกรูปแบบ (password, confirmPassword, newPassword, ...) — เทียบ "ลงท้ายด้วย" ไม่ใช่ "มีคำว่า"
 // เพราะ key อย่าง passwordResetAttempt เป็นตัวเลขนับ (auth-retention) ไม่ใช่ความลับ
 const isPasswordKey = (name: string) => name.endsWith("password");
@@ -46,7 +50,7 @@ function redact(value: unknown, seen: WeakMap<object, unknown>): unknown {
     for (const [key, field] of Object.entries(value as Record<string, unknown>)) {
         const name = key.toLowerCase();
         if (HASHED_KEYS.has(name) && typeof field === "string") copy[key] = hashEmailForLog(field);
-        else if ((REDACTED_KEYS.has(name) || isPasswordKey(name) || isEncryptedFieldKey(name)) && field !== null && field !== undefined) copy[key] = REDACTED;
+        else if ((REDACTED_KEYS.has(name) || isPasswordKey(name) || isEncryptedFieldKey(name) || isOrderNote(name, value as Record<string, unknown>)) && field !== null && field !== undefined) copy[key] = REDACTED;
         else if (isSecretKey(name) && typeof field === "string") copy[key] = REDACTED;
         else copy[key] = redact(field, seen);
     }

@@ -70,3 +70,15 @@ describe('redactForLog — order customer name', () => {
             .toEqual({customerName: REDACTED, input: {CustomerName: REDACTED, channel: 'LINE'}});
     });
 });
+
+// B4c — หมายเหตุของออเดอร์เข้ารหัสใน DB (อาจมีเบอร์/ที่อยู่) — ปิดเฉพาะ object ที่เป็นออเดอร์ ไม่ปิด note ของ domain อื่น
+describe('redactForLog — order note', () => {
+    it('B4c: redacts note next to customerName at any depth, keeps null', () => {
+        expect(redactForLog({input: {customerName: 'คุณแอน', note: 'โทร 0812345678'}, after: [{customerName: 'x', note: null}]}))
+            .toEqual({input: {customerName: REDACTED, note: REDACTED}, after: [{customerName: REDACTED, note: null}]});
+    });
+
+    it('B4c: keeps a note of another domain (plan purchase slip note stays visible in audit)', () => {
+        expect(redactForLog({purchaseId: 'p-1', note: 'โอนจากบัญชีบริษัท'})).toEqual({purchaseId: 'p-1', note: 'โอนจากบัญชีบริษัท'});
+    });
+});

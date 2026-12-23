@@ -13,11 +13,13 @@ import {dbDateToIsoDate, isoDateToDbDate} from "@/server/order/domain/services/o
 
 // B4 — docs/feature/bakery/B4-order-entry.md
 // - ทุก query scope workSpaceId · สถานะอยู่ใน where ของคำสั่งเขียนเสมอ (แก้/ยกเลิก = PENDING · ลบ = CANCELLED) กันแข่งกันเปลี่ยนสถานะ
-// - customerName เข้ารหัสด้วย writePII ตอนเขียน / readPII ตอนอ่าน (entity ถือ plaintext · ค้นหาด้วยชื่อไม่ได้)
+// - customerName และ note เข้ารหัสด้วย writePII ตอนเขียน / readPII ตอนอ่าน (entity ถือ plaintext · ค้นหาด้วยชื่อ/หมายเหตุไม่ได้)
 // - วันที่ = คอลัมน์ DATE (Date เที่ยงคืน UTC) ↔ "YYYY-MM-DD" · เงิน Decimal → number ที่นี่
 // - แก้ออเดอร์ = interactive transaction: updateMany ไม่เจอ (ไม่ค้าง/ร้านอื่น) หยุดก่อนแตะแถวขนม/แพ็ก
 //   repository เปิดธุรกรรมเองเสมอ · ได้ ITransactionClient (int test ที่ rollback ทุกข้อ / Unit of Work ของผู้เรียก) = Prisma ทำเป็น SAVEPOINT ให้
 const PII_REF = {table: 'Order', field: 'customerName'};
+// B4c — note อาจมีเบอร์/ที่อยู่ลูกค้า → เข้ารหัสเหมือนชื่อ (แถวเก่าที่เป็น plaintext ยังอ่านได้ · บันทึกออเดอร์ซ้ำ = เข้ารหัส)
+const NOTE_PII_REF = {table: 'Order', field: 'note'};
 const INCLUDE = {
     items: {orderBy: [{sortOrder: 'asc'}, {id: 'asc'}]},
     packs: {orderBy: [{sortOrder: 'asc'}, {id: 'asc'}]},
@@ -118,7 +120,7 @@ export class OrderPrismaRepository implements IOrderRepository {
             dueOn: isoDateToDbDate(data.dueOn),
             itemsAmount: data.itemsAmount,
             shippingAmount: data.shippingAmount,
-            note: data.note,
+            note: writePII(data.note),
         };
     }
 
@@ -161,7 +163,7 @@ export class OrderPrismaRepository implements IOrderRepository {
             itemsAmount: row.itemsAmount.toNumber(),
             shippingAmount: row.shippingAmount.toNumber(),
             status: row.status as OrderStatusValue,
-            note: row.note,
+            note: readPII(row.note, NOTE_PII_REF),
             createdAt: row.createdAt,
             updatedAt: row.updatedAt,
             doneAt: row.doneAt,
