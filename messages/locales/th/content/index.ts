@@ -11,6 +11,7 @@ import {contentProductPage} from "./productPage";
 import {contentPackTypePage} from "./packTypePage";
 import {contentPresetPage} from "./presetPage";
 import {contentOrderEntryPage} from "./orderEntryPage";
+import {contentProductionPage} from "./productionPage";
 
 export const content = {
     common: contentCommon,
@@ -25,5 +26,6 @@ export const content = {
     productPage: contentProductPage,
     packTypePage: contentPackTypePage,
     presetPage: contentPresetPage,
-    orderEntryPage: contentOrderEntryPage
+    orderEntryPage: contentOrderEntryPage,
+    productionPage: contentProductionPage
 }

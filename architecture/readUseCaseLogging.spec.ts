@@ -50,6 +50,8 @@ const READS: [string, () => Promise<Record<string, unknown>>, string][] = [
     // B4 — ตัวเลือกของหน้ากรอกออเดอร์ (catalog Public Service) + หน้ากรอกออเดอร์ (docs/feature/bakery/B4-order-entry.md)
     ['CatalogOrderOptionsReadUseCase', () => import('@/server/catalog/applications/catalog-order-options-read/catalogOrderOptionsRead.usecase'), ''],
     ['OrderPageReadUseCase', () => import('@/server/order/applications/order-page-read/orderPageRead.usecase'), ''],
+    // B5 — แท็บ "ทำ" (docs/feature/bakery/B5-production-tab.md)
+    ['ProductionSummaryReadUseCase', () => import('@/server/order/applications/production-summary-read/productionSummaryRead.usecase'), ''],
 ];
 
 // D1 — read ที่สร้าง signed URL ให้เปิดไฟล์ (สลิป/รูป) ต้องมีร่องรอยใน AuditLog ว่าใครเปิดอะไรเมื่อไร

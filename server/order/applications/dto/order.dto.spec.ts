@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {MessageKeyMap} from '@/messages';
-import {ORDER_CHANNELS, OrderCreateSchema, OrderUpdateSchema} from './order.dto';
+import {ORDER_CHANNELS, OrderCreateSchema, OrderUpdateSchema, ProductionSummarySchema} from './order.dto';
 
 const input = (overrides: Record<string, unknown> = {}) => ({
     workSpaceId: 'ws-1',
@@ -111,5 +111,17 @@ describe('order DTO (B4)', () => {
         expect(OrderCreateSchema.safeParse(input({itemsAmount: '99999999.99'})).success).toBe(true);
         expect(OrderCreateSchema.safeParse(input({itemsAmount: '99999999.97'})).success).toBe(true);
         expect(OrderCreateSchema.safeParse(input({itemsAmount: '10.555'})).success).toBe(false);
+    });
+});
+
+// B5 กติกา 9 — วันที่ใน URL ผิดอะไรก็ตาม (รวมยาวเกิน) ต้องไม่ error: ส่ง undefined ให้ orchestrator ใช้วันนี้ (review M1)
+describe('ProductionSummarySchema — B5', () => {
+    it('วันที่ปกติผ่านตามเดิม', () => {
+        expect(ProductionSummarySchema.parse({workSpaceId: 'ws-1', date: ' 2026-12-24 '}).date).toBe('2026-12-24');
+    });
+
+    it('ยาวเกิน / ไม่ส่ง → undefined (ไม่ error)', () => {
+        expect(ProductionSummarySchema.parse({workSpaceId: 'ws-1', date: 'a'.repeat(21)}).date).toBeUndefined();
+        expect(ProductionSummarySchema.parse({workSpaceId: 'ws-1'}).date).toBeUndefined();
     });
 });

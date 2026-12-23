@@ -12,6 +12,11 @@ import {OrderCancelOrchestrator} from "@/server/order/applications/order-cancel/
 import {OrderCancelUseCase} from "@/server/order/applications/order-cancel/orderCancel.usecase";
 import {OrderDeleteOrchestrator} from "@/server/order/applications/order-delete/orderDelete.orchestrator";
 import {OrderDeleteUseCase} from "@/server/order/applications/order-delete/orderDelete.usecase";
+import {OrderProductionPrismaRepository} from "@/server/order/infrastructure/prisma/orderProduction.prisma.repository";
+import {
+    ProductionSummaryReadOrchestrator
+} from "@/server/order/applications/production-summary-read/productionSummaryRead.orchestrator";
+import {ProductionSummaryReadUseCase} from "@/server/order/applications/production-summary-read/productionSummaryRead.usecase";
 
 // B4 — ออเดอร์ · ข้อมูล catalog ผ่าน PresetPublicService ของ catalog เท่านั้น (implements ICatalogOrderOptionsRepository) · ไม่มี cache
 export const orderContainer = () => {
@@ -25,5 +30,8 @@ export const orderContainer = () => {
         orderUpdateUseCase: new OrderUpdateUseCase(new OrderUpdateOrchestrator(repository, catalog), logger),
         orderCancelUseCase: new OrderCancelUseCase(new OrderCancelOrchestrator(repository), logger),
         orderDeleteUseCase: new OrderDeleteUseCase(new OrderDeleteOrchestrator(repository), logger),
+        // B5 — แท็บ "ทำ" (อ่านออเดอร์ชุดเดียวกัน · ไม่ cache)
+        productionSummaryReadUseCase: new ProductionSummaryReadUseCase(
+            new ProductionSummaryReadOrchestrator(new OrderProductionPrismaRepository(prisma)), logger),
     };
 };

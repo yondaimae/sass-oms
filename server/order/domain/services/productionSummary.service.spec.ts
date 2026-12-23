@@ -1,0 +1,64 @@
+import {describe, it, expect} from 'vitest';
+import {ProductionItemRow, summarizeProduction} from './productionSummary.service';
+
+// B5 — สรุปยอดที่ต้องทำของวันนั้น (docs/feature/bakery/B5-production-tab.md กติกา 3, 4, 7)
+const row = (props: Partial<ProductionItemRow>): ProductionItemRow => ({
+    productId: 'p-kati', productAttributeId: 'a-dark', productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก',
+    ballCount: 10, latestAt: new Date('2026-12-20T01:00:00Z'), ...props,
+});
+
+describe('summarizeProduction() — B5', () => {
+    it('Rule A: รวมคู่ (แป้ง, ไส้) เดียวกันจากหลายออเดอร์เป็นแถวเดียว', () => {
+        // repository groupBy ด้วยชื่อด้วย — คู่ id เดียวกันอาจมาหลายแถว
+        const summary = summarizeProduction([row({ballCount: 30}), row({ballCount: 15})]);
+        expect(summary.groups).toHaveLength(1);
+        expect(summary.groups[0].items).toEqual([{productAttributeId: 'a-dark', attributeName: 'ดาร์กช็อก', ballCount: 45}]);
+    });
+
+    it('Rule A: แป้งไม่มีไส้เป็นแถวของตัวเอง ไม่ปนกับไส้', () => {
+        const summary = summarizeProduction([row({ballCount: 10}), row({productAttributeId: null, attributeName: null, ballCount: 4})]);
+        expect(summary.groups[0].items).toEqual([
+            {productAttributeId: null, attributeName: null, ballCount: 4},
+            {productAttributeId: 'a-dark', attributeName: 'ดาร์กช็อก', ballCount: 10},
+        ]);
+    });
+
+    it('Rule B: id เดียวกันมีหลายชื่อ → ใช้ชื่อจากออเดอร์ล่าสุด', () => {
+        const summary = summarizeProduction([
+            row({productName: 'แป้งกะทิเก่า', attributeName: 'ดาร์ก', ballCount: 5, latestAt: new Date('2026-12-01T00:00:00Z')}),
+            row({productName: 'แป้งกะทิ', attributeName: 'ดาร์กช็อก', ballCount: 7, latestAt: new Date('2026-12-19T00:00:00Z')}),
+        ]);
+        expect(summary.groups).toEqual([{
+            productId: 'p-kati', productName: 'แป้งกะทิ', totalBalls: 12,
+            items: [{productAttributeId: 'a-dark', attributeName: 'ดาร์กช็อก', ballCount: 12}],
+        }]);
+    });
+
+    it('Rule C: ยอดต่อแป้ง = ผลรวมไส้ของแป้งนั้น · ยอดทั้งวัน = ผลรวมทุกแถว', () => {
+        const summary = summarizeProduction([
+            row({ballCount: 45}),
+            row({productAttributeId: 'a-taro', attributeName: 'เผือก', ballCount: 20}),
+            row({productId: 'p-plain', productAttributeId: null, productName: 'แป้งธรรมดา', attributeName: null, ballCount: 10}),
+        ]);
+        expect(summary.groups.map(({productName, totalBalls}) => ({productName, totalBalls}))).toEqual([
+            {productName: 'แป้งกะทิ', totalBalls: 65},
+            {productName: 'แป้งธรรมดา', totalBalls: 10},
+        ]);
+        expect(summary.totalBalls).toBe(75);
+    });
+
+    it('Rule D: เรียงแป้งตามชื่อ · ในแป้งเดียวกัน แป้งไม่มีไส้ก่อน แล้วไส้ตามชื่อ', () => {
+        const summary = summarizeProduction([
+            row({productId: 'p-z', productName: 'แป้งใบเตย', productAttributeId: null, attributeName: null}),
+            row({productAttributeId: 'a-taro', attributeName: 'เผือก'}),
+            row({productAttributeId: 'a-corn', attributeName: 'ข้าวโพด'}),
+            row({productAttributeId: null, attributeName: null}),
+        ]);
+        expect(summary.groups.map((group) => group.productName)).toEqual(['แป้งกะทิ', 'แป้งใบเตย']);
+        expect(summary.groups[0].items.map((item) => item.attributeName)).toEqual([null, 'ข้าวโพด', 'เผือก']);
+    });
+
+    it('ไม่มีแถว → ว่าง ยอด 0', () => {
+        expect(summarizeProduction([])).toEqual({groups: [], totalBalls: 0});
+    });
+});

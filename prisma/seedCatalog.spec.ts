@@ -24,6 +24,7 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
     it('Rule A: seed ใหม่สร้างเมนูแค่ กรอกออเดอร์ (B4) · ตั้งค่าร้าน › ข้อมูลร้าน · สินค้าและตัวเลือก · แพ็ก · สูตร และ เจ้าหน้าที่', () => {
         expect(MENUS.map(({title, url, featureKey}) => ({title, url, featureKey}))).toEqual([
             {title: 'กรอกออเดอร์', url: '/', featureKey: 'order_management'},
+            {title: 'ทำ', url: '/production', featureKey: 'production_management'},
             {title: 'เจ้าหน้าที่', url: '/users', featureKey: 'user_management'},
         ]);
         expect({title: SETTING_MENU.title, url: SETTING_MENU.url, featureKey: SETTING_MENU.featureKey})
@@ -55,15 +56,17 @@ describe('seed catalog — เมนูของร้าน (Rule A)', () => {
 });
 
 describe('seed catalog — สิทธิ์ 2 ระดับ OWNER / OPERATOR (Rule B)', () => {
-    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (setting, user, product, pack_type, preset) หลัง seed', () => {
+    it('Rule B: OWNER มี view/add/change/delete ของทุกเมนูร้าน (หน้าอ่านอย่างเดียว เช่น "ทำ" มีแค่ view) หลัง seed', () => {
         const owner = permissionsOf(EnumRole.OWNER);
+        // B5 — แท็บ "ทำ" อ่านอย่างเดียว: ไม่สร้าง add/change/delete ที่ไม่มี action ใช้ (docs/feature/bakery/B5-production-tab.md)
+        const readOnly = ['production_management'];
         for (const featureKey of SHOP_FEATURE_KEYS) {
             const keys = PERMISSIONS.filter((permission) => permission.featureKey === featureKey).map((permission) => permission.key);
             const x = featureKey.replace(/_management$/, '');
-            expect(keys.sort(), featureKey).toEqual([`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
+            expect(keys.sort(), featureKey).toEqual(readOnly.includes(featureKey) ? [`view_${x}`] : [`add_${x}`, `change_${x}`, `delete_${x}`, `view_${x}`]);
             expect(owner, featureKey).toEqual(expect.arrayContaining(keys));
         }
-        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['order_management', 'pack_type_management', 'preset_management', 'product_management', 'setting_management', 'user_management']);
+        expect(SHOP_FEATURE_KEYS.slice().sort()).toEqual(['order_management', 'pack_type_management', 'preset_management', 'product_management', 'production_management', 'setting_management', 'user_management']);
     });
 
     it('Rule B: OWNER ยังได้สิทธิ์ของ platform ตามเดิม (ซื้อแผน · พื้นที่ทำงาน · โปรไฟล์)', () => {
@@ -183,5 +186,23 @@ describe('seed catalog — กรอกออเดอร์ (Rule G)', () => {
         const topLevel = [...MENUS, SETTING_MENU].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
         expect(topLevel[0]).toMatchObject({title: 'กรอกออเดอร์', url: '/', featureKey: 'order_management'});
         expect(topLevel[0].parentId ?? null).toBeNull();
+    });
+});
+
+// B5 — แท็บ "ทำ" (docs/feature/bakery/B5-production-tab.md Rule G)
+describe('seed catalog — ทำ (B5 Rule G)', () => {
+    it('Rule G: production_management ทุกแผน · มีแค่ view_production · OWNER ได้ · OPERATOR ไม่ได้', () => {
+        const plans = planRows().map((plan) => plan.id).sort();
+        expect(planFeatureRows().filter((row) => row.featureKey === 'production_management').map((row) => row.planId).sort()).toEqual(plans);
+        expect(PERMISSIONS.filter((permission) => permission.featureKey === 'production_management').map((permission) => permission.key)).toEqual(['view_production']);
+        expect(permissionsOf(EnumRole.OWNER)).toContain('view_production');
+        expect(permissionsOf(EnumRole.OPERATOR)).not.toContain('view_production');
+    });
+
+    it('Rule G: เมนู "ทำ" ระดับบนสุด อยู่ถัดจาก "กรอกออเดอร์" (ก่อน ตั้งค่าร้าน)', () => {
+        const topLevel = [...MENUS, SETTING_MENU].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+        expect(topLevel.slice(0, 3).map((menu) => menu.url)).toEqual(['/', '/production', '/settings']);
+        expect(topLevel[1]).toMatchObject({title: 'ทำ', icon: 'chef-hat', featureKey: 'production_management'});
+        expect(topLevel[1].parentId ?? null).toBeNull();
     });
 });

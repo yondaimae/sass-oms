@@ -140,6 +140,14 @@ export const OrderPageSchema = z.object({
 });
 export type OrderPageCommand = z.infer<typeof OrderPageSchema>;
 
+// B5 — แท็บ "ทำ": วันที่ส่งมาเป็นข้อความ (จาก ?date=) · ผิดรูปแบบ/ไม่มีจริง orchestrator ใช้วันนี้แทน (ไม่ error)
+export const ProductionSummarySchema = z.object({
+    workSpaceId: WorkSpaceIdSchema,
+    // ยาวเกิน = ไม่ใช่วันที่แน่นอน → undefined (ไม่ error — review M1) · รูปแบบ/วันที่ไม่มีจริงตรวจที่ orchestrator
+    date: z.string().optional().transform((value) => (value !== undefined && value.length <= 20 ? value.trim() : undefined)),
+});
+export type ProductionSummaryCommand = z.infer<typeof ProductionSummarySchema>;
+
 // input ที่ client ส่งเข้า action (ไม่มี workSpaceId — action เติมจาก session)
 export type OrderClientInput<T extends z.ZodType> = Omit<z.input<T>, 'workSpaceId'>;
 

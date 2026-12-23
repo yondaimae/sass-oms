@@ -10,6 +10,8 @@ const EXPECTED: Record<string, string> = {
     'orderUpdate.action.ts': 'change_order',
     'orderCancel.action.ts': 'change_order',
     'orderDelete.action.ts': 'delete_order',
+    // B5 — แท็บ "ทำ" (อ่านอย่างเดียว)
+    'productionSummary.action.ts': 'view_production',
 };
 
 describe('order action permissions', () => {
