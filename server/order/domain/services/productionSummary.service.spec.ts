@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest';
-import {alignGroupsToDoughs, buildProductionDoughs, ProductionItemRow, summarizeProduction} from './productionSummary.service';
+import {alignGroupsToDoughs, buildProductionDoughs, mergeFillingsByName, ProductionItemRow, summarizeProduction} from './productionSummary.service';
 
 // B5 — สรุปยอดที่ต้องทำของวันนั้น (docs/feature/bakery/B5-production-tab.md กติกา 3, 4, 7)
 const row = (props: Partial<ProductionItemRow>): ProductionItemRow => ({
@@ -114,5 +114,55 @@ describe('buildProductionDoughs() / alignGroupsToDoughs() — B7 รอบ 5', (
         const doughs = buildProductionDoughs(catalog, rows);
         expect(sumOver(doughs, alignGroupsToDoughs(summary.groups, doughs))).toBe(summary.totalBalls);
         expect(summary.totalBalls).toBe(47);
+    });
+});
+
+// B8 R4 — รวมต่อไส้ข้ามแป้งด้วยชื่อ (ไส้เป็นของแป้งแต่ละตัว: ชื่อเดียวกันคนละ id) — docs/feature/bakery/B8-production-range.md
+describe('mergeFillingsByName() — B8', () => {
+    it('R4: แป้งกะทิ ดาร์กช็อค 100 + แป้งชาไทย ดาร์กช็อค 218 → ดาร์กช็อค 318 นับครั้งเดียว', () => {
+        const summary = summarizeProduction([
+            row({productId: 'p-kati', productAttributeId: 'a-kati-dark', attributeName: 'ดาร์กช็อค', ballCount: 100}),
+            row({productId: 'p-thai', productName: 'แป้งชาไทย', productAttributeId: 'a-thai-dark', attributeName: 'ดาร์กช็อค', ballCount: 218}),
+        ]);
+        expect(mergeFillingsByName(summary.groups)).toEqual([{name: 'ดาร์กช็อค', ballCount: 318}]);
+    });
+
+    it('R4: รวมด้วยชื่อที่ trim แล้ว (ช่องว่างหน้า/หลังไม่แยกไส้)', () => {
+        const summary = summarizeProduction([
+            row({productId: 'p-kati', productAttributeId: 'a1', attributeName: ' ครีมชีส', ballCount: 5}),
+            row({productId: 'p-thai', productName: 'แป้งชาไทย', productAttributeId: 'a2', attributeName: 'ครีมชีส  ', ballCount: 7}),
+        ]);
+        expect(mergeFillingsByName(summary.groups)).toEqual([{name: 'ครีมชีส', ballCount: 12}]);
+    });
+
+    it('R4: ใช้ชื่อล่าสุดต่อ id จาก summarizeProduction (เปลี่ยนชื่อไส้แล้วรวมกับชื่อใหม่)', () => {
+        const summary = summarizeProduction([
+            row({productId: 'p-kati', productAttributeId: 'a1', attributeName: 'ดาร์กช็อก', ballCount: 3, latestAt: new Date('2026-12-01T00:00:00Z')}),
+            row({productId: 'p-kati', productAttributeId: 'a1', attributeName: 'ดาร์กช็อค', ballCount: 4, latestAt: new Date('2026-12-05T00:00:00Z')}),
+            row({productId: 'p-thai', productName: 'แป้งชาไทย', productAttributeId: 'a2', attributeName: 'ดาร์กช็อค', ballCount: 10}),
+        ]);
+        expect(mergeFillingsByName(summary.groups)).toEqual([{name: 'ดาร์กช็อค', ballCount: 17}]);
+    });
+
+    it('R4: แป้งไม่มีไส้ไม่อยู่ในรายการไส้ แต่ยังอยู่ในยอดแป้ง/ยอดรวม', () => {
+        const summary = summarizeProduction([
+            row({productId: 'p-plain', productName: 'แป้งธรรมดา', productAttributeId: null, attributeName: null, ballCount: 9}),
+            row({productId: 'p-kati', productAttributeId: 'a1', attributeName: 'ใบเตย', ballCount: 2}),
+        ]);
+        expect(mergeFillingsByName(summary.groups)).toEqual([{name: 'ใบเตย', ballCount: 2}]);
+        expect(summary.totalBalls).toBe(11);
+    });
+
+    it('R4: เรียงตามชื่อไทย', () => {
+        const summary = summarizeProduction([
+            row({productAttributeId: 'a1', attributeName: 'ใบเตย', ballCount: 1}),
+            row({productAttributeId: 'a2', attributeName: 'กาแฟ', ballCount: 1}),
+            row({productAttributeId: 'a3', attributeName: 'ดาร์กช็อค', ballCount: 1}),
+        ]);
+        expect(mergeFillingsByName(summary.groups).map((filling) => filling.name)).toEqual(['กาแฟ', 'ดาร์กช็อค', 'ใบเตย']);
+    });
+
+    it('ไม่มีกลุ่ม → รายการว่าง', () => {
+        expect(mergeFillingsByName([])).toEqual([]);
     });
 });

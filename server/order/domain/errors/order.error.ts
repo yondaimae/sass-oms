@@ -79,3 +79,12 @@ export class OrderNotReopenableError extends DomainError {
         super('error.order.orderNotReopenable', 400);
     }
 }
+
+// B8 R2 — ช่วงวันส่งของ "คำนวณยอดที่ต้องทำ" ผิด (วันที่ไม่มีจริง/นอก 2000–2099/สิ้นสุดก่อนเริ่มต้น) — ไม่ fallback วันนี้
+export class ProductionRangeInvalidError extends DomainError {
+    readonly code = 'error.order.productionRangeInvalid';
+
+    constructor() {
+        super('error.order.productionRangeInvalid', 400);
+    }
+}

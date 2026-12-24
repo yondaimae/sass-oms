@@ -61,4 +61,6 @@ export const validate = {
     orderPresetQuantityMin: 'อย่างน้อย 1 แพ็ก',
     orderPresetNeedsItems: 'สูตรนี้ไม่มีขนมเหลืออยู่ กรุณาเพิ่มขนมของสูตร หรือเอาสูตรออก',
     orderPackQuantityMax: 'ไม่เกิน 1,000 แพ็กต่อชนิด',
+    // B8 — ช่วงวันส่งของการคำนวณยอด
+    productionRangeEndBeforeStart: 'วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น',
 };

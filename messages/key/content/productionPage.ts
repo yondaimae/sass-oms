@@ -33,6 +33,17 @@ export const contentProductionPageKey = {
     productionOverdueMessage: 'content.productionPage.productionOverdueMessage',
     productionLoadError: 'content.productionPage.productionLoadError',
     productionRetry: 'content.productionPage.productionRetry',
+    // B8 — คำนวณยอดตามช่วงวันส่ง
+    productionRangeTitle: 'content.productionPage.productionRangeTitle',
+    productionRangeFrom: 'content.productionPage.productionRangeFrom',
+    productionRangeTo: 'content.productionPage.productionRangeTo',
+    productionRangeSubmit: 'content.productionPage.productionRangeSubmit',
+    productionRangeLoading: 'content.productionPage.productionRangeLoading',
+    productionRangeTotalLabel: 'content.productionPage.productionRangeTotalLabel',
+    productionRangeCounts: 'content.productionPage.productionRangeCounts',
+    productionRangeFillings: 'content.productionPage.productionRangeFillings',
+    productionRangeEmpty: 'content.productionPage.productionRangeEmpty',
+    productionRangeError: 'content.productionPage.productionRangeError',
 } as const
 
 export type ContentProductionPageKey = typeof contentProductionPageKey[keyof typeof contentProductionPageKey];

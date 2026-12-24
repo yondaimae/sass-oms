@@ -98,3 +98,25 @@ export function alignGroupsToDoughs(groups: ProductionGroup[], doughs: Productio
         .map((group) => ({...group, productName: names.get(group.productId) ?? group.productName}))
         .sort((a, b) => (order.get(a.productId) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.productId) ?? Number.MAX_SAFE_INTEGER));
 }
+
+// B8 R4 — "รวมต่อไส้" ข้ามแป้ง — docs/feature/bakery/B8-production-range.md
+// ไส้ (ProductAttribute) เป็นของแป้งแต่ละตัว: ชื่อเดียวกันคนละแป้ง = คนละ id → รวมด้วยชื่อที่ trim แล้ว
+// รับกลุ่มจาก summarizeProduction (เลือกชื่อล่าสุดต่อ id แล้ว) · ไม่มีไส้ = ไม่อยู่ในรายการ (ยังอยู่ในยอดแป้ง/ยอดรวม) · เรียงชื่อไทย
+export interface ProductionFillingTotal {
+    name: string;
+    ballCount: number;
+}
+
+export function mergeFillingsByName(groups: ProductionGroup[]): ProductionFillingTotal[] {
+    const totals = new Map<string, number>();
+    for (const group of groups) {
+        for (const item of group.items) {
+            const name = item.productAttributeId === null ? '' : (item.attributeName ?? '').trim();
+            if (!name) continue;
+            totals.set(name, (totals.get(name) ?? 0) + item.ballCount);
+        }
+    }
+    return [...totals.entries()]
+        .map(([name, ballCount]) => ({name, ballCount}))
+        .sort((a, b) => compareThai(a.name, b.name));
+}

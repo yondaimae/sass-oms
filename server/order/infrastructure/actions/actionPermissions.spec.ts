@@ -17,6 +17,8 @@ const EXPECTED: Record<string, string> = {
     'orderDone.action.ts': 'change_packing',
     // B6b — ย้อน "เสร็จแล้ว" → ค้าง
     'orderReopen.action.ts': 'change_packing',
+    // B8 — คำนวณยอดตามช่วงวันส่ง (อ่านอย่างเดียว)
+    'productionRange.action.ts': 'view_production',
 };
 
 describe('order action permissions', () => {

@@ -146,6 +146,24 @@ describe.skipIf(!process.env.DATABASE_URL)('OrderProductionPrismaRepository (DB)
             });
         });
 
+        // B8 — "คำนวณยอดที่ต้องทำ" ใช้ช่วงที่เจ้าของเลือก: ยาวกว่า 7 วันและข้ามเดือน (docs/feature/bakery/B8-production-range.md R1)
+        it('B8: ช่วง 15 วันข้ามเดือน · วันแรก/วันสุดท้ายรวม · วันนอกขอบไม่รวม · ไม่นับ DONE', async () => {
+            await inRolledBackTransaction(async (tx) => {
+                const workSpaceId = `ws-int-${randomUUID()}`;
+                const orders = new OrderPrismaRepository(tx);
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-03-24', items: [dark(1000)]}));
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-03-25', items: [dark(3)]}));
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-03-31', items: [plain(4)]}));
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-04-01', items: [dark(5)]}));
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-04-03', items: [dark(300)], status: 'DONE'}));
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-04-08', items: [dark(6)]}));
+                await orders.create(newOrder(workSpaceId, {dueOn: '2099-04-09', items: [dark(2000)]}));
+                const window = await new OrderProductionPrismaRepository(tx).readPendingWindow(workSpaceId, '2099-03-25', '2099-04-08');
+                expect(window.orders.map((o) => o.dueOn).sort()).toEqual(['2099-03-25', '2099-03-31', '2099-04-01', '2099-04-08']);
+                expect(byDay(window.items)).toEqual({'2099-03-25': 3, '2099-03-31': 4, '2099-04-01': 5, '2099-04-08': 6});
+            });
+        });
+
         it('ไม่นับ DONE · CANCELLED · ร้านอื่น', async () => {
             await inRolledBackTransaction(async (tx) => {
                 const workSpaceId = `ws-int-${randomUUID()}`;

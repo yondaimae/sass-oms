@@ -9,6 +9,8 @@ export const orderKeyError = {
     orderAttributeRequired: 'error.order.orderAttributeRequired',
     orderPackTypeUnavailable: 'error.order.orderPackTypeUnavailable',
     orderPresetUnavailable: 'error.order.orderPresetUnavailable',
+    // B8 — ช่วงวันส่งของการคำนวณยอดผิด
+    productionRangeInvalid: 'error.order.productionRangeInvalid',
 } as const
 
 export type OrderKeyError = (typeof orderKeyError)[keyof typeof orderKeyError];

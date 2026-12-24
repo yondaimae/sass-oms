@@ -73,6 +73,9 @@ const SHOP_DAILY_FILES = [
     'app/(dashboard)/(protected)/production/production-page-client.tsx',
     'components/production/production-summary.tsx',
     'messages/locales/th/content/productionPage.ts',
+    // B8 — คำนวณยอดตามช่วงวันส่ง
+    'components/production/production-range-calculator.tsx',
+    'components/production/production-breakdown.tsx',
     // B6 — แท็บ "แพ็ก"
     'app/(dashboard)/(protected)/packing/page.tsx',
     'app/(dashboard)/(protected)/packing/packing-page-client.tsx',

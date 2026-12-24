@@ -11,6 +11,7 @@ import {useRequirePermission} from "@/hooks/useRequirePermission"
 import {IResponseProductionSummary} from "@/server/order/applications/production-summary-read/productionSummaryRead.orchestrator"
 import {ProductionSummaryList} from "@/components/production/production-summary"
 import {ProductionWeekTable} from "@/components/production/production-week-table"
+import {ProductionRangeCalculator} from "@/components/production/production-range-calculator"
 import {rangeLabel} from "@/components/production/production-date"
 import {addDaysToIso} from "@/server/order/domain/services/orderDate.service"
 
@@ -42,6 +43,9 @@ export function ProductionPageClient({summary}: { summary: IResponseProductionSu
                 <h1 className="text-2xl font-bold text-foreground md:text-3xl">{t(text.productionTitle)}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{t(text.productionDescription)}</p>
             </div>
+
+            {/* B8 — คำนวณยอดตามช่วงวันส่ง (ผลอยู่ใน state ของ component — เลื่อนสัปดาห์แล้วยังอยู่) */}
+            <ProductionRangeCalculator today={today}/>
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Button asChild variant="outline" size="icon">
