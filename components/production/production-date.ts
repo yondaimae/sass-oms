@@ -22,6 +22,13 @@ export const shortWeekday = (iso: string) => SHORT_WEEKDAYS[parts(iso).weekday]
 
 export const dayOfMonth = (iso: string) => parts(iso).day
 
+// B8 — ป้ายช่วงของผลคำนวณ: วันเดียว "24 ธ.ค. 2569" (ไม่ใช่ "24–24 ธ.ค.") · หลายวัน = rangeLabel
+export const periodLabel = (fromIso: string, toIso: string) => {
+    if (fromIso !== toIso) return rangeLabel(fromIso, toIso)
+    const {year, month, day} = parts(fromIso)
+    return `${day} ${SHORT_MONTHS[month - 1]} ${buddhistYear(year)}`
+}
+
 // ช่วงวันที่: "23–29 ธ.ค. 2569" · ข้ามเดือน/ข้ามปี "28 ธ.ค. – 3 ม.ค. 2570" (ปีท้ายสุดปีเดียว)
 export const rangeLabel = (fromIso: string, toIso: string) => {
     const from = parts(fromIso)

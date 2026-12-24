@@ -23,12 +23,15 @@ import {
     ProductionSummaryReadOrchestrator
 } from "@/server/order/applications/production-summary-read/productionSummaryRead.orchestrator";
 import {ProductionSummaryReadUseCase} from "@/server/order/applications/production-summary-read/productionSummaryRead.usecase";
+import {ProductionRangeReadOrchestrator} from "@/server/order/applications/production-range-read/productionRangeRead.orchestrator";
+import {ProductionRangeReadUseCase} from "@/server/order/applications/production-range-read/productionRangeRead.usecase";
 
 // B4 — ออเดอร์ · ข้อมูล catalog ผ่าน PresetPublicService ของ catalog เท่านั้น (implements ICatalogOrderOptionsRepository) · ไม่มี cache
 export const orderContainer = () => {
     const logger = new WinstonLogger();
     const repository = new OrderPrismaRepository(prisma);
     const catalog = presetPublicService();
+    const production = new OrderProductionPrismaRepository(prisma);
 
     return {
         orderPageReadUseCase: new OrderPageReadUseCase(new OrderPageReadOrchestrator(repository, catalog), logger),
@@ -43,6 +46,8 @@ export const orderContainer = () => {
         orderReopenUseCase: new OrderReopenUseCase(new OrderReopenOrchestrator(repository), logger),
         // B5 — แท็บ "ทำ" (อ่านออเดอร์ชุดเดียวกัน · ไม่ cache) · B7 รอบ 5 คอลัมน์แป้งจาก catalog
         productionSummaryReadUseCase: new ProductionSummaryReadUseCase(
-            new ProductionSummaryReadOrchestrator(new OrderProductionPrismaRepository(prisma), catalog), logger),
+            new ProductionSummaryReadOrchestrator(production, catalog), logger),
+        // B8 — คำนวณยอดตามช่วงวันส่ง (ออเดอร์ค้างชุดเดียวกัน · ไม่ cache)
+        productionRangeReadUseCase: new ProductionRangeReadUseCase(new ProductionRangeReadOrchestrator(production, catalog), logger),
     };
 };

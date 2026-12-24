@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import {dayOfMonth, longDate, rangeLabel, shortWeekday} from './production-date';
+import {dayOfMonth, longDate, periodLabel, rangeLabel, shortWeekday} from './production-date';
 
 // B7 รอบ 2 — hydration regression: ข้อความวันที่ต้องเหมือนกันทุก runtime (ไม่พึ่ง ICU ของ Node/Chrome)
 describe('production-date', () => {
@@ -31,6 +31,14 @@ describe('production-date', () => {
         expect(rangeLabel('2026-12-23', '2026-12-29')).toBe('23–29 ธ.ค. 2569');
         expect(rangeLabel('2026-11-28', '2026-12-04')).toBe('28 พ.ย. – 4 ธ.ค. 2569');
         expect(rangeLabel('2026-12-28', '2027-01-03')).toBe('28 ธ.ค. – 3 ม.ค. 2570');
+    });
+
+    // B8 — ป้ายช่วงของผลคำนวณ: วันเดียวแสดงวันที่เดียว (ไม่ใช่ "24–24")
+    it('periodLabel: วันเดียว = วันที่เดียว · หลายวัน = rangeLabel', () => {
+        expect(periodLabel('2026-12-24', '2026-12-24')).toBe('24 ธ.ค. 2569');
+        expect(periodLabel('2027-01-01', '2027-01-01')).toBe('1 ม.ค. 2570');
+        expect(periodLabel('2026-12-24', '2026-12-26')).toBe(rangeLabel('2026-12-24', '2026-12-26'));
+        expect(periodLabel('2026-12-24', '2027-01-08')).toBe('24 ธ.ค. – 8 ม.ค. 2570');
     });
 
     it('เลขวัน', () => {

@@ -64,6 +64,8 @@ export const validateKey = {
     orderPresetQuantityMin: 'validate.orderPresetQuantityMin',
     orderPresetNeedsItems: 'validate.orderPresetNeedsItems',
     orderPackQuantityMax: 'validate.orderPackQuantityMax',
+    // B8 — ช่วงวันส่งของการคำนวณยอด
+    productionRangeEndBeforeStart: 'validate.productionRangeEndBeforeStart',
 } as const;
 // สำหรับ TypeCheck ของ validateKey ทั้งหมด
 export type ValidateKey =

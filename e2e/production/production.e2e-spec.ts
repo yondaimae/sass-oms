@@ -194,6 +194,28 @@ test.describe('แท็บ "ทำ" (B5/B7 — ตารางสัปดา�
         await expect(page.getByTestId('production-week-row').getByTestId('production-row-total')).toHaveText('19');
     });
 
+    // B8 — คำนวณยอดตามช่วงวันส่ง (docs/feature/bakery/B8-production-range.md) · ใช้สัปดาห์อนาคตไกลเดียวกับเคสอื่น (E2E Shop ถูกล้างก่อนรัน)
+    test('คำนวณยอดตามช่วง: 2 ออเดอร์ต่างวัน → รวมถูก → แคบช่วงเหลือวันเดียว → นับใบเดียว', async ({page}) => {
+        const next = addDays(dueDay, 1);
+        await createOrder(page, `E2E-${run}-RA`, 10, {dueOn: dueDay});
+        await createOrder(page, `E2E-${run}-RB`, 6, {dueOn: next});
+
+        await page.goto('/production');
+        const calculator = page.getByTestId('production-range');
+        await calculator.getByLabel('วันส่งเริ่มต้น').fill(dueDay);
+        await calculator.getByLabel('วันส่งสิ้นสุด').fill(next);
+        await calculator.getByRole('button', {name: 'คำนวณ'}).click();
+        await expect(page.getByTestId('production-range-total')).toHaveText('16', {timeout: 15000});
+        await expect(page.getByTestId('production-range-sub')).toContainText('2 ออเดอร์');
+        await expect(page.getByTestId('production-range-result')).toContainText(E2E_PRODUCT_NAME);
+
+        // แคบช่วงเหลือวันส่งของ B วันเดียว → นับเฉพาะ B
+        await calculator.getByLabel('วันส่งเริ่มต้น').fill(next);
+        await calculator.getByRole('button', {name: 'คำนวณ'}).click();
+        await expect(page.getByTestId('production-range-total')).toHaveText('6', {timeout: 15000});
+        await expect(page.getByTestId('production-range-sub')).toContainText('1 ออเดอร์');
+    });
+
     test('หน้าต่างเริ่มต้น = สัปดาห์นี้ จันทร์–อาทิตย์ · ‹ › เลื่อนทีละสัปดาห์ · ปุ่ม "วันนี้" โผล่เมื่อไม่ใช่สัปดาห์นี้', async ({page}) => {
         const monday = weekStartMonday(today);
         await page.goto('/production');

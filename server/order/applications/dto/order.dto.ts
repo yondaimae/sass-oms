@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {MessageKeyMap} from "@/messages";
-import {isIsoDate} from "@/server/order/domain/services/orderDate.service";
+import {isIsoDate, isShopDateInRange} from "@/server/order/domain/services/orderDate.service";
 import {ORDER_CHANNEL_VALUES, OrderChannelValue, OrderStatusValue} from "@/server/order/domain/entities/order.entity";
 import type {OrderCatalogOptions} from "@/server/order/domain/contracts/catalogOrderOptions.repository";
 
@@ -159,6 +159,25 @@ export const ProductionSummarySchema = z.object({
     date: z.string().optional().transform((value) => (value !== undefined && value.length <= 20 ? value.trim() : undefined)),
 });
 export type ProductionSummaryCommand = z.infer<typeof ProductionSummarySchema>;
+
+// B8 R2 — "คำนวณยอดที่ต้องทำ" ตามช่วงวันส่ง (docs/feature/bakery/B8-production-range.md) — ต่างจาก ProductionSummarySchema:
+// ช่วงผิด = error (ไม่ fallback วันนี้) · วันที่จริง 2000–2099 · to >= from (วันเดียวได้) · ฟอร์ม client ใช้กติกาเดียวกัน
+const isProductionRangeDate = (value: string) => isIsoDate(value) && isShopDateInRange(value);
+const ProductionRangeDateSchema = z.string({error: MessageKeyMap.validate.required})
+    .trim()
+    .min(1, {message: MessageKeyMap.validate.required, abort: true})
+    .refine(isProductionRangeDate, MessageKeyMap.validate.invalidDate);
+
+const productionRangeShape = {from: ProductionRangeDateSchema, to: ProductionRangeDateSchema};
+const withProductionRangeRule = <T extends z.ZodType<{ from: string; to: string }>>(schema: T) =>
+    // เทียบเฉพาะเมื่อทั้งสองช่องเป็นวันที่ถูกต้อง (zod 4 รัน refine ของ object ต่อแม้ช่องผิด — กัน error ซ้อนที่ช่อง to)
+    schema.refine((value) => !isProductionRangeDate(value.from) || !isProductionRangeDate(value.to) || value.to >= value.from, {message: MessageKeyMap.validate.productionRangeEndBeforeStart, path: ['to']});
+
+export const ProductionRangeSchema = withProductionRangeRule(z.object({workSpaceId: WorkSpaceIdSchema, ...productionRangeShape}));
+export type ProductionRangeCommand = z.infer<typeof ProductionRangeSchema>;
+
+export const ProductionRangeFormSchema = withProductionRangeRule(z.object(productionRangeShape));
+export type ProductionRangeFormInput = z.input<typeof ProductionRangeFormSchema>;
 
 // input ที่ client ส่งเข้า action (ไม่มี workSpaceId — action เติมจาก session)
 export type OrderClientInput<T extends z.ZodType> = Omit<z.input<T>, 'workSpaceId'>;

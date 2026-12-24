@@ -1,6 +1,6 @@
 // B5/B7 — หน้า /production (แท็บ "ทำ") — คำของร้านที่ใช้ทุกวัน (architecture/shopWording.spec.ts)
 export const contentProductionPage = {
-    productionTitle: 'ทำ',
+    productionTitle: 'ออเดอร์ที่ต้องส่ง',
     productionDescription: 'ยอดแป้ง/ไส้ที่ต้องทำ รวมจากออเดอร์ค้างทุกคน แยกตามวันส่ง — แก้ออเดอร์ที่หน้า "กรอกออเดอร์"',
     productionDate: 'วันส่ง',
     productionPrevWeek: '‹',
@@ -33,4 +33,15 @@ export const contentProductionPage = {
     productionOverdueMessage: 'วันส่งผ่านไปแล้วแต่ยังค้างอยู่ — รวม {{balls}} ลูก',
     productionLoadError: 'โหลดยอดไม่สำเร็จ',
     productionRetry: 'ลองอีกครั้ง',
+    // B8 — คำนวณยอดตามช่วงวันส่ง
+    productionRangeTitle: 'คำนวณยอดที่ต้องทำ',
+    productionRangeFrom: 'วันส่งเริ่มต้น',
+    productionRangeTo: 'วันส่งสิ้นสุด',
+    productionRangeSubmit: 'คำนวณ',
+    productionRangeLoading: 'กำลังคำนวณ…',
+    productionRangeTotalLabel: 'ต้องทำทั้งหมด',
+    productionRangeCounts: '{{doughs}} แป้ง · {{fillings}} ไส้ · {{orders}} ออเดอร์',
+    productionRangeFillings: 'รวมต่อไส้',
+    productionRangeEmpty: 'ไม่มีออเดอร์ค้างในช่วงนี้',
+    productionRangeError: 'คำนวณไม่สำเร็จ กรุณากดคำนวณอีกครั้ง',
 }

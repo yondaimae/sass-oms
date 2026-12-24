@@ -52,6 +52,8 @@ const READS: [string, () => Promise<Record<string, unknown>>, string][] = [
     ['OrderPageReadUseCase', () => import('@/server/order/applications/order-page-read/orderPageRead.usecase'), ''],
     // B5 — แท็บ "ทำ" (docs/feature/bakery/B5-production-tab.md)
     ['ProductionSummaryReadUseCase', () => import('@/server/order/applications/production-summary-read/productionSummaryRead.usecase'), ''],
+    // B8 — คำนวณยอดตามช่วงวันส่ง (docs/feature/bakery/B8-production-range.md)
+    ['ProductionRangeReadUseCase', () => import('@/server/order/applications/production-range-read/productionRangeRead.usecase'), ''],
     // B6 — แท็บ "แพ็ก" (docs/feature/bakery/B6-packing-tab.md)
     ['PackingListReadUseCase', () => import('@/server/order/applications/packing-list-read/packingListRead.usecase'), ''],
 ];

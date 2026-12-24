@@ -9,4 +9,5 @@ export const orderError = {
     orderAttributeRequired: 'แป้งนี้มีไส้ กรุณาเลือกไส้',
     orderPackTypeUnavailable: 'มีแพ็กที่ปิดหรือถูกลบไปแล้ว กรุณาโหลดหน้าใหม่',
     orderPresetUnavailable: 'สูตรที่เลือกใช้ไม่ได้แล้ว กรุณาโหลดหน้าใหม่แล้วเลือกใหม่',
+    productionRangeInvalid: 'ช่วงวันส่งไม่ถูกต้อง กรุณาเลือกวันเริ่มต้นและวันสิ้นสุดใหม่',
 };
